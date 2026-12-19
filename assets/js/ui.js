@@ -58,15 +58,20 @@ export async function act(area, task, {
   if (running.get(area) === mine) running.delete(area);
 }
 
-async function reloadWhenOnline() {
+/** Reloads the page if the site answers within 15 seconds, unless stillWanted() is false by then. */
+async function reloadWhenOnline(stillWanted) {
+  const limit = new AbortController(); // AbortSignal.timeout() is missing in Safari 15
+  const timer = setTimeout(() => limit.abort(), 15000);
   let answer;
   try {
-    answer = await fetch(location.href, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(15000) });
+    answer = await fetch(location.href, { cache: "no-store", signal: limit.signal });
   } catch (error) {
     throw connectionError(error);
+  } finally {
+    clearTimeout(timer);
   }
   if (!answer.ok) throw connectionError();
-  location.reload();
+  if (stillWanted()) location.reload();
 }
 
 /**
@@ -75,7 +80,10 @@ async function reloadWhenOnline() {
  */
 export function setUpRetry() {
   const area = document.getElementById("problem-message");
-  document.getElementById("retry-button").addEventListener("click", () => act(area, reloadWhenOnline));
+  const button = document.getElementById("retry-button");
+  // A late answer from Firebase may have replaced the problem meanwhile, for example with the player.
+  const stillShown = () => !button.closest("[hidden]");
+  button.addEventListener("click", () => act(area, () => reloadWhenOnline(stillShown)));
 }
 
 /** Runs `task(form)` when the form is sent. The browser checks required fields first. */

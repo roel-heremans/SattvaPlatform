@@ -45,10 +45,12 @@ img { max-width: 100%; height: auto; display: block; }
 a { color: var(--forest); text-underline-offset: 3px; }
 p + p { margin-top: 1em; }
 
-:focus-visible {
+/* Browsers without :focus-visible (Safari before 15.4) ignore the second rule and always show it. */
+:focus {
     outline: 3px solid var(--forest);
     outline-offset: 3px;
 }
+:focus:not(:focus-visible) { outline: 0; }
 
 .skip-link {
     position: absolute; left: 12px; top: -100px;
@@ -162,7 +164,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .check { display: flex; align-items: flex-start; gap: 14px; margin-top: 28px; }
 .check input { flex: none; width: 28px; height: 28px; accent-color: var(--forest); }
 .account .check label { margin: 0; }
-[data-user-email], .message { overflow-wrap: anywhere; }
+[data-user-email], .message { overflow-wrap: break-word; overflow-wrap: anywhere; }
 .hint { color: var(--muted); margin-top: 6px; }
 .message { margin-top: 20px; }
 .message:empty { margin: 0; }

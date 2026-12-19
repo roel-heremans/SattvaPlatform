@@ -64,3 +64,11 @@ def test_gold_is_not_a_small_text_colour():
     # Gold is below 4.5:1 on white; it may only appear on borders and backgrounds.
     assert contrast(token("gold"), token("white")) < 4.5
     assert not re.search(r"(?<![-\w])color\s*:\s*var\(--gold\)", CSS)
+
+
+def test_older_browsers_get_a_fallback():
+    # Safari 15.0 to 15.3 knows neither :focus-visible nor overflow-wrap: anywhere.
+    assert "outline: 3px solid" in rule_body(":focus")
+    assert "outline: 0" in rule_body(":focus:not(:focus-visible)")
+    wrap = rule_body("[data-user-email], .message")
+    assert wrap.index("overflow-wrap: break-word") < wrap.index("overflow-wrap: anywhere")

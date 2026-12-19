@@ -43,11 +43,15 @@ test("queued tasks all run, one after the other, also after a failure", async (t
 async function retry(t, answer) {
   t.mock.method(console, "error", () => {});
   const page = { asked: [], reloads: 0, message: area() };
-  const button = { addEventListener: (_, press) => { page.press = press; } };
+  const button = {
+    addEventListener: (_, press) => { page.press = press; },
+    closest: () => (page.left ? {} : null), // the hidden view around it, if there is one
+  };
   globalThis.document.getElementById = (id) => ({ "retry-button": button, "problem-message": page.message })[id];
   globalThis.location = { href: "https://site.example.com/a/", reload() { page.reloads += 1; } };
-  t.mock.method(globalThis, "fetch", async (url, { method, cache }) => {
+  t.mock.method(globalThis, "fetch", async (url, { method = "GET", cache, signal }) => {
     page.asked.push([url, method, cache]);
+    page.signal = signal;
     await page.wait;
     if (answer instanceof Error) throw answer;
     return answer;
@@ -60,7 +64,7 @@ async function retry(t, answer) {
 test("Try again reloads the page once the site answers", async (t) => {
   const page = await retry(t, { ok: true });
   await page.press();
-  assert.deepEqual(page.asked, [["https://site.example.com/a/", "HEAD", "no-store"]]);
+  assert.deepEqual(page.asked, [["https://site.example.com/a/", "GET", "no-store"]]);
   assert.equal(page.reloads, 1);
 });
 
@@ -83,4 +87,40 @@ test("pressing Try again repeatedly asks only once", async (t) => {
   first.finish();
   await running;
   assert.equal(page.asked.length, 1);
+});
+
+test("Try again works in browsers without AbortSignal.timeout, such as Safari 15", async (t) => {
+  const { timeout } = AbortSignal;
+  t.after(() => { AbortSignal.timeout = timeout; });
+  AbortSignal.timeout = undefined;
+  const page = await retry(t, { ok: true });
+  await page.press();
+  assert.equal(page.reloads, 1);
+});
+
+test("Try again gives up after 15 seconds without an answer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await retry(t, { ok: true });
+  page.wait = new Promise((_, fail) => { page.fail = fail; });
+  const running = page.press();
+  await new Promise((done) => { setImmediate(done); });
+  page.signal.addEventListener("abort", () => page.fail(new Error("aborted")));
+  t.mock.timers.tick(14999);
+  assert.equal(page.signal.aborted, false);
+  t.mock.timers.tick(1);
+  assert.equal(page.signal.aborted, true);
+  await running;
+  assert.equal(page.reloads, 0);
+  assert.match(page.message.textContent, /can't connect right now/);
+});
+
+test("Try again doesn't reload once the page has moved on by itself", async (t) => {
+  const page = await retry(t, { ok: true });
+  const first = later();
+  page.wait = first.promise;
+  const running = page.press();
+  page.left = true;
+  first.finish();
+  await running;
+  assert.equal(page.reloads, 0);
 });
