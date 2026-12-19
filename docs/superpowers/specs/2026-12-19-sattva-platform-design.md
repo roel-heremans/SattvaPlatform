@@ -77,7 +77,7 @@ Differences for this audience (call): body text at least 18px, buttons at least 
 
 **Verified addresses only.** An email-and-password account must confirm its address before it can watch; otherwise someone could register with an invited address that isn't theirs.
 
-**Sign-up asks for** name, email and one separate, unticked box: "You may email me about new sessions and programs." Joining does not depend on it. Google users see the same box on their first visit. It can be changed on the account page at any time.
+**Sign-up asks for** name, email and one separate, unticked box: "You may email me about new sessions and programs." Joining does not depend on it. Google users see the same box on their first visit. It can be changed on the account page at any time. People who use email and password are asked for their name and this permission right after confirming their address, so nobody can record a permission for an address that isn't theirs (call, added during the build).
 
 **What a session page shows in place of the video:**
 
