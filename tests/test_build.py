@@ -80,12 +80,15 @@ def test_internal_links_resolve(built):
     assert checked > 0
 
 
-def test_external_links_are_only_sattva_reset(built):
+ALLOWED_EXTERNAL_HOSTS = {"sattva-reset.com", "www.epilepsy.org.uk", "www.cnpd.pt"}
+
+
+def test_external_links_are_only_known_hosts(built):
     for f in pages(built):
         for link in parse(f).links:
             parts = urlsplit(link)
             if parts.scheme in ("http", "https"):
-                assert parts.hostname == "sattva-reset.com", f"{f}: {link}"
+                assert parts.hostname in ALLOWED_EXTERNAL_HOSTS, f"{f}: {link}"
 
 
 def test_one_h1_per_page(built):

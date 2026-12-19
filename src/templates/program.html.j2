@@ -1,0 +1,20 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set program = page.program %}{% set t = content.program_text %}
+<section class="section">
+  <div class="container narrow">
+{% include "partials/draft_notice.html.j2" %}    <h1>{{ program.title }}</h1>
+    <p class="lead">{{ program.intro }}</p>
+    <p class="safety-link"><a href="{{ url(program.slug ~ '/safety') }}">{{ t.safety_link }}</a>. {{ t.safety_lead }}</p>
+
+    <h2>{{ t.sessions_heading }}</h2>
+    <ol class="session-list">
+{% for s in program.sessions %}      <li>
+        <a href="{{ url(program.slug ~ '/' ~ s.slug) }}">{{ s.title }}</a>
+        <span class="session-meta">{% if s.minutes %}{{ t.minutes.format(s.minutes) }}{% else %}{{ t.length_unknown }}{% endif %}{% if s.day %} · {{ s.day }}{% endif %}</span>
+      </li>
+{% endfor %}    </ol>
+{% if program.sessions %}    <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ t.start }}</a></p>
+{% endif %}  </div>
+</section>
+{% endblock %}

@@ -1,4 +1,55 @@
-"""All site text and settings. Later tasks add pages, nav and footer links, and programs here."""
+"""All site text and settings. A program and its sessions are listed in "programs"; the program,
+safety and session pages are generated from it, so a new program needs no template change."""
+
+DRAFT_NOTICE = "Draft, not yet medically reviewed. Please don't practise from this page yet."
+
+# Where the emergency guidance below comes from.
+EMERGENCY_SOURCE = {
+    "label": "Epilepsy Action: tonic-clonic seizures and first aid",
+    "href": "https://www.epilepsy.org.uk/info/seizures/tonic-clonic",
+}
+
+SAFETY = {
+    "intro": "This page is for anyone who wants to practise with us. Please read it before your first session.",
+    "points": [
+        "Talk to your doctor before you start. Keep taking your medication as prescribed.",
+        "Don't practise alone. Have someone nearby who knows what to do during a seizure.",
+        "Clear the space around you. Use a chair if getting to the floor is difficult.",
+        "No fast or forceful breathing and no long holds. Shorten the counts or skip the hold whenever you like.",
+        "Stop if you feel dizzy, short of breath, or notice any of your usual warning signs.",
+        "This is general guidance, not medical advice, and may not suit everyone.",
+    ],
+    # Shown beside every video, with a link to the full page.
+    "short": [
+        "Talk to your doctor first, and keep taking your medication as prescribed.",
+        "Don't practise alone. Have someone nearby who knows what to do during a seizure.",
+        "Stop if you feel dizzy, short of breath, or notice any of your usual warning signs.",
+        "This is general guidance, not medical advice, and may not suit everyone.",
+    ],
+    "emergency_heading": "When to call emergency services",
+    "emergency_intro": "If someone has a seizure while you are together, these steps come from the "
+                       "epilepsy organisation named below. Call 112 in the EU, or your local emergency "
+                       "number, if any of these is true:",
+    "emergency_calls": [
+        "It is their first seizure.",
+        "The seizure lasts for more than five minutes.",
+        "They have one seizure after another without regaining consciousness in between.",
+        "They are seriously injured during the seizure.",
+        "They have trouble breathing after the seizure has stopped.",
+        "They have had three or more seizures in the past 24 hours.",
+    ],
+    "firstaid_heading": "While a convulsive seizure is happening",
+    "firstaid": [
+        "Stay calm, and note the time the seizure starts.",
+        "Protect them from injury by moving harmful objects away, and cushion their head.",
+        "Don't hold them down, don't put anything in their mouth, and don't move them unless they are in danger.",
+        "Once the jerking has stopped, gently place them in the recovery position.",
+        "Don't give them anything to eat or drink until they are fully recovered.",
+        "Stay with them, and be calm and reassuring, until they have fully recovered.",
+    ],
+    "emergency_note": "People who have an emergency plan from their doctor should follow that plan. "
+                      "Other kinds of seizure need different first aid. Read more at",
+}
 
 CONTENT = {
     "site_name": "Sattva Platform",
@@ -11,20 +62,74 @@ CONTENT = {
     # template and title. A page is linkable from nav and footer_links by its id.
     "pages": [
         {"id": "home", "slug": "", "template": "home.html.j2", "title": "Yoga at home"},
+        {"id": "privacy", "slug": "privacy", "template": "privacy.html.j2", "title": "Privacy"},
     ],
     # Header and footer links: {"label": ..., "page": <page id>} or {"label": ..., "href": <url>}.
-    "nav": [],
+    "nav": [
+        {"label": "Program", "page": "yoga-pranayama-epilepsy"},
+        {"label": "Safety", "page": "yoga-pranayama-epilepsy/safety"},
+        {"label": "Privacy", "page": "privacy"},
+    ],
     "footer_links": [
+        {"label": "Program", "page": "yoga-pranayama-epilepsy"},
+        {"label": "Safety", "page": "yoga-pranayama-epilepsy/safety"},
+        {"label": "Privacy", "page": "privacy"},
         {"label": "sattva-reset.com", "href": "https://sattva-reset.com"},
     ],
-    # Programs shown as cards on the home page (filled in by the program task).
-    "programs": [],
+    "draft_notice": DRAFT_NOTICE,
+    "emergency_source": EMERGENCY_SOURCE,
+    "safety_labels": {
+        "reminder": "Practising safely",
+        "full_page": "Read the full safety page",
+        "stop": "When to stop",
+    },
+    # Programs: slug, title, intro, reviewed (Roel switches it on after the medical review),
+    # safety, sessions. Each session: slug, title, minutes, day, needs, steps.
+    "programs": [
+        {
+            "slug": "yoga-pranayama-epilepsy",
+            "title": "Yoga and pranayama, gently",
+            "intro": "A short series of gentle yoga and breathing practices to follow at home, "
+                     "at your own pace. Each session has clear steps and plenty of time.",
+            "reviewed": False,
+            "safety": SAFETY,
+            "sessions": [
+                {
+                    "slug": "session-1",
+                    "title": "Warming the spine and calm breathing",
+                    "minutes": None,
+                    "day": None,
+                    "needs": [
+                        "A quiet space with room around you",
+                        "A chair, if the floor is hard to get to",
+                        "A cushion or folded blanket",
+                        "Someone nearby who knows what to do during a seizure",
+                    ],
+                    "steps": [
+                        "Sufi circles: sit comfortably and make slow circles with your upper body to warm "
+                        "the spine. Make the circles smaller, or sit on a chair, if that feels better.",
+                        "Head turns: slowly turn your head to the left, back to the centre, then to the right, "
+                        "to soften the neck. Go only as far as is comfortable.",
+                        "Cat-cow: on hands and knees, or seated on a chair with your hands on your knees, "
+                        "gently round and then arch your back with your breath. Move slowly.",
+                        "Child's pose: rest forward over your knees, with a cushion under you if you like. "
+                        "Skip it, or stay seated, if it is uncomfortable.",
+                        "Nostril breathing, for 2 minutes in total: breathe in through the left nostril for "
+                        "4 seconds, hold for 2 seconds, and breathe out through the right nostril for "
+                        "8 seconds. Keep the breath soft. Shorten the counts, or skip the hold, whenever you like.",
+                        "Finish by sitting quietly and breathing normally for a moment.",
+                    ],
+                },
+            ],
+        },
+    ],
     "home": {
         "eyebrow": "Sattva Reset",
         "headline": "Yoga to follow at home",
         "lead": "Short videos to practise at your own pace, with clear steps and plenty of time.",
         "programs_heading": "Programs",
         "no_programs": "Our first program is being prepared. It will be by invitation to begin with.",
+        "program_link": "See the program",
         "teachers_heading": "Who teaches",
         "teachers": [
             {
@@ -45,6 +150,86 @@ CONTENT = {
                 "text": "Breathwork and energy activation, taught with structure and clarity. "
                         "Rooted in technique, not trend.",
             },
+        ],
+    },
+    "program_text": {
+        "safety_link": "Practising safely",
+        "safety_lead": "Please read this before your first session.",
+        "sessions_heading": "Sessions",
+        "start": "Start with session 1",
+        "minutes": "{} minutes",
+        "length_unknown": "Length to be confirmed",
+        "needs_heading": "What you need",
+        "steps_heading": "Steps",
+        "video_needs_js": "The video needs JavaScript. The steps below work without it.",
+        "next": "Next session",
+        "back": "Back to the program",
+    },
+    "privacy": {
+        "updated": "December 2026",
+        "controller": "Nina Reiss and Roel Heremans · Sattva-Reset · Caminho de Jangao 154, "
+                      "9360-523 Ponta do Sol · Madeira, Portugal",
+        "sections": [
+            {"heading": "Who is responsible", "paragraphs": [
+                "The controller responsible for data processing on this website is:",
+            ], "controller": True},
+            {"heading": "What we store, and why", "paragraphs": [
+                "You can read the program pages without an account. To watch a video you create an account "
+                "or sign in with Google. When you do, we store:",
+            ], "items": [
+                "your name and email address, so we know who is signing in and can check whether you are on the invite list;",
+                "the date you created your account;",
+                "your contact permission, the date you chose it and the version of the wording you saw (see below).",
+            ], "after": [
+                "An email-and-password account must confirm its address before it can watch. Your password is "
+                "handled by Google Firebase Authentication, and we never see it.",
+                "We keep a separate invite list of email addresses, with the date each was added. It is how we "
+                "decide who may watch while the program is by invitation.",
+                "We use this only to run the site and, if you allow it, to write to you. There is no analytics, "
+                "no advertising and no tracking on this site.",
+            ]},
+            {"heading": "Your health", "paragraphs": [
+                "Being a member of a program may in itself say something about a person's health. "
+                "For that reason we ask for nothing more. We never ask for, or store, any health information. "
+                "Please don't send it to us.",
+            ]},
+            {"heading": "Contact permission", "paragraphs": [
+                "When you join there is one separate box, not ticked: \"You may email me about new sessions "
+                "and programs.\" Joining does not depend on it. If you tick it, we may email you about new "
+                "sessions and programs. You can change your choice at any time on your account page. "
+                "The legal basis is your consent (Art. 6(1)(a) GDPR), and you may withdraw it whenever you like.",
+                "Running your account is based on your request to join (Art. 6(1)(b) GDPR).",
+            ]},
+            {"heading": "Services involved", "items": [
+                "Google Firebase (sign-in and a database in the EU) keeps your account and member record. "
+                "Google may process some data, such as sign-in information, outside the EU.",
+                "YouTube holds the videos. A video is loaded from YouTube's privacy-enhanced player only "
+                "after you press play. Before that, nothing is requested from YouTube. Once you press play, "
+                "YouTube receives your IP address and may store or read information on your device, under "
+                "its own privacy policy. YouTube may also show ads.",
+                "GitHub Pages hosts this website. GitHub, which is based in the USA, may log visitors' IP "
+                "addresses to deliver the pages.",
+                "Fonts and images are served from this site. No other third-party services are loaded.",
+            ]},
+            {"heading": "Your device", "paragraphs": [
+                "Your sign-in is remembered on your device so you do not have to sign in every time. "
+                "Signing out removes it.",
+            ]},
+            {"heading": "How long we keep it", "paragraphs": [
+                "We keep your member record until you delete your account. You can delete it yourself on your "
+                "account page: you sign in once more, and then your member record and your sign-in account are removed. "
+                "Your entry on the invite list stays until we remove it. To have it removed, write to us at "
+                "the address below.",
+            ]},
+            {"heading": "Your rights", "paragraphs": [
+                "Under the GDPR you have the right to access, rectification, erasure, restriction of processing, "
+                "data portability, and to object. To use these rights, write to us. "
+                "You also have the right to complain to a supervisory authority. In Portugal this is the CNPD "
+                "(Comissão Nacional de Proteção de Dados), ",
+            ], "cnpd": True},
+            {"heading": "Contact", "paragraphs": [
+                "For any question about your personal data, write to us at the address below.",
+            ], "contact": True},
         ],
     },
 }

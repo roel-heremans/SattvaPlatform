@@ -34,21 +34,77 @@ def _check_links(name, links, page_ids):
             raise ContentError(f"{name}: unknown page {link['page']!r}")
 
 
+RESERVED_PROGRAM_SLUGS = {"privacy", "sign-in", "account", "admin", "assets"}
+RESERVED_SESSION_SLUGS = {"safety"}
+SESSION_FIELDS = (("title", "title"), ("minutes", "length in minutes"), ("steps", "steps"))
+
+
+def check_programs(programs: list[dict]) -> list[str]:
+    """Raise ContentError on bad slugs, or on missing session details in a reviewed program.
+
+    Missing session details in an unreviewed program are returned as warnings.
+    """
+    warnings = []
+    seen_programs = set()
+    for program in programs:
+        slug = program.get("slug", "")
+        if not SLUG.match(slug) or slug in RESERVED_PROGRAM_SLUGS:
+            raise ContentError(f"invalid program slug {slug!r}")
+        if slug in seen_programs:
+            raise ContentError(f"duplicate program slug {slug!r}")
+        seen_programs.add(slug)
+        seen_sessions = set()
+        for session in program.get("sessions", []):
+            sslug = session.get("slug", "")
+            if not SLUG.match(sslug) or sslug in RESERVED_SESSION_SLUGS:
+                raise ContentError(f"{slug}: invalid session slug {sslug!r}")
+            if sslug in seen_sessions:
+                raise ContentError(f"{slug}: duplicate session slug {sslug!r}")
+            seen_sessions.add(sslug)
+            for key, label in SESSION_FIELDS:
+                if not session.get(key):
+                    message = f"{slug}/{sslug}: missing {label}"
+                    if program.get("reviewed"):
+                        raise ContentError(message)
+                    warnings.append(message)
+    return warnings
+
+
+def generated_pages(content: dict) -> list[dict]:
+    """Program, safety and session pages, made from content["programs"]."""
+    pages = []
+    for program in content["programs"]:
+        slug = program["slug"]
+        sessions = program.get("sessions", [])
+        pages.append({"id": slug, "slug": slug, "template": "program.html.j2",
+                      "title": program["title"], "css": "program", "program": program})
+        pages.append({"id": f"{slug}/safety", "slug": f"{slug}/safety", "template": "safety.html.j2",
+                      "title": "Practising safely", "css": "safety", "program": program})
+        for i, session in enumerate(sessions):
+            following = sessions[i + 1] if i + 1 < len(sessions) else None
+            pages.append({
+                "id": f"{slug}/{session['slug']}", "slug": f"{slug}/{session['slug']}",
+                "template": "session.html.j2", "title": session.get("title") or session["slug"],
+                "css": "session", "program": program, "session": session,
+                "number": i + 1, "next": following,
+                "next_id": f"{slug}/{following['slug']}" if following else None,
+            })
+    return pages
+
+
 def validate(content: dict) -> list[str]:
     """Raise ContentError on invalid content; return a list of warnings."""
+    warnings = check_programs(content["programs"])
     page_ids = set()
-    for page in content["pages"]:
+    for page in content["pages"] + generated_pages(content):
         if page["id"] in page_ids:
             raise ContentError(f"duplicate page id {page['id']!r}")
         page_ids.add(page["id"])
         if page["slug"] != "" and not all(SLUG.match(part) for part in page["slug"].split("/")):
             raise ContentError(f"invalid page slug {page['slug']!r}")
-    for program in content["programs"]:
-        if not SLUG.match(program.get("slug", "")):
-            raise ContentError(f"invalid program slug {program.get('slug')!r}")
     _check_links("nav", content["nav"], page_ids)
     _check_links("footer_links", content["footer_links"], page_ids)
-    return []
+    return warnings
 
 
 def _write(out_dir: Path, path: str, html: str) -> None:
@@ -65,7 +121,8 @@ def build(out_dir: Path, content: dict) -> list[str]:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
 
-    pages = {p["id"]: p for p in content["pages"]}
+    all_pages = content["pages"] + generated_pages(content)
+    pages = {p["id"]: p for p in all_pages}
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True,
                       undefined=StrictUndefined)
 
@@ -76,7 +133,7 @@ def build(out_dir: Path, content: dict) -> list[str]:
 
     env.globals["url"] = url
 
-    for page in content["pages"]:
+    for page in all_pages:
         path = page_path(page)
         html = env.get_template(page["template"]).render(
             content=content, page=page, path=path, root=rel(path, ""))

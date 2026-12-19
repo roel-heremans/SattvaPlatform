@@ -92,7 +92,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.15; col
 h2 { font-size: clamp(36px, 5vw, 52px); margin-bottom: 32px; }
 h3 { font-size: 30px; margin-bottom: 8px; }
 
-.eyebrow { font-size: 16px; letter-spacing: .12em; text-transform: uppercase; }
+.eyebrow { font-size: 18px; letter-spacing: .12em; text-transform: uppercase; }
 
 /* Hero: photo under a dark layer so the white text stays readable */
 .hero {
@@ -114,6 +114,30 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .card { background: var(--off-white); border-top: 3px solid var(--gold); padding: 32px; }
 .teacher img { width: 100%; max-width: 400px; aspect-ratio: 2 / 3; object-fit: cover; margin-bottom: 20px; }
 .teacher-style { color: var(--muted); font-size: 18px; margin-bottom: 12px; }
+
+/* Program, safety, session and privacy pages */
+.container.narrow { max-width: 760px; }
+.container.narrow h1 { font-size: clamp(40px, 6vw, 60px); margin-bottom: 16px; }
+.container.narrow h2 { font-size: clamp(30px, 4vw, 40px); margin: 48px 0 16px; }
+.container.narrow ul, .container.narrow ol { padding-left: 1.4em; }
+.container.narrow li + li { margin-top: .5em; }
+.container.narrow .btn { margin-top: 32px; }
+.eyebrow a { color: var(--forest); }
+.lead { font-size: 22px; margin-bottom: 24px; }
+.session-meta { color: var(--muted); }
+.session-list { list-style: none; padding-left: 0 !important; }
+.session-list li { padding: 12px 0; border-bottom: 1px solid var(--stone); }
+.session-list a { font-size: 22px; margin-right: 12px; }
+.draft-notice {
+    background: var(--off-white); border-left: 4px solid var(--gold);
+    padding: 16px 20px; margin-bottom: 32px; font-weight: 500;
+}
+.safety-short {
+    background: var(--off-white); border-top: 3px solid var(--gold);
+    padding: 24px 28px; margin: 32px 0;
+}
+.container.narrow .safety-short h2 { font-size: 30px; margin: 0 0 12px; }
+#video { background: var(--off-white); border: 1px solid var(--stone); margin-top: 16px; aspect-ratio: 16 / 9; padding: 16px; }
 
 /* Footer */
 .site-footer { background: var(--white); border-top: 1px solid var(--stone); padding: 48px 0; }

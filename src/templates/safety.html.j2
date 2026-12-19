@@ -1,0 +1,26 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set program = page.program %}{% set s = program.safety %}{% set t = content.program_text %}
+<section class="section">
+  <div class="container narrow">
+{% include "partials/draft_notice.html.j2" %}    <h1>{{ page.title }}</h1>
+    <p class="lead">{{ s.intro }}</p>
+    <ul class="safety-points">
+{% for point in s.points %}      <li>{{ point }}</li>
+{% endfor %}    </ul>
+
+    <h2>{{ s.emergency_heading }}</h2>
+    <p>{{ s.emergency_intro }}</p>
+    <ul class="safety-points">
+{% for item in s.emergency_calls %}      <li>{{ item }}</li>
+{% endfor %}    </ul>
+    <h3>{{ s.firstaid_heading }}</h3>
+    <ul class="safety-points">
+{% for item in s.firstaid %}      <li>{{ item }}</li>
+{% endfor %}    </ul>
+    <p>{{ s.emergency_note }} <a href="{{ content.emergency_source.href }}" rel="noopener">{{ content.emergency_source.label }}</a>.</p>
+
+    <p><a class="btn" href="{{ url(program.slug) }}">{{ t.back }}</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+<aside class="safety-short" aria-labelledby="safety-short-title">
+  <h2 id="safety-short-title">{{ content.safety_labels.reminder }}</h2>
+  <ul>
+{% for point in page.program.safety.short %}    <li>{{ point }}</li>
+{% endfor %}  </ul>
+  <p><a href="{{ url(page.program.slug ~ '/safety') }}">{{ content.safety_labels.full_page }}</a></p>
+</aside>

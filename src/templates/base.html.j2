@@ -13,7 +13,7 @@
 <link rel="preload" href="{{ root }}assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ root }}assets/css/styles.css">
 </head>
-<body class="page-{{ page.id }}">
+<body class="page-{{ page.get('css', page.id) }}">
 <a class="skip-link" href="#main">Skip to the main content</a>
 {% include "partials/header.html.j2" %}
 <main id="main">
