@@ -54,7 +54,7 @@ def test_no_animation():
 
 def test_small_text_colours_have_contrast_4_5_to_1():
     white, off_white = token("white"), token("off-white")
-    for name in ("text", "muted", "forest"):
+    for name in ("text", "muted", "forest", "error"):
         for background in (white, off_white):
             ratio = contrast(token(name), background)
             assert ratio >= 4.5, f"--{name} on {background}: {ratio:.2f}"

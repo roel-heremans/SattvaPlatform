@@ -27,6 +27,7 @@
     --muted:     #5A5450;
     --forest:    #1E3526;
     --gold:      #C9AA49;
+    --error:     #9B2C1F;
     --serif:     'Cormorant Garamond', Georgia, serif;
     --sans:      'Inter', system-ui, sans-serif;
 }
@@ -138,6 +139,33 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 }
 .container.narrow .safety-short h2 { font-size: 30px; margin: 0 0 12px; }
 #video { background: var(--off-white); border: 1px solid var(--stone); margin-top: 16px; aspect-ratio: 16 / 9; padding: 16px; }
+
+/* Sign-in and account pages */
+[hidden] { display: none !important; }
+.account form { margin-top: 24px; }
+.account label { display: block; margin-top: 20px; font-weight: 500; }
+.account input:not([type="checkbox"]) {
+    width: 100%; min-height: 52px; padding: 10px 14px; margin-top: 6px;
+    font: inherit; color: var(--text); background: var(--white);
+    border: 1px solid var(--muted); border-radius: 4px;
+}
+.check { display: flex; align-items: flex-start; gap: 14px; margin-top: 28px; }
+.check input { flex: none; width: 28px; height: 28px; accent-color: var(--forest); }
+.account .check label { margin: 0; }
+[data-user-email], .message { overflow-wrap: anywhere; }
+.hint { color: var(--muted); margin-top: 6px; }
+.message { margin-top: 20px; }
+.message:empty { margin: 0; }
+.message:not(:empty) { background: var(--off-white); border-left: 4px solid var(--forest); padding: 14px 18px; }
+.message.is-error:not(:empty) { border-left-color: var(--error); color: var(--error); }
+.container.narrow.account .btn { margin: 24px 12px 0 0; }
+.btn-secondary { background: var(--white); color: var(--forest); }
+.account form + p, .account section + p, .account .btn + p, .or { margin-top: 32px; }
+.aside { margin-top: 48px; border-top: 1px solid var(--stone); padding-top: 24px; }
+.link-button {
+    min-height: 48px; font: inherit; color: var(--forest); cursor: pointer;
+    background: none; border: 0; text-decoration: underline; text-underline-offset: 3px;
+}
 
 /* Footer */
 .site-footer { background: var(--white); border-top: 1px solid var(--stone); padding: 48px 0; }

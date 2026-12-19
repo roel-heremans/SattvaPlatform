@@ -65,6 +65,8 @@ CONTENT = {
     "pages": [
         {"id": "home", "slug": "", "template": "home.html.j2", "title": "Yoga at home"},
         {"id": "privacy", "slug": "privacy", "template": "privacy.html.j2", "title": "Privacy"},
+        {"id": "sign-in", "slug": "sign-in", "template": "sign-in.html.j2", "title": "Sign in"},
+        {"id": "account", "slug": "account", "template": "account.html.j2", "title": "Your account"},
     ],
     # Header and footer links: {"label": ..., "page": <page id>} or {"label": ..., "href": <url>}.
     "nav": [
@@ -78,6 +80,66 @@ CONTENT = {
         {"label": "Privacy", "page": "privacy"},
         {"label": "sattva-reset.com", "href": "https://sattva-reset.com"},
     ],
+    # Sign-in and account pages. Messages that depend on what happens are in assets/js/.
+    "account_text": {
+        "sign_in_link": "Sign in",
+        "account_link": "Account",
+        "needs_js": "Signing in needs JavaScript. Please switch it on in your browser and reload this page.",
+        "loading": "One moment…",
+        "unavailable": "Signing in is not available yet. Please come back later, or write to us:",
+        "retry": "Try again",
+        "email": "Email address",
+        "password": "Password",
+        "name": "Your name",
+        "sign_in_heading": "Sign in",
+        "sign_in_button": "Sign in",
+        "forgot": "I forgot my password",
+        "or": "Or use your Google account, without a separate password:",
+        "google_button": "Continue with Google",
+        "new_here": "New here?",
+        "create_link": "Create an account",
+        "create_heading": "Create your account",
+        "new_password": "Choose a password",
+        "password_hint": "At least 8 characters.",
+        "create_button": "Create account",
+        "back_to_sign_in": "Back to sign in",
+        "reset_heading": "Choose a new password",
+        "reset_text": "Enter your email address and we will send you a link to choose a new password.",
+        "reset_button": "Send me the link",
+        "confirm_heading": "Confirm your email address",
+        "confirm_text": "One more step. We need to know that this address is yours:",
+        "confirm_next": "Open the email from us, press the link in it, then come back here and press the button below.",
+        "confirm_warning": "If you didn't create this account, please don't confirm it.",
+        "confirmed_button": "I've confirmed",
+        "resend_button": "Send the email again",
+        "signed_in_as": "You are signed in as",
+        "finish_heading": "Finish your account",
+        "finish_button": "Save and continue",
+        # If you change this sentence, also change WORDING_VERSION in assets/js/account-logic.js.
+        "permission": "You may email me about new sessions and programs.",
+        "permission_note": "This is up to you. You can change it at any time on your account page.",
+        "privacy_link": "How we use your details",
+        "other_account_text": "Not the right address?",
+        "other_account_button": "Use another account",
+        "save_button": "Save changes",
+        "unfinished_text": "Your account isn't finished yet.",
+        "sign_out_button": "Sign out",
+        "delete_link": "Delete my account",
+        "delete_heading": "Delete your account",
+        "delete_text": "This removes your name, your email address, your contact permission and your "
+                       "sign-in account. It can't be undone.",
+        "delete_invite_text": "If you are on our invite list, your address stays there until we remove it. "
+                              "To have it removed, write to us:",
+        "delete_password": "Enter your password to confirm",
+        "delete_google": "We will ask you to sign in with Google once more.",
+        "delete_button": "Delete my account now",
+        "keep_link": "Keep my account",
+        "signed_out_heading": "You are signed out",
+        "signed_out_text": "See you next time.",
+        "deleted_heading": "Your account is deleted",
+        "deleted_text": "Your details and your sign-in account have been removed.",
+        "home_button": "Go to the home page",
+    },
     "draft_notice": DRAFT_NOTICE,
     "emergency_source": EMERGENCY_SOURCE,
     "safety_labels": {
@@ -180,9 +242,11 @@ CONTENT = {
                 "or sign in with Google. When you do, we store:",
             ], "items": [
                 "your name and email address, so we know who is signing in and can check whether you are on the invite list;",
-                "the date you created your account;",
+                "the date you created your account, and when you last signed in;",
                 "your contact permission, the date you chose it and the version of the wording you saw (see below).",
             ], "after": [
+                "If you sign in with Google, your sign-in account also holds the name and the link to your "
+                "profile picture that Google passes on. We don't use the picture.",
                 "An email-and-password account must confirm its address before it can watch. Your password is "
                 "handled by Google Firebase Authentication, and we never see it.",
                 "We keep a separate invite list of email addresses, with the date each was added. It is how we "
@@ -211,6 +275,8 @@ CONTENT = {
                 "its own privacy policy. YouTube may also show ads.",
                 "GitHub Pages hosts this website. GitHub, which is based in the USA, may log visitors' IP "
                 "addresses to deliver the pages.",
+                "Pages that need to know who you are, such as the sign-in and account pages, load Firebase's "
+                "code from Google's servers, so Google receives your IP address. The other pages don't.",
                 "Fonts and images are served from this site. No other third-party services are loaded.",
             ]},
             {"heading": "Your device", "paragraphs": [
@@ -218,7 +284,7 @@ CONTENT = {
                 "Signing out removes it.",
             ]},
             {"heading": "How long we keep it", "paragraphs": [
-                "We keep your member record until you delete your account. You can delete it yourself on your "
+                "We keep your member record and your sign-in account until you delete your account. You can delete it yourself on your "
                 "account page: you sign in once more, and then your member record and your sign-in account are removed. "
                 "Your entry on the invite list stays until we remove it. To have it removed, write to us at "
                 "the address below.",

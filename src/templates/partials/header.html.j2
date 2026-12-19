@@ -1,10 +1,11 @@
 <header class="site-header">
   <div class="header-inner">
     <a class="logo" href="{{ url('home') }}"><img src="{{ root }}assets/images/logo.svg" alt="Sattva Reset, home"></a>
-{% if content.nav %}    <nav aria-label="Main">
+    <nav aria-label="Main">
       <ul>
 {% for link in content.nav %}        <li><a href="{{ url(link.page) if link.get('page') else link.href }}">{{ link.label }}</a></li>
-{% endfor %}      </ul>
+{% endfor %}        <li><a data-account-link data-account-href="{{ url('account') }}" data-account-label="{{ content.account_text.account_link }}" href="{{ url('sign-in') }}">{{ content.account_text.sign_in_link }}</a></li>
+      </ul>
     </nav>
-{% endif %}  </div>
+  </div>
 </header>

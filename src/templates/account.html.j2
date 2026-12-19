@@ -1,0 +1,58 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set t = content.account_text %}
+<section class="section">
+  <div class="container narrow account">
+    <h1 tabindex="-1">{{ page.title }}</h1>
+{% include "partials/page_states.html.j2" %}
+    <section id="account" data-view="details" data-heading="{{ page.title }}" hidden>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+      <form id="details-form" method="post">
+        <label for="account-name">{{ t.name }}</label>
+        <input type="text" id="account-name" name="name" autocomplete="name" maxlength="100" required>
+{% with field_id = "account-permission" %}{% include "partials/permission_box.html.j2" %}{% endwith %}        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.save_button }}</button>
+      </form>
+    </section>
+
+    <section data-view="unfinished" data-heading="{{ page.title }}" hidden>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+      <p>{{ t.unfinished_text }}</p>
+      <p><a class="btn" id="finish-link" href="{{ url('sign-in') }}">{{ t.finish_heading }}</a></p>
+    </section>
+
+    <section class="aside" data-view="details unfinished" hidden>
+      <p class="message" id="sign-out-message" aria-live="polite"></p>
+      <button class="btn btn-secondary" type="button" id="sign-out-button">{{ t.sign_out_button }}</button>
+      <p><a href="#delete">{{ t.delete_link }}</a></p>
+    </section>
+
+    <section id="delete" data-view="delete" data-heading="{{ t.delete_heading }}" hidden>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+      <p>{{ t.delete_text }}</p>
+      <p>{{ t.delete_invite_text }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+      <form id="delete-form" method="post">
+        <div id="delete-with-password">
+          <label for="delete-password">{{ t.delete_password }}</label>
+          <input type="password" id="delete-password" name="password" autocomplete="current-password" required>
+        </div>
+        <p id="delete-with-google">{{ t.delete_google }}</p>
+        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.delete_button }}</button>
+      </form>
+      <p><a href="#account">{{ t.keep_link }}</a></p>
+    </section>
+
+    <section data-view="signed-out" data-heading="{{ t.signed_out_heading }}" hidden>
+      <p>{{ t.signed_out_text }}</p>
+      <p><a class="btn" href="{{ url('home') }}">{{ t.home_button }}</a></p>
+    </section>
+
+    <section data-view="deleted" data-heading="{{ t.deleted_heading }}" hidden>
+      <p>{{ t.deleted_text }}</p>
+      <p><a class="btn" href="{{ url('home') }}">{{ t.home_button }}</a></p>
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ root }}assets/js/account-page.js"></script>{% endblock %}

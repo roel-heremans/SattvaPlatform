@@ -1,0 +1,79 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set t = content.account_text %}
+<section class="section">
+  <div class="container narrow account">
+    <h1 tabindex="-1">{{ page.title }}</h1>
+{% include "partials/page_states.html.j2" %}
+    <section id="sign-in" data-view="sign-in" data-heading="{{ t.sign_in_heading }}" hidden>
+      <form id="sign-in-form" method="post">
+        <label for="sign-in-email">{{ t.email }}</label>
+        <input type="email" id="sign-in-email" name="email" autocomplete="username" required>
+        <label for="sign-in-password">{{ t.password }}</label>
+        <input type="password" id="sign-in-password" name="password" autocomplete="current-password" required>
+        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.sign_in_button }}</button>
+      </form>
+      <p><a href="#reset">{{ t.forgot }}</a></p>
+    </section>
+
+    <section id="create" data-view="create" data-heading="{{ t.create_heading }}" hidden>
+      <form id="create-form" method="post">
+        <label for="create-email">{{ t.email }}</label>
+        <input type="email" id="create-email" name="email" autocomplete="username" required>
+        <label for="create-password">{{ t.new_password }}</label>
+        <input type="password" id="create-password" name="password" autocomplete="new-password" minlength="8" aria-describedby="create-password-hint" required>
+        <p class="hint" id="create-password-hint">{{ t.password_hint }}</p>
+        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.create_button }}</button>
+      </form>
+    </section>
+
+    <section data-view="sign-in create" hidden>
+      <p class="or">{{ t.or }}</p>
+      <p class="message" id="google-message" aria-live="polite"></p>
+      <button class="btn btn-secondary" type="button" id="google-button">{{ t.google_button }}</button>
+    </section>
+
+    <p data-view="sign-in" hidden>{{ t.new_here }} <a href="#create">{{ t.create_link }}</a></p>
+
+    <section id="reset" data-view="reset" data-heading="{{ t.reset_heading }}" hidden>
+      <p>{{ t.reset_text }}</p>
+      <form id="reset-form" method="post">
+        <label for="reset-email">{{ t.email }}</label>
+        <input type="email" id="reset-email" name="email" autocomplete="username" required>
+        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.reset_button }}</button>
+      </form>
+    </section>
+
+    <p data-view="create reset" hidden><a href="#sign-in">{{ t.back_to_sign_in }}</a></p>
+
+    <section data-view="confirm" data-heading="{{ t.confirm_heading }}" hidden>
+      <p>{{ t.confirm_text }}</p>
+      <p><strong data-user-email></strong></p>
+      <p>{{ t.confirm_next }}</p>
+      <p>{{ t.confirm_warning }}</p>
+      <p class="message" id="confirm-message" aria-live="polite"></p>
+      <button class="btn" type="button" id="confirmed-button">{{ t.confirmed_button }}</button>
+      <button class="btn btn-secondary" type="button" id="resend-button">{{ t.resend_button }}</button>
+    </section>
+
+    <section data-view="finish" data-heading="{{ t.finish_heading }}" hidden>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+      <form id="finish-form" method="post">
+        <label for="finish-name">{{ t.name }}</label>
+        <input type="text" id="finish-name" name="name" autocomplete="name" maxlength="100" required>
+{% with field_id = "finish-permission" %}{% include "partials/permission_box.html.j2" %}{% endwith %}        <p class="message" aria-live="polite"></p>
+        <button class="btn" type="submit">{{ t.finish_button }}</button>
+      </form>
+    </section>
+
+    <section class="aside" data-view="confirm finish" hidden>
+      <p>{{ t.other_account_text }} <button class="link-button" type="button" id="other-account-button">{{ t.other_account_button }}</button></p>
+      <p class="message" id="other-account-message" aria-live="polite"></p>
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ root }}assets/js/sign-in-page.js"></script>{% endblock %}

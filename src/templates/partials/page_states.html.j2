@@ -1,0 +1,9 @@
+    <noscript><p>{{ t.needs_js }}</p></noscript>
+    <section data-view="loading" data-heading="{{ page.title }}"><p>{{ t.loading }}</p></section>
+    <section data-view="unavailable" data-heading="{{ page.title }}" hidden>
+      <p>{{ t.unavailable }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+    </section>
+    <section data-view="problem" data-heading="{{ page.title }}" hidden>
+      <p class="message" id="problem-message" aria-live="polite"></p>
+      <button class="btn" type="button" id="retry-button">{{ t.retry }}</button>
+    </section>
