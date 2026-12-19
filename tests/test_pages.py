@@ -1,4 +1,7 @@
+import html as htmllib
 import re
+
+from content import CONTENT
 
 
 def text(out, path):
@@ -22,7 +25,8 @@ def test_program_page_lists_sessions_in_order(built):
 
 
 def test_privacy_page_covers_every_point(built):
-    html = text(built, "privacy")
+    html = htmllib.unescape(text(built, "privacy"))
+    assert CONTENT["privacy"]["controller"] in html
     low = html.lower()
     assert "Caminho de Jangao 154, 9360-523 Ponta do Sol" in html
     assert "info@sattva-reset.com" in html

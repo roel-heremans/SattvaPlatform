@@ -27,7 +27,7 @@ SAFETY = {
         "This is general guidance, not medical advice, and may not suit everyone.",
     ],
     "emergency_heading": "When to call emergency services",
-    "emergency_intro": "If someone has a seizure while you are together, these steps come from the "
+    "emergency_intro": "This guidance is for tonic-clonic (convulsive) seizures. It comes from the "
                        "epilepsy organisation named below. Call 112 in the EU, or your local emergency "
                        "number, if any of these is true:",
     "emergency_calls": [
@@ -40,15 +40,17 @@ SAFETY = {
     ],
     "firstaid_heading": "While a convulsive seizure is happening",
     "firstaid": [
-        "Stay calm, and note the time the seizure starts.",
+        "Stay calm. Note when the seizure starts, and time how long it lasts. This matters for the five-minute rule above.",
         "Protect them from injury by moving harmful objects away, and cushion their head.",
-        "Don't hold them down, don't put anything in their mouth, and don't move them unless they are in danger.",
-        "Once the jerking has stopped, gently place them in the recovery position.",
+        "Look for an epilepsy identity card or identity jewellery.",
+        "Don't hold them down, don't put anything in their mouth, and don't try to bring them round. Don't move them unless they are in danger.",
+        "Once the jerking has stopped, gently place them in the recovery position. This helps their breathing.",
         "Don't give them anything to eat or drink until they are fully recovered.",
         "Stay with them, and be calm and reassuring, until they have fully recovered.",
     ],
-    "emergency_note": "People who have an emergency plan from their doctor should follow that plan. "
-                      "Other kinds of seizure need different first aid. Read more at",
+    "emergency_source_note": "The full steps, including how to place someone in the recovery position, are on this page:",
+    "our_note": "Our own note, not from that page: if someone has an emergency plan from their doctor, "
+                "follow that plan. Other kinds of seizure need different first aid.",
 }
 
 CONTENT = {
@@ -81,16 +83,16 @@ CONTENT = {
     "safety_labels": {
         "reminder": "Practising safely",
         "full_page": "Read the full safety page",
-        "stop": "When to stop",
     },
     # Programs: slug, title, intro, reviewed (Roel switches it on after the medical review),
     # safety, sessions. Each session: slug, title, minutes, day, needs, steps.
     "programs": [
         {
             "slug": "yoga-pranayama-epilepsy",
-            "title": "Yoga and pranayama, gently",
+            "title": "Yoga and pranayama for people with epilepsy",
             "intro": "A short series of gentle yoga and breathing practices to follow at home, "
-                     "at your own pace. Each session has clear steps and plenty of time.",
+                     "at your own pace, made with people with epilepsy in mind. Each session has "
+                     "clear steps and plenty of time.",
             "reviewed": False,
             "safety": SAFETY,
             "sessions": [

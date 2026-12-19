@@ -18,7 +18,8 @@
     <ul class="safety-points">
 {% for item in s.firstaid %}      <li>{{ item }}</li>
 {% endfor %}    </ul>
-    <p>{{ s.emergency_note }} <a href="{{ content.emergency_source.href }}" rel="noopener">{{ content.emergency_source.label }}</a>.</p>
+    <p>{{ s.emergency_source_note }} <a href="{{ content.emergency_source.href }}" rel="noopener">{{ content.emergency_source.label }}</a>.</p>
+    <p class="our-note">{{ s.our_note }}</p>
 
     <p><a class="btn" href="{{ url(program.slug) }}">{{ t.back }}</a></p>
   </div>

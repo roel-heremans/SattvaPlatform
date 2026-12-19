@@ -118,6 +118,14 @@ def test_safety_page_covers_every_point(built):
         assert phrase in html, phrase
 
 
+def test_safety_page_has_every_item_in_full(built):
+    html = text(built, "yoga-pranayama-epilepsy/safety")
+    safety = P["safety"]
+    for item in (*safety["points"], *safety["emergency_calls"], *safety["firstaid"],
+                 safety["emergency_intro"], safety["our_note"]):
+        assert item in html, item
+
+
 def test_no_benefit_claims():
     banned = ("cure", "treat epilepsy", "prevent seizures", "reduce seizures", "reduces seizures")
     blob = repr(P).lower()
