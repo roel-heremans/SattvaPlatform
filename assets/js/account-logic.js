@@ -172,12 +172,26 @@ export function deletionMessage({ step, code }, earlier = null) {
     + what;
 }
 
-/** What to tell the person when deletion stopped and nobody is signed in any more. */
-export function deletionEndedMessage(progress) {
+/**
+ * True if Firebase itself answered that the account is gone. It reports a deleted account as an
+ * expired token, as it does after a password change, so this is likely rather than certain.
+ */
+export function saysAccountGone(code) {
+  return code === "auth/user-token-expired" || code === "auth/user-not-found";
+}
+
+/**
+ * What to tell the person when deletion stopped and nobody is signed in any more. `accountGone`:
+ * Firebase said so (see saysAccountGone), rather than that the person signed out elsewhere.
+ */
+export function deletionEndedMessage(progress, accountGone = false) {
   // Never suggest signing in as a test: with Google that creates the account again.
   if (progress === "deleteUser") {
-    return "You are no longer signed in. Your details have been deleted, and most likely your sign-in "
-      + "account too. If you want to be sure, please write to us.";
+    return accountGone
+      ? "You are no longer signed in. Your details have been deleted, and most likely your sign-in "
+        + "account too. If you want to be sure, please write to us."
+      : "You are no longer signed in. Your details have been deleted, but we couldn't confirm that your "
+        + "sign-in account was. Please write to us and we will check.";
   }
   if (progress === "deleteMember") {
     return "You are no longer signed in. Your details may already have been deleted, but your sign-in "

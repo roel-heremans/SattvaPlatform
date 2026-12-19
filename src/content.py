@@ -226,9 +226,22 @@ CONTENT = {
         "length_unknown": "Length to be confirmed",
         "needs_heading": "What you need",
         "steps_heading": "Steps",
-        "video_needs_js": "The video needs JavaScript. The steps below work without it.",
         "next": "Next session",
         "back": "Back to the program",
+    },
+    # What a session page shows in place of the video. It also uses some of "account_text".
+    "video_text": {
+        "needs_js": "The video needs JavaScript. The steps below work without it.",
+        "loading": "One moment…",
+        "unavailable": "Videos are not available yet. Please come back later, or write to us:",
+        "retry": "Try again",
+        "sign_in_text": "The video is for members. The steps below are for everyone to read.",
+        "sign_in_button": "Sign in to watch",
+        "not_invited": "This program is by invitation for now.",
+        "not_invited_contact": "If you would like to join, or were invited with another address, write to us:",
+        "no_video": "This video will be here shortly.",
+        "play_button": "Play the video",
+        "player_title": "Video: {}",
     },
     "privacy": {
         "updated": "December 2026",
@@ -276,8 +289,8 @@ CONTENT = {
                 "its own privacy policy. YouTube may also show ads.",
                 "GitHub Pages hosts this website. GitHub, which is based in the USA, may log visitors' IP "
                 "addresses to deliver the pages.",
-                "Pages that need to know who you are, such as the sign-in and account pages, load Firebase's "
-                "code from Google's servers, so Google receives your IP address. The other pages don't.",
+                "Pages that need to know who you are, such as the sign-in, account and session pages, load "
+                "Firebase's code from Google's servers, so Google receives your IP address. The other pages don't.",
                 "Fonts and images are served from this site. No other third-party services are loaded.",
             ]},
             {"heading": "Your device", "paragraphs": [

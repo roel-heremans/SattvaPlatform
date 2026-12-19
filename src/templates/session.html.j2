@@ -4,10 +4,10 @@
 <section class="section">
   <div class="container narrow">
 {% include "partials/draft_notice.html.j2" %}    <p class="eyebrow"><a href="{{ url(program.slug) }}">{{ program.title }}</a> · Session {{ page.number }}</p>
-    <h1>{{ s.title }}</h1>
+    <h1 tabindex="-1">{{ page.title }}</h1>
     <p class="session-meta">{% if s.minutes %}{{ t.minutes.format(s.minutes) }}{% else %}{{ t.length_unknown }}{% endif %}{% if s.day %} · {{ s.day }}{% endif %}</p>
 
-    <div id="video" data-program="{{ program.slug }}" data-session="{{ s.slug }}"><noscript>{{ t.video_needs_js }}</noscript></div>
+{% include "partials/video.html.j2" %}
 
 {% include "partials/safety_short.html.j2" %}
 {% if s.needs %}    <h2>{{ t.needs_heading }}</h2>
@@ -20,7 +20,8 @@
 {% for step in s.steps %}      <li>{{ step }}</li>
 {% endfor %}    </ol>
 {% if page.next %}
-    <p><a class="btn next-session" href="{{ url(page.next_id) }}">{{ t.next }}: {{ page.next.title }}</a></p>
+    <p><a class="btn btn-secondary next-session" href="{{ url(page.next_id) }}">{{ t.next }}: {{ page.next.title }}</a></p>
 {% endif %}  </div>
 </section>
 {% endblock %}
+{% block scripts %}<script type="module" src="{{ root }}assets/js/session-page.js"></script>{% endblock %}

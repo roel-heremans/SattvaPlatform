@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DeletionError, WORDING_VERSION, deleteAccount, deletionEndedMessage, deletionMessage,
-  deletionProgress, friendlyAuthError, isConnectionError, memberRecord, memberToSave, memberUpdate, safeReturnPath, signInPath, siteRootPath,
+  deletionProgress, friendlyAuthError, isConnectionError, memberRecord, memberToSave, memberUpdate, safeReturnPath, saysAccountGone,
+  signInPath, siteRootPath,
 } from "../../assets/js/account-logic.js";
 
 const ROOT = "/SattvaPlatform/";
@@ -178,13 +179,25 @@ test("without a stored record, only the sign-in account is mentioned", () => {
 });
 
 test("when nobody is signed in any more, the message fits how far it got", () => {
-  assert.match(deletionEndedMessage("deleteUser"), /no longer signed in.*details have been deleted.*write to us/i);
+  assert.equal(deletionEndedMessage("deleteUser"), "You are no longer signed in. Your details have been deleted, "
+    + "but we couldn't confirm that your sign-in account was. Please write to us and we will check.");
+  const gone = deletionEndedMessage("deleteUser", true);
+  assert.match(gone, /no longer signed in.*details have been deleted, and most likely your sign-in account too.*write to us/i);
   // With Google, signing in would create the account again.
-  assert.doesNotMatch(deletionEndedMessage("deleteUser"), /sign in|try|once more/i);
+  for (const text of [gone, deletionEndedMessage("deleteUser")]) assert.doesNotMatch(text, /sign in|try|once more/i);
   assert.match(deletionEndedMessage("deleteMember"), /no longer signed in.*details may already have been deleted.*sign in/i);
   for (const earlier of [null, "noRecord", "deleteMember", "deleteUser"]) {
     assert.match(deletionEndedMessage(earlier), /no longer signed in/i);
     assert.doesNotMatch(deletionEndedMessage(earlier), /nothing has been deleted|whether|make sure/i);
+    if (earlier !== "deleteUser") assert.equal(deletionEndedMessage(earlier, true), deletionEndedMessage(earlier));
+  }
+});
+
+test("only Firebase's own answer counts as the account being gone", () => {
+  // A deleted account is reported as user-token-expired when it is looked up with its own token.
+  for (const code of ["auth/user-token-expired", "auth/user-not-found"]) assert.equal(saysAccountGone(code), true);
+  for (const code of ["auth/user-disabled", "auth/network-request-failed", "auth/no-current-user", undefined]) {
+    assert.equal(saysAccountGone(code), false, code);
   }
 });
 

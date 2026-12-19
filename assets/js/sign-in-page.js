@@ -1,7 +1,8 @@
 import { friendlyAuthError, memberToSave, safeReturnPath, siteRootPath } from "./account-logic.js";
+import { setUpConfirmView } from "./confirm-view.js";
 import {
-  createAccount, getMember, isConfigured, onUser, refreshUser, resetPassword, saveMember,
-  sendConfirmation, serverTime, signInWithEmail, signInWithGoogle, signOut,
+  createAccount, getMember, isConfigured, onUser, resetPassword, saveMember, serverTime,
+  signInWithEmail, signInWithGoogle, signOut,
 } from "./firebase.js";
 import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
 
@@ -50,19 +51,7 @@ async function next(current) {
   }
 }
 
-async function sendLink(person) {
-  const left = () => user?.uid !== person.uid; // changed account in the meantime
-  if (left()) return;
-  try {
-    await sendConfirmation(person.uid, returnPath);
-  } catch (error) {
-    if (left()) return;
-    throw error;
-  }
-  if (left()) return;
-  return `We have sent an email to ${person.email}. It can take a few minutes. If you don't see it, look in your spam folder.`;
-}
-
+const sendConfirmationLink = setUpConfirmView({ currentUser: () => user, next, returnPath });
 const checkName = requireText($("finish-name"), "Please enter your name.");
 
 onSubmit($("sign-in-form"), async (form) => {
@@ -73,9 +62,8 @@ onSubmit($("sign-in-form"), async (form) => {
 onSubmit($("create-form"), async (form) => {
   user = await createAccount(form.email.value.trim(), form.password.value);
   form.reset();
-  const person = user;
   // Queued: a message for another account may still be on its way out, and this one must not be lost.
-  act($("confirm-message"), () => sendLink(person), { queue: true });
+  sendConfirmationLink(user, { queue: true });
 });
 
 onSubmit($("reset-form"), async (form) => {
@@ -98,19 +86,6 @@ $("google-button").addEventListener("click", async () => {
     console.error(error);
     say(area, friendlyAuthError(error.code), true);
   }
-});
-
-$("confirmed-button").addEventListener("click", () => act($("confirm-message"), async () => {
-  const refreshed = await refreshUser();
-  if (!refreshed.emailVerified) {
-    return "Your address isn't confirmed yet. Please open the link in our email, then press the button again.";
-  }
-  await next(refreshed);
-}));
-
-$("resend-button").addEventListener("click", () => {
-  const person = user;
-  act($("confirm-message"), () => sendLink(person));
 });
 
 onSubmit($("finish-form"), async (form) => {

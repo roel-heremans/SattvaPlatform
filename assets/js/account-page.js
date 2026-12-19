@@ -1,6 +1,6 @@
 import {
   deleteAccount, deletionEndedMessage, deletionMessage, deletionProgress, friendlyAuthError,
-  memberUpdate, signInPath, siteRootPath,
+  memberUpdate, saysAccountGone, signInPath, siteRootPath,
 } from "./account-logic.js";
 import {
   deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signedInUser, signOut,
@@ -57,9 +57,9 @@ async function next(current) {
 }
 
 /** Deletion stopped and nobody is signed in any more, so trying again here can't work. */
-function showEnded() {
+function showEnded(accountGone = false) {
   user = null;
-  $("ended-message").textContent = deletionEndedMessage(progress);
+  $("ended-message").textContent = deletionEndedMessage(progress, accountGone);
   // One main button. After deleting the sign-in account, not "Sign in": Google would create it again.
   $("ended-home").hidden = progress !== "deleteUser";
   $("ended-sign-in").hidden = progress === "deleteUser";
@@ -122,9 +122,9 @@ onSubmit($("delete-form"), async (deleteForm) => {
     progress = deletionProgress(earlier, error.step);
     if (progress === "deleteUser") hasMember = false;
     // The sign-in account may be gone although the answer got lost.
-    const current = await signedInUser({ check: progress === "deleteUser" });
+    const { user: current, gone } = await signedInUser({ check: progress === "deleteUser" });
     leaving = false;
-    if (!current) return showEnded();
+    if (!current) return showEnded(gone || saysAccountGone(error.code));
     if (current.uid !== uid) return location.reload();
     // Someone may have pressed Back meanwhile. Stay here to show the message, with working links.
     if (location.hash !== "#delete") history.replaceState(null, "", "#delete");

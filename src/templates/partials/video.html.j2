@@ -1,0 +1,34 @@
+{# Every state of the video (assets/js/session-page.js). The player itself is only made after
+   someone presses play. It is outside the live area, so that it isn't read out. #}
+<div id="video" data-program="{{ page.program.slug }}" data-session="{{ page.session.slug }}">
+  <div class="video-states" aria-live="polite">
+{% with t = content.video_text %}{% include "partials/page_states.html.j2" %}{% endwith %}
+{% with t = content.video_text, a = content.account_text %}
+    <section data-view="signed-out" hidden>
+      <p>{{ t.sign_in_text }}</p>
+      <p><a class="btn" id="sign-in-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
+    </section>
+
+    <section data-view="unfinished" hidden>
+      <p>{{ a.unfinished_text }}</p>
+      <p><a class="btn" id="finish-link" href="{{ url('sign-in') }}">{{ a.finish_heading }}</a></p>
+    </section>
+
+    <section data-view="not-invited" hidden>
+      <p>{{ t.not_invited }}</p>
+      <p>{{ a.signed_in_as }} <strong data-user-email></strong></p>
+      <p>{{ t.not_invited_contact }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+    </section>
+
+    <section data-view="no-video" hidden><p>{{ t.no_video }}</p></section>
+
+    <section data-view="allowed" hidden>
+      <button class="btn play-button" type="button" id="play-button"><span aria-hidden="true">▶</span> {{ t.play_button }}</button>
+    </section>
+{% endwith %}
+    <section data-view="unconfirmed" hidden>
+{% with t = content.account_text %}{% include "partials/confirm_address.html.j2" %}{% endwith %}
+    </section>
+  </div>
+  <div id="player" data-view="player" data-title="{{ content.video_text.player_title.format(page.title) }}" hidden></div>
+</div>

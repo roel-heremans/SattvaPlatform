@@ -1,6 +1,6 @@
 // The only file that uses the Firebase SDK. It is loaded from Google when a page first needs it,
 // so pages without sign-in send nothing to Google.
-import { isConnectionError, signInPath, siteRootPath } from "./account-logic.js";
+import { isConnectionError, saysAccountGone, signInPath, siteRootPath } from "./account-logic.js";
 import { AUTH_EMULATOR, FIRESTORE_EMULATOR, emulatorConfig, firebaseConfig, useEmulators } from "./config.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -143,19 +143,21 @@ export async function refreshUser() {
 }
 
 /**
- * The person signed in now, or null. With `check`, first asks Firebase whether the account still
- * exists; if it doesn't, the SDK signs out and this returns null.
+ * { user, gone }: the person signed in now, or null. With `check`, first asks Firebase whether the
+ * account still exists. If Firebase says it doesn't, the SDK signs out and `gone` is true.
  */
 export async function signedInUser({ check = false } = {}) {
   const { session } = await sdk();
+  let gone = false;
   if (check) {
     try {
       await session.currentUser?.reload();
     } catch (error) {
       console.error(error); // for example offline: then we can't tell, and the person stays signed in
+      gone = saysAccountGone(error.code);
     }
   }
-  return session.currentUser;
+  return { user: session.currentUser, gone };
 }
 
 export async function signOut() {
@@ -175,29 +177,48 @@ function backToSite(returnPath) {
   return { url: location.origin + signInPath(root, returnPath ?? root) };
 }
 
-// --- Member record ---
+// --- Database ---
 
-async function memberRef(uid) {
+/**
+ * Every Firestore call goes through here: call(store, db) gets the SDK's Firestore functions and
+ * the database. A lost connection then always fails with auth/network-request-failed.
+ */
+async function firestore(call) {
   const { store, db } = await sdk();
-  return store.doc(db, "members", uid);
+  try {
+    return await call(store, db);
+  } catch (error) {
+    return nameConnectionError(error);
+  }
+}
+
+async function read(collection, id) {
+  const found = await firestore((store, db) => store.getDoc(store.doc(db, collection, id)));
+  return found.exists() ? found.data() : null;
 }
 
 /** The member record, or null if this person hasn't finished their account. */
-export async function getMember(uid) {
-  const { store } = await sdk();
-  const found = await store.getDoc(await memberRef(uid)).catch(nameConnectionError);
-  return found.exists() ? found.data() : null;
+export function getMember(uid) {
+  return read("members", uid);
 }
 
 /** Saves a memberRecord() or a memberUpdate(); fields that are left out stay as they are. */
 export async function saveMember(uid, record) {
-  const { store } = await sdk();
-  await store.setDoc(await memberRef(uid), record, { merge: true }).catch(nameConnectionError);
+  await firestore((store, db) => store.setDoc(store.doc(db, "members", uid), record, { merge: true }));
 }
 
 /** Stands for the database's own time; pass it as `now`. */
 export async function serverTime() {
   return (await sdk()).store.serverTimestamp();
+}
+
+/**
+ * The video of a session, or null if it has no link yet. Fails with permission-denied for people
+ * who may not watch it, and for an out-of-date token.
+ */
+export async function getVideo(program, session) {
+  const video = await read("videos", `${program}_${session}`);
+  return video && { youtubeId: video.youtubeId };
 }
 
 // --- Deleting an account ---
@@ -222,8 +243,8 @@ export function deletionService(uid, password) {
       }
     },
     async deleteMember() {
-      const { store } = await signedInAs(uid);
-      await store.deleteDoc(await memberRef(uid)).catch(nameConnectionError);
+      await signedInAs(uid);
+      await firestore((store, db) => store.deleteDoc(store.doc(db, "members", uid)));
     },
     async deleteUser() {
       const { auth, user } = await signedInAs(uid);

@@ -138,7 +138,15 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     padding: 24px 28px; margin: 32px 0;
 }
 .container.narrow .safety-short h2 { font-size: 30px; margin: 0 0 12px; }
-#video { background: var(--off-white); border: 1px solid var(--stone); margin-top: 16px; aspect-ratio: 16 / 9; padding: 16px; }
+#video {
+    display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+    background: var(--off-white); border: 1px solid var(--stone); margin-top: 16px; aspect-ratio: 16 / 9;
+}
+.video-states > * { padding: 20px; } /* not on the box itself, which is empty above the player */
+.container.narrow #video .btn { margin: 16px 12px 0 0; text-align: center; }
+.container.narrow #video .play-button { width: 100%; min-height: 88px; padding: 12px 16px; margin: 0; gap: 14px; font-size: 24px; }
+#player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+@media (scripting: none) { [data-view="loading"] { display: none; } }
 
 /* Sign-in and account pages */
 [hidden] { display: none !important; }

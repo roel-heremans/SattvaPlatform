@@ -50,13 +50,7 @@
     <p data-view="create reset" hidden><a href="#sign-in">{{ t.back_to_sign_in }}</a></p>
 
     <section data-view="confirm" data-heading="{{ t.confirm_heading }}" hidden>
-      <p>{{ t.confirm_text }}</p>
-      <p><strong data-user-email></strong></p>
-      <p>{{ t.confirm_next }}</p>
-      <p>{{ t.confirm_warning }}</p>
-      <p class="message" id="confirm-message" aria-live="polite"></p>
-      <button class="btn" type="button" id="confirmed-button">{{ t.confirmed_button }}</button>
-      <button class="btn btn-secondary" type="button" id="resend-button">{{ t.resend_button }}</button>
+{% include "partials/confirm_address.html.j2" %}
     </section>
 
     <section data-view="finish" data-heading="{{ t.finish_heading }}" hidden>

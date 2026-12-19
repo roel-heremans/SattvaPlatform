@@ -105,7 +105,7 @@ def test_session_page_has_safety_reminder_and_next_link(tmp_path):
 
 def test_video_area_has_noscript_and_steps_are_readable_without_js(built):
     html = text(built, "yoga-pranayama-epilepsy/session-1")
-    assert re.search(r'<div id="video"[^>]*>\s*<noscript>[^<]*JavaScript[^<]*</noscript>', html)
+    assert re.search(r'<div id="video".*?<noscript><p>[^<]*JavaScript[^<]*</p></noscript>', html, re.S)
     for step in P["sessions"][0]["steps"]:
         assert step in html
 
