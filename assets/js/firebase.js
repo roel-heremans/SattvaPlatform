@@ -1,6 +1,6 @@
 // The only file that uses the Firebase SDK. It is loaded from Google when a page first needs it,
 // so pages without sign-in send nothing to Google.
-import { isConnectionError, saysAccountGone, signInPath, siteRootPath } from "./account-logic.js";
+import { connectionError, isConnectionError, saysAccountGone, signInPath, siteRootPath } from "./account-logic.js";
 import { AUTH_EMULATOR, FIRESTORE_EMULATOR, emulatorConfig, firebaseConfig, useEmulators } from "./config.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -33,9 +33,8 @@ function sdk() {
   return loading;
 }
 
-// Every lost connection gets the same code, whichever part of Firebase noticed it.
 function failConnection(cause) {
-  throw Object.assign(new Error("can't reach Firebase", { cause }), { code: "auth/network-request-failed" });
+  throw connectionError(cause);
 }
 
 function nameConnectionError(error) {

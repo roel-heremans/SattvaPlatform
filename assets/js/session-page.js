@@ -1,9 +1,9 @@
 import { resolveAccess } from "./access.js";
-import { friendlyAuthError, signInPath, siteRootPath } from "./account-logic.js";
+import { connectionError, friendlyAuthError, signInPath, siteRootPath } from "./account-logic.js";
 import { setUpConfirmView } from "./confirm-view.js";
-import { getMember, getVideo, isConfigured, onUser } from "./firebase.js";
+import { getMember, getVideo, isConfigured, onUser, signOut } from "./firebase.js";
 import { createPlayer, embedUrl } from "./player.js";
-import { clearMessages, say, show } from "./ui.js";
+import { act, clearMessages, say, setUpRetry, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const { program, session } = $("video").dataset;
@@ -12,9 +12,12 @@ const here = location.pathname + location.search;
 let user = null;
 let playerUrl = null; // kept here only: it goes into the page when play is pressed
 let turns = 0;
+let giveUp; // timer, running while "One moment…" is shown
 
 /** Shows one state. Any player goes away, also one that is playing. */
 function showState(name) {
+  clearTimeout(giveUp);
+  if (name === "loading") giveUp = setTimeout(() => showProblem(connectionError()), 15000);
   playerUrl = null;
   show(name); // before removing the player, so that keyboard focus isn't lost with it
   $("player").replaceChildren();
@@ -23,8 +26,8 @@ function showState(name) {
 function showProblem(error) {
   turns += 1; // an older check that is still running must not replace this
   console.error(error);
-  say($("problem-message"), friendlyAuthError(error.code), true);
   showState("problem");
+  say($("problem-message"), friendlyAuthError(error.code), true); // once visible, so that it is read out
 }
 
 /** Finds out what this person may see. A newer check makes an older one that is still running void. */
@@ -58,8 +61,13 @@ $("play-button").addEventListener("click", () => {
 });
 
 $("sign-in-link").href = $("finish-link").href = signInPath(siteRootPath(document.body.dataset.root, location.href), here);
-$("retry-button").addEventListener("click", () => location.reload());
+setUpRetry();
+$("other-account-button").addEventListener("click", () => act($("other-account-message"), signOut));
 setUpConfirmView({ currentUser: () => user, next: check, returnPath: here });
 
-if (isConfigured()) onUser(check, showProblem);
-else show("unavailable");
+if (isConfigured()) {
+  showState("loading");
+  onUser(check, showProblem);
+} else {
+  show("unavailable");
+}

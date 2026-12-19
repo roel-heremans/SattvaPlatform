@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 globalThis.document = { querySelector: () => null };
-const { act } = await import("../../assets/js/ui.js");
+const { act, setUpRetry } = await import("../../assets/js/ui.js");
 
 const area = () => ({ textContent: "", dataset: {}, classList: { toggle() {} } });
 const later = () => {
@@ -37,4 +37,50 @@ test("queued tasks all run, one after the other, also after a failure", async (t
   await Promise.all(all);
   assert.deepEqual(ran, [1, 2, 3]);
   assert.equal(place.textContent, "Sent.");
+});
+
+/** Presses "Try again" on a page where the site answers with `answer`; errors are thrown. */
+async function retry(t, answer) {
+  t.mock.method(console, "error", () => {});
+  const page = { asked: [], reloads: 0, message: area() };
+  const button = { addEventListener: (_, press) => { page.press = press; } };
+  globalThis.document.getElementById = (id) => ({ "retry-button": button, "problem-message": page.message })[id];
+  globalThis.location = { href: "https://site.example.com/a/", reload() { page.reloads += 1; } };
+  t.mock.method(globalThis, "fetch", async (url, { method, cache }) => {
+    page.asked.push([url, method, cache]);
+    await page.wait;
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+  t.after(() => { delete globalThis.location; });
+  setUpRetry();
+  return page;
+}
+
+test("Try again reloads the page once the site answers", async (t) => {
+  const page = await retry(t, { ok: true });
+  await page.press();
+  assert.deepEqual(page.asked, [["https://site.example.com/a/", "HEAD", "no-store"]]);
+  assert.equal(page.reloads, 1);
+});
+
+test("Try again keeps the page, with its safety text, while the site can't be reached", async (t) => {
+  for (const answer of [new TypeError("Failed to fetch"), { ok: false }]) {
+    const page = await retry(t, answer);
+    await page.press();
+    assert.equal(page.reloads, 0);
+    assert.match(page.message.textContent, /can't connect right now/);
+    t.mock.restoreAll();
+  }
+});
+
+test("pressing Try again repeatedly asks only once", async (t) => {
+  const page = await retry(t, { ok: true });
+  const first = later();
+  page.wait = first.promise;
+  const running = page.press();
+  await page.press();
+  first.finish();
+  await running;
+  assert.equal(page.asked.length, 1);
 });

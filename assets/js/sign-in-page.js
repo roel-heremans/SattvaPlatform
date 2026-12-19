@@ -4,7 +4,7 @@ import {
   createAccount, getMember, isConfigured, onUser, resetPassword, saveMember, serverTime,
   signInWithEmail, signInWithGoogle, signOut,
 } from "./firebase.js";
-import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
+import { act, clearMessages, onSubmit, requireText, say, setUpRetry, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const root = siteRootPath(document.body.dataset.root, location.href);
@@ -101,7 +101,7 @@ $("other-account-button").addEventListener("click", () => act($("other-account-m
   await signOut();
 }));
 
-$("retry-button").addEventListener("click", () => location.reload());
+setUpRetry();
 addEventListener("hashchange", () => { if (!user) showStart(); });
 
 if (isConfigured()) onUser(next, showProblem);

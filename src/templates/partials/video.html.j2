@@ -1,5 +1,6 @@
 {# Every state of the video (assets/js/session-page.js). The player itself is only made after
-   someone presses play. It is outside the live area, so that it isn't read out. #}
+   someone presses play. It is outside the live area, so that it isn't read out. So is everything
+   with a message of its own, because live areas inside each other can be read out twice. #}
 <div id="video" data-program="{{ page.program.slug }}" data-session="{{ page.session.slug }}">
   <div class="video-states" aria-live="polite">
 {% with t = content.video_text %}{% include "partials/page_states.html.j2" %}{% endwith %}
@@ -30,5 +31,14 @@
 {% with t = content.account_text %}{% include "partials/confirm_address.html.j2" %}{% endwith %}
     </section>
   </div>
+{% include "partials/problem.html.j2" %}
+{% with t = content.account_text %}
+    <section data-view="unconfirmed" hidden>
+{% include "partials/confirm_buttons.html.j2" %}
+    </section>
+    <section class="aside" data-view="unconfirmed not-invited" hidden>
+{% include "partials/other_account.html.j2" %}
+    </section>
+{% endwith %}
   <div id="player" data-view="player" data-title="{{ content.video_text.player_title.format(page.title) }}" hidden></div>
 </div>

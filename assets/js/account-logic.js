@@ -102,6 +102,11 @@ export function friendlyAuthError(code) {
   return MESSAGES.get(code) ?? `Something went wrong. ${TRY_AGAIN}`;
 }
 
+/** The error for every lost connection, whichever part noticed it. friendlyAuthError() explains it. */
+export function connectionError(cause) {
+  return Object.assign(new Error("can't connect", { cause }), { code: "auth/network-request-failed" });
+}
+
 /** True if Firebase couldn't be reached. Firestore reports that as "unknown", with the browser's words. */
 export function isConnectionError(error) {
   switch (error?.code) {

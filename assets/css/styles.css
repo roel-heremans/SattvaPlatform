@@ -142,7 +142,9 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
     background: var(--off-white); border: 1px solid var(--stone); margin-top: 16px; aspect-ratio: 16 / 9;
 }
-.video-states > * { padding: 20px; } /* not on the box itself, which is empty above the player */
+#video section, #video noscript > p { padding: 12px 20px; }
+.container.narrow #video .aside { margin: 12px 20px 0; padding: 12px 0; }
+#video .btn + p { margin-top: 20px; }
 .container.narrow #video .btn { margin: 16px 12px 0 0; text-align: center; }
 .container.narrow #video .play-button { width: 100%; min-height: 88px; padding: 12px 16px; margin: 0; gap: 14px; font-size: 24px; }
 #player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }

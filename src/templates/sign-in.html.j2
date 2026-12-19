@@ -5,6 +5,7 @@
   <div class="container narrow account">
     <h1 tabindex="-1">{{ page.title }}</h1>
 {% include "partials/page_states.html.j2" %}
+{% include "partials/problem.html.j2" %}
     <section id="sign-in" data-view="sign-in" data-heading="{{ t.sign_in_heading }}" hidden>
       <form id="sign-in-form" method="post">
         <label for="sign-in-email">{{ t.email }}</label>
@@ -51,6 +52,7 @@
 
     <section data-view="confirm" data-heading="{{ t.confirm_heading }}" hidden>
 {% include "partials/confirm_address.html.j2" %}
+{% include "partials/confirm_buttons.html.j2" %}
     </section>
 
     <section data-view="finish" data-heading="{{ t.finish_heading }}" hidden>
@@ -64,8 +66,7 @@
     </section>
 
     <section class="aside" data-view="confirm finish" hidden>
-      <p>{{ t.other_account_text }} <button class="link-button" type="button" id="other-account-button">{{ t.other_account_button }}</button></p>
-      <p class="message" id="other-account-message" aria-live="polite"></p>
+{% include "partials/other_account.html.j2" %}
     </section>
   </div>
 </section>

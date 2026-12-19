@@ -14,7 +14,7 @@ export function embedUrl(youtubeId) {
 export function createPlayer(url, title) {
   const frame = document.createElement("iframe");
   frame.title = title;
-  frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
+  frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
   frame.setAttribute("allowfullscreen", "");
   // YouTube refuses to play if it can't see which site the player is on.
   frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");

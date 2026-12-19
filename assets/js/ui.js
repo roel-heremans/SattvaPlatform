@@ -1,5 +1,5 @@
 // Small helpers shared by pages that switch between views and show messages.
-import { friendlyAuthError } from "./account-logic.js";
+import { connectionError, friendlyAuthError } from "./account-logic.js";
 
 const heading = document.querySelector("h1");
 
@@ -56,6 +56,26 @@ export async function act(area, task, {
   running.set(area, mine);
   await mine;
   if (running.get(area) === mine) running.delete(area);
+}
+
+async function reloadWhenOnline() {
+  let answer;
+  try {
+    answer = await fetch(location.href, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(15000) });
+  } catch (error) {
+    throw connectionError(error);
+  }
+  if (!answer.ok) throw connectionError();
+  location.reload();
+}
+
+/**
+ * Makes "Try again" (partials/problem.html.j2) reload the page, but only once the site answers.
+ * Reloading while offline would replace the page, and its safety text, with the browser's error page.
+ */
+export function setUpRetry() {
+  const area = document.getElementById("problem-message");
+  document.getElementById("retry-button").addEventListener("click", () => act(area, reloadWhenOnline));
 }
 
 /** Runs `task(form)` when the form is sent. The browser checks required fields first. */

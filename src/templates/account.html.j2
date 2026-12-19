@@ -5,6 +5,7 @@
   <div class="container narrow account">
     <h1 tabindex="-1">{{ page.title }}</h1>
 {% include "partials/page_states.html.j2" %}
+{% include "partials/problem.html.j2" %}
     <section id="account" data-view="details" data-heading="{{ page.title }}" hidden>
       <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
       <form id="details-form" method="post">

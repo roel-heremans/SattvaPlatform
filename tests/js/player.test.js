@@ -8,6 +8,7 @@ test("the player comes from YouTube's privacy-enhanced address, with related vid
   const url = new URL(embedUrl(ID));
   assert.equal(url.origin + url.pathname, `https://www.youtube-nocookie.com/embed/${ID}`);
   assert.equal(url.searchParams.get("rel"), "0");
+  assert.equal(url.searchParams.get("autoplay"), "1"); // only loaded after someone pressed play
 });
 
 test("anything that isn't a YouTube ID is refused, without repeating it", () => {
@@ -26,6 +27,7 @@ test("the player has a title, allows full screen and lets YouTube see which site
   assert.equal(frame.tag, "iframe");
   assert.equal(frame.src, "https://example.com/embed");
   assert.equal(frame.title, "Video: One");
+  assert.equal(frame.allow, "autoplay; encrypted-media; picture-in-picture"); // full screen: next line
   assert.equal(frame.allowfullscreen, "");
   assert.equal(frame.referrerpolicy, "strict-origin-when-cross-origin");
 });

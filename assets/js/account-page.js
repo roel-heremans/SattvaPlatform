@@ -6,7 +6,7 @@ import {
   deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signedInUser, signOut,
   usesPassword,
 } from "./firebase.js";
-import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
+import { act, clearMessages, onSubmit, requireText, say, setUpRetry, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const signInUrl = signInPath(siteRootPath(document.body.dataset.root, location.href), location.pathname);
@@ -135,7 +135,7 @@ onSubmit($("delete-form"), async (deleteForm) => {
   show("deleted");
 }, { describe: (error) => deletionMessage(error, error.earlier) });
 
-$("retry-button").addEventListener("click", () => location.reload());
+setUpRetry();
 addEventListener("hashchange", () => { if (user && !leaving) showAccount(); });
 
 $("finish-link").href = $("ended-sign-in").href = signInUrl;
