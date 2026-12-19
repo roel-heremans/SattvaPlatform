@@ -102,6 +102,9 @@ describe('members', () => {
     (db, { uid }) => updateDoc(doc(db, 'members', uid), { name: 'New Name' }));
   eachPerson("update someone else's record", EVERYONE, [],
     (db) => updateDoc(doc(db, 'members/olga'), { name: 'New Name' }));
+  // With their own email in it, only the uid check stands in the way.
+  eachPerson("take over someone else's record", SIGNED_IN, [],
+    (db, { email }) => updateDoc(doc(db, 'members/olga'), { email }));
   eachPerson('delete their own record', SIGNED_IN, SIGNED_IN,
     (db, { uid }) => deleteDoc(doc(db, 'members', uid)));
   eachPerson("delete someone else's record", EVERYONE, ['admin'],
