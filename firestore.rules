@@ -44,6 +44,7 @@ service cloud.firestore {
         && data.contactOk is bool
         && data.contactOkAt is timestamp
         && data.wordingVersion is string
+        && data.wordingVersion.size() >= 1 && data.wordingVersion.size() <= 20
         && data.createdAt is timestamp;
     }
 
@@ -79,12 +80,13 @@ service cloud.firestore {
     match /members/{uid} {
       allow get: if isUser(uid) || isAdmin();
       allow list: if isAdmin();
-      // No confirmed email needed: people sign up before they confirm.
-      allow create: if isUser(uid)
+      // Only with a confirmed email, so nobody can record a contact permission
+      // for an address that isn't theirs.
+      allow create: if isUser(uid) && hasConfirmedEmail()
         && isValidMember(request.resource.data)
         && request.resource.data.contactOkAt == request.time
         && request.resource.data.createdAt == request.time;
-      allow update: if isUser(uid)
+      allow update: if isUser(uid) && hasConfirmedEmail()
         && isValidMember(request.resource.data)
         && keepsChoiceDate(resource.data, request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;

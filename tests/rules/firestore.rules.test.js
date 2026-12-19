@@ -24,6 +24,7 @@ const PEOPLE = {
 };
 const EVERYONE = Object.keys(PEOPLE);
 const SIGNED_IN = EVERYONE.filter((name) => PEOPLE[name]);
+const CONFIRMED = SIGNED_IN.filter((name) => PEOPLE[name].email_verified);
 
 let env;
 
@@ -98,7 +99,7 @@ describe('members', () => {
     (db) => getDoc(doc(db, 'members/olga')));
   eachPerson('list members', EVERYONE, ['admin'],
     (db) => getDocs(collection(db, 'members')));
-  eachPerson('update their own record', SIGNED_IN, SIGNED_IN,
+  eachPerson('update their own record', SIGNED_IN, CONFIRMED,
     (db, { uid }) => updateDoc(doc(db, 'members', uid), { name: 'New Name' }));
   eachPerson("update someone else's record", EVERYONE, [],
     (db) => updateDoc(doc(db, 'members/olga'), { name: 'New Name' }));
@@ -112,20 +113,17 @@ describe('members', () => {
   eachPerson('create a record for another uid', EVERYONE, [],
     (db, person) => setDoc(doc(db, 'members/new'), newMember(person?.email ?? 'new@example.com')));
 
-  for (const name of SIGNED_IN) {
-    test(`${name} can create their own record`, async () => {
-      const { uid, email } = PEOPLE[name];
-      await seed((db) => deleteDoc(doc(db, 'members', uid)));
-      await assertSucceeds(setDoc(doc(asNamed(name), 'members', uid), newMember(email)));
-    });
-  }
+  eachPerson('create their own record', SIGNED_IN, CONFIRMED, async (db, { uid, email }) => {
+    await seed((admin) => deleteDoc(doc(admin, 'members', uid)));
+    return setDoc(doc(db, 'members', uid), newMember(email));
+  });
 
   test('a member cannot list members by filtering on their own email', () =>
     assertFails(getDocs(query(collection(asNamed('unconfirmed'), 'members'),
       where('email', '==', 'una@example.com')))));
 
   describe('creating', () => {
-    const ana = { uid: 'ana', email: 'Ana@Example.com', email_verified: false };
+    const ana = { uid: 'ana', email: 'Ana@Example.com', email_verified: true };
     const create = (data, person = ana) => setDoc(doc(as(person), 'members/ana'), data);
     const without = (field) => {
       const data = newMember(ana.email);
@@ -141,6 +139,10 @@ describe('members', () => {
       assertSucceeds(create(newMember(ana.email, { name: 'A' }))));
     test('a name of 100 characters is accepted', () =>
       assertSucceeds(create(newMember(ana.email, { name: 'é'.repeat(100) }))));
+    test('a wordingVersion of 1 character is accepted', () =>
+      assertSucceeds(create(newMember(ana.email, { wordingVersion: '1' }))));
+    test('a wordingVersion of 20 characters is accepted', () =>
+      assertSucceeds(create(newMember(ana.email, { wordingVersion: 'v'.repeat(20) }))));
 
     const refused = {
       'another email': newMember('other@example.com'),
@@ -150,6 +152,8 @@ describe('members', () => {
       'a name that is a list': newMember(ana.email, { name: ['Ana'] }),
       'contactOk as text': newMember(ana.email, { contactOk: 'true' }),
       'wordingVersion as a number': newMember(ana.email, { wordingVersion: 1 }),
+      'an empty wordingVersion': newMember(ana.email, { wordingVersion: '' }),
+      'a wordingVersion of 21 characters': newMember(ana.email, { wordingVersion: 'v'.repeat(21) }),
       'an older contactOkAt': newMember(ana.email, { contactOkAt: LONG_AGO }),
       'an older createdAt': newMember(ana.email, { createdAt: LONG_AGO }),
       'an extra field': newMember(ana.email, { note: 'anything' }),
@@ -160,17 +164,19 @@ describe('members', () => {
     }
 
     test('a sign-in without an email cannot create a record', () =>
-      assertFails(create(newMember(null), { uid: 'ana' })));
+      assertFails(create(newMember(null), { uid: 'ana', email_verified: true })));
+    test('a sign-in that says nothing about confirmation cannot create a record', () =>
+      assertFails(create(newMember(ana.email), { uid: 'ana', email: ana.email })));
   });
 
   describe('updating', () => {
-    const una = PEOPLE.unconfirmed;
-    const update = (changes, person = una) => updateDoc(doc(as(person), 'members', una.uid), changes);
+    const carl = PEOPLE['confirmed but uninvited'];
+    const update = (changes, person = carl) => updateDoc(doc(as(person), 'members', carl.uid), changes);
 
     const accepted = {
       'contactOk with contactOkAt set to now': { contactOk: true, contactOkAt: serverTimestamp() },
       'wordingVersion with contactOkAt set to now': { wordingVersion: 'v2', contactOkAt: serverTimestamp() },
-      'name together with contactOk': { name: 'Una', contactOk: true, contactOkAt: serverTimestamp() },
+      'name together with contactOk': { name: 'Carl', contactOk: true, contactOkAt: serverTimestamp() },
     };
     for (const [what, changes] of Object.entries(accepted)) {
       test(`a member can change ${what}`, () => assertSucceeds(update(changes)));
@@ -185,6 +191,7 @@ describe('members', () => {
       'email': { email: 'other@example.com' },
       'the name to nothing': { name: '' },
       'the name to 101 characters': { name: 'a'.repeat(101) },
+      'wordingVersion to 21 characters': { wordingVersion: 'v'.repeat(21), contactOkAt: serverTimestamp() },
       'contactOk to text': { contactOk: 'yes', contactOkAt: serverTimestamp() },
       'the record by adding a field': { note: 'anything' },
       'the record by removing a field': { name: deleteField() },
@@ -194,13 +201,13 @@ describe('members', () => {
     }
 
     test('withdrawing contact permission works', async () => {
-      await seed((db) => updateDoc(doc(db, 'members/una'), { contactOk: true }));
+      await seed((db) => updateDoc(doc(db, 'members/carl'), { contactOk: true }));
       await assertSucceeds(update({ contactOk: false, contactOkAt: serverTimestamp() }));
     });
     test('after the sign-in email changed, the record can follow it', () =>
-      assertSucceeds(update({ email: 'una.new@example.com' }, { ...una, email: 'una.new@example.com' })));
+      assertSucceeds(update({ email: 'carl.new@example.com' }, { ...carl, email: 'carl.new@example.com' })));
     test('after the sign-in email changed, the old email cannot be kept', () =>
-      assertFails(update({ name: 'Una' }, { ...una, email: 'una.new@example.com' })));
+      assertFails(update({ name: 'Carl' }, { ...carl, email: 'carl.new@example.com' })));
   });
 });
 
