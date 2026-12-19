@@ -2,7 +2,8 @@
 // data. Names and addresses are always put in the page as text, never as HTML.
 import { connectionError, signInPath, siteRootPath } from "./account-logic.js";
 import {
-  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin, saveError,
+  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin, saveAndShow,
+  saveError, withinLimit,
 } from "./admin-logic.js";
 import {
   deleteMember, isAdmin, listInvites, listMembers, listPrograms, listVideos, removeInvite, removeVideo,
@@ -102,29 +103,39 @@ function explained(text, cause) {
   return Object.assign(new Error("not done", { cause }), { forAdmin: text });
 }
 
-/** Returns a function that reads a list, shows it unless a newer reading was started, and returns it. */
+/**
+ * Returns a function that reads a list, shows it and returns it. It isn't shown if a newer reading
+ * was started, someone else signed in, or wanted() is false by then.
+ */
 function reader(list, draw) {
   let latest = 0;
-  return async () => {
+  return async (wanted = () => true) => {
     const mine = ++latest;
     const turn = turns;
     const data = await list();
-    if (mine === latest && turn === turns) draw(data);
+    if (mine === latest && turn === turns && wanted()) draw(data);
     return data;
   };
 }
 
-/** Saves a change and shows the list again. Returns what to say. */
-async function saveAndShow(save, done, refresh) {
-  await save();
+/** Runs one of those functions within the time limit. A list that comes later isn't shown. */
+async function inTime(readAndShow) {
+  let over = false;
   try {
-    await refresh();
+    return await withinLimit(readAndShow(() => !over));
   } catch (error) {
-    console.error(error);
-    return `${done} We couldn't show the latest list, so please reload this page.`;
+    over = true;
+    throw error;
   }
-  return done;
 }
+
+/** saveAndShow() for this page: doesn't touch what someone who signed in meanwhile sees. */
+function store(save, done, refresh, showUnknown) {
+  const turn = turns;
+  return saveAndShow({ save, done, refresh, unknown: () => { if (turn === turns) showUnknown(); } });
+}
+
+const unknownCount = (id) => () => { $(id).textContent = "?"; };
 
 function date(timestamp) {
   return timestamp?.toDate
@@ -142,8 +153,8 @@ function drawInvites(invites) {
     remove.addEventListener("click", () => ask(remove, [
       `Remove ${email} from the invite list?`,
       "They can then only watch programs that are open to everyone.",
-    ], "Yes, remove", () => change($("invited-message"), () => saveAndShow(
-      () => removeInvite(email), `${email} is no longer on the invite list.`, showInvites,
+    ], "Yes, remove", () => change($("invited-message"), () => store(
+      () => removeInvite(email), `${email} is no longer on the invite list.`, showInvites, unknownCount("invite-count"),
     ))));
     row.append(element("p", email, "record-name"), element("p", `Added ${date(addedAt)}`), remove);
     return row;
@@ -157,12 +168,18 @@ onChange($("invite-form"), async () => {
   const { valid, invalid } = parseInvites(box.value);
   if (!valid.length && !invalid.length) throw explained("Please enter at least one email address.");
   box.readOnly = true; // what is left to correct replaces the text afterwards
-  const result = { invalid, ...await addInvites(valid, { list: showInvites, save: saveInvites }) };
+  const result = {
+    invalid,
+    ...await addInvites(valid, {
+      list: () => inTime(showInvites), save: (emails) => withinLimit(saveInvites(emails)),
+    }),
+  };
   box.readOnly = false;
   if (turn !== turns) return "";
+  if (result.unsure.length) unknownCount("invite-count")();
   box.value = [...invalid, ...result.notSaved, ...result.unsure].join("\n");
   const report = inviteReport(result);
-  if (result.error) throw explained(report, result.error);
+  if (result.error || (invalid.length && !result.added.length)) throw explained(report, result.error);
   return report;
 });
 
@@ -180,8 +197,8 @@ function drawMembers(members) {
       "This removes their name, address and contact permission here. It can't be undone.",
       "Their sign-in account stays. To remove that too, open the Firebase console, go to Authentication, "
         + "then Users, and delete it there. If they are on the invite list, remove them from that list too.",
-    ], "Yes, delete", () => change($("member-message"), () => saveAndShow(
-      () => deleteMember(member.id), `The record of ${member.email} is deleted.`, showMembers,
+    ], "Yes, delete", () => change($("member-message"), () => store(
+      () => deleteMember(member.id), `The record of ${member.email} is deleted.`, showMembers, unknownCount("member-count"),
     ))));
     row.append(
       element("p", member.name, "record-name"),
@@ -202,11 +219,11 @@ $("copy-button").addEventListener("click", async () => {
   $("copy-by-hand").hidden = true;
   $("copy-emails").value = "";
   // Started here and not inside act(), because Safari only allows it during the click itself.
-  const emails = showMembers().then(contactableEmails);
-  const copied = copyText(emails.then((list) => {
+  const emails = inTime(showMembers).then(contactableEmails);
+  const copied = withinLimit(copyText(emails.then((list) => {
     if (!list.length) throw new Error("nothing to copy"); // leaves the clipboard as it is
     return list.join(", ");
-  }));
+  }))).catch(() => false); // the browser didn't answer
   const turn = turns;
   await act($("copy-message"), async () => {
     const list = await emails;
@@ -220,7 +237,7 @@ $("copy-button").addEventListener("click", async () => {
     $("copy-by-hand").hidden = false;
     $("copy-emails").focus();
     $("copy-emails").select();
-    return `Your browser didn't let us copy. Please copy the ${count} from the box below yourself. ${bcc}`;
+    return `We couldn't confirm that your browser copied them. Please copy the ${count} from the box below yourself. ${bcc}`;
   }, { describe: (error) => (turn === turns ? `Nothing was copied. ${readError(error)}` : "") });
   copying = false;
 });
@@ -246,16 +263,22 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
       throw explained("That isn't a link to a YouTube video, so nothing was changed. On YouTube, press Share, "
         + "copy the link and paste it here.");
     }
-    const text = await saveAndShow(() => saveVideo(program, session, youtubeId), "The link is saved.", showVideos);
+    const text = await store(() => saveVideo(program, session, youtubeId), "The link is saved.", showVideos, unknown);
     if (input.value === typed) input.value = "";
     return text;
   });
   remove.addEventListener("click", () => ask(remove, [
     `Remove the link of ${sessionTitle}?`,
     "The session page then says that the video will be here shortly. The video stays on YouTube.",
-  ], "Yes, remove", () => change(area, () => saveAndShow(
-    () => removeVideo(program, session), "The link is removed.", showVideos,
+  ], "Yes, remove", () => change(area, () => store(
+    () => removeVideo(program, session), "The link is removed.", showVideos, unknown,
   ))));
+
+  function unknown() {
+    part("[data-status]").textContent = "We don't know whether a link is saved. Please reload this page.";
+    part("[data-open]").hidden = true;
+    part("[data-open]").removeAttribute("href");
+  }
 
   function update(videos) {
     const video = videos.find(({ id }) => id === `${program}_${session}`);
@@ -284,8 +307,8 @@ function accessRow({ program, programTitle, reviewed }) {
   part("h3").textContent = programTitle;
   toOpen.setAttribute("aria-label", `Open ${programTitle} to everyone`);
   toInvite.setAttribute("aria-label", `Go back to invite only for ${programTitle}`);
-  const set = (access, done) => change(part(".message"), () => saveAndShow(
-    () => setAccess(program, access), done, showAccess,
+  const set = (access, done) => change(part(".message"), () => store(
+    () => setAccess(program, access), done, showAccess, unknown,
   ));
 
   toOpen.addEventListener("click", () => ask(toOpen, [
@@ -294,6 +317,11 @@ function accessRow({ program, programTitle, reviewed }) {
     ...(reviewed ? [] : ["This program has not been medically reviewed yet."]),
   ], "Yes, open to everyone", () => set("open", "This program is now open to everyone.")));
   toInvite.addEventListener("click", () => set("invite", "This program is now by invitation."));
+
+  function unknown() {
+    part("[data-status]").textContent = "We don't know whether this program is open or by invitation. Please reload this page.";
+    toOpen.hidden = toInvite.hidden = false;
+  }
 
   function update(settings) {
     const open = settings.some(({ id, access }) => id === program && access === "open");
@@ -314,6 +342,7 @@ const showAccess = reader(listPrograms, (settings) => accessRows.forEach((row) =
 /** Empties everything that came from the database or was typed, before someone else may see it. */
 function clearTools() {
   for (const id of ["invite-list", "member-list", "video-list", "access-list"]) $(id).replaceChildren();
+  for (const id of ["invite-count", "member-count"]) $(id).textContent = "";
   for (const id of ["invite-emails", "copy-emails"]) $(id).value = "";
   $("copy-by-hand").hidden = true;
   clearMessages();
@@ -340,6 +369,7 @@ function showProblem(error) {
   turns += 1; // an older check that is still running must not replace this
   console.error(error);
   showState("problem");
+  clearTools();
   say($("problem-message"), readError(error), true); // once visible, so that it is read out
 }
 

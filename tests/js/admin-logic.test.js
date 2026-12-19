@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin, saveError,
+  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin,
+  saveAndShow, saveError, withinLimit,
 } from "../../assets/js/admin-logic.js";
 
 const ID = "FAKE_ID-123";
@@ -134,6 +135,18 @@ test("addInvites: nothing is saved if the list can't be read first; saved is sav
   assert.deepEqual([after.added, after.error], [people(1), null]);
 });
 
+test("addInvites: a save that never answered in time may still arrive, so the list isn't asked", async () => {
+  const late = Object.assign(failure(OFFLINE), { timedOut: true });
+  let reads = 0;
+  const result = await addInvites(people(150), {
+    list: async () => { reads += 1; return []; },
+    save: async () => { throw late; },
+  });
+  assert.equal(reads, 1);
+  assert.deepEqual([result.added, result.unsure, result.notSaved, result.error],
+    [[], people(150).slice(0, 100), people(150).slice(100), late]);
+});
+
 test("inviteReport names every group and only those", () => {
   const none = { added: [], already: [], notSaved: [], unsure: [], invalid: [], error: null };
   assert.equal(inviteReport({ ...none, added: ["a@example.com"] }), "1 address added.");
@@ -142,7 +155,77 @@ test("inviteReport names every group and only those", () => {
   const failed = inviteReport({ ...none, added: ["a@example.com"], notSaved: ["b@example.com"], error: failure("permission-denied") });
   assert.match(failed, /^1 address added\. Not saved: b@example\.com\. .*box.*administrator/);
   assert.match(inviteReport({ ...none, unsure: ["b@example.com"], error: failure(OFFLINE) }),
-    /^No addresses added\. We couldn't confirm whether these were saved: b@example\.com\..*can't connect/);
+    /^No addresses added\. We couldn't confirm whether these were saved: b@example\.com\..*reload this page.*can't connect/);
+});
+
+// --- Saving ---
+
+const never = () => new Promise(() => {});
+
+test("withinLimit passes an answer on, and otherwise fails as a lost connection", async () => {
+  assert.equal(await withinLimit(Promise.resolve(1), 20), 1);
+  await assert.rejects(withinLimit(Promise.reject(failure("internal")), 20), { code: "internal" });
+  await assert.rejects(withinLimit(never(), 20), { code: OFFLINE, timedOut: true });
+});
+
+/** Runs saveAndShow with fakes; `log` is what happened to the page. */
+async function saving({ save = async () => {}, refresh = async () => {} }) {
+  const log = [];
+  const result = await saveAndShow({
+    save,
+    refresh: async (wanted) => { await refresh(); if (wanted()) log.push("shown"); },
+    unknown: () => log.push("unknown"),
+    done: "Done.",
+  }, 30).catch((error) => error);
+  return { log, result };
+}
+const fail = (code) => async () => { throw failure(code); };
+
+test("saveAndShow: saved and shown", async () => {
+  assert.deepEqual(await saving({}), { log: ["shown"], result: "Done." });
+});
+
+test("saveAndShow: a refusal is passed on and leaves the page as it is", async () => {
+  const { log, result } = await saving({ save: fail("permission-denied") });
+  assert.deepEqual([log, result.code], [[], "permission-denied"]);
+});
+
+test("saveAndShow: after a lost answer the page shows what is saved", async () => {
+  const { log, result } = await saving({ save: fail(OFFLINE) });
+  assert.deepEqual(log, ["shown"]);
+  assert.match(result.forAdmin, /shows what is saved now/);
+});
+
+test("saveAndShow: without an answer or a list, the status is unknown", async () => {
+  for (const code of [OFFLINE, "permission-denied"]) {
+    const { log, result } = await saving({ save: fail(OFFLINE), refresh: fail(code) });
+    assert.deepEqual([log, result.code], [["unknown"], OFFLINE]);
+  }
+});
+
+test("saveAndShow: saved, but the list can't be read", async () => {
+  for (const refresh of [fail(OFFLINE), never]) {
+    const { log, result } = await saving({ refresh });
+    assert.deepEqual(log, ["unknown"]);
+    assert.match(result, /^Done\. .*reload/);
+  }
+});
+
+test("saveAndShow: gives up on a save that hangs, and its late answer changes nothing", async () => {
+  let arrive;
+  const { log, result } = await saving({ save: () => new Promise((resolve) => { arrive = resolve; }) });
+  assert.deepEqual([log, result.code], [["unknown"], OFFLINE]);
+  arrive();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(log, ["unknown"]);
+});
+
+test("saveAndShow: a list that arrives too late isn't shown", async () => {
+  let arrive;
+  const { log } = await saving({ refresh: () => new Promise((resolve) => { arrive = resolve; }) });
+  arrive();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(log, ["unknown"]);
 });
 
 // --- Members ---

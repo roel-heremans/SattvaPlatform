@@ -1,6 +1,6 @@
 // Admin rules that need neither a browser nor Firebase. Tests: npm test
 import { isDenied } from "./access.js";
-import { friendlyAuthError, isConnectionError } from "./account-logic.js";
+import { connectionError, friendlyAuthError, isConnectionError } from "./account-logic.js";
 
 // --- Who may use the page ---
 
@@ -12,6 +12,7 @@ import { friendlyAuthError, isConnectionError } from "./account-logic.js";
 export async function resolveAdmin({ user, isAdmin, load }) {
   if (!user) return { state: "signed-out" };
   try {
+    // No token refresh for a missing marker: the rule for it checks only the uid, which never changes.
     if (!await isAdmin(user.uid)) return { state: "not-admin" };
     try {
       return { state: "tools", data: await load() };
@@ -24,6 +25,59 @@ export async function resolveAdmin({ user, isAdmin, load }) {
   } catch (error) {
     return isDenied(error) ? { state: "not-admin" } : { state: "error", error };
   }
+}
+
+// --- Saving ---
+
+const TIME_LIMIT = 15000;
+
+/**
+ * Passes on the answer of the promise `work`. After 15 seconds without one it fails like a lost
+ * connection, with `timedOut`. The work itself can't be stopped: its later answer is ignored.
+ */
+export function withinLimit(work, limit = TIME_LIMIT) {
+  let timer;
+  const tooLate = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(connectionError(), { timedOut: true })), limit);
+  });
+  return Promise.race([work, tooLate]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Saves a change and shows the result: save(), then refresh(wanted), which reads the list and
+ * shows it if wanted() is still true. Returns `done`, or fails with what went wrong. If it isn't
+ * certain what is saved or the list can't be read, unknown() is called, so that the page doesn't
+ * keep showing an old status. All of it together stays within the time limit.
+ */
+export async function saveAndShow({ save, refresh, unknown, done }, limit = TIME_LIMIT) {
+  let saved = false;
+  let failure = null;
+  let over = false;
+  const work = async () => {
+    try {
+      await save();
+      saved = true;
+    } catch (error) {
+      failure = error;
+      if (isDenied(error)) return;
+    }
+    if (!over) await refresh(() => !over); // after a lost answer, the list tells what was saved
+  };
+  try {
+    await withinLimit(work(), limit);
+  } catch (error) {
+    over = true;
+    unknown();
+    if (!saved) throw failure ?? error;
+    console.error(error);
+    return `${done} We couldn't show the latest list, so please reload this page.`;
+  }
+  if (!failure) return done;
+  if (isDenied(failure)) throw failure;
+  throw Object.assign(new Error("no answer to a change", { cause: failure }), {
+    forAdmin: "Something went wrong while saving. This page shows what is saved now. "
+      + "Please check it, and try again if your change isn't there.",
+  });
 }
 
 // --- Invites ---
@@ -72,6 +126,7 @@ export async function addInvites(emails, { list, save }) {
     }
   }
   result.notSaved.push(...waiting);
+  if (result.error?.timedOut) return result; // that batch may still arrive, so the list can't tell yet
   try {
     const after = await listed(); // also shows the new list
     if (result.unsure.length) { // the answer got lost, but the list tells
@@ -95,6 +150,7 @@ export function inviteReport({ added, already, notSaved, unsure, invalid, error 
   name("Not saved", notSaved);
   name("We couldn't confirm whether these were saved", unsure);
   if (invalid.length) parts.push("What isn't valid is still in the box, so that you can correct it.");
+  if (unsure.length) parts.push("To find out, reload this page, or add them again: that does no harm.");
   if (notSaved.length || unsure.length) parts.push("What we couldn't save or confirm is still in the box, so that you can add it again.");
   if (error) parts.push(readError(error));
   return parts.join(" ");

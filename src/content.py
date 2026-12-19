@@ -328,7 +328,10 @@ CONTENT = {
                 "Signing out removes it.",
             ]},
             {"heading": "How long we keep it", "paragraphs": [
-                "We keep your member record and your sign-in account until you delete your account or we remove them. You can delete it yourself on your "
+                "We keep your member record and your sign-in account until you delete your account. "
+                "We can also remove them. These are two separate steps: if we remove only your member record, your "
+                "sign-in account, with your email address, stays until we remove that too. "
+                "You can delete your account yourself on your "
                 "account page: you sign in once more, and then your member record and your sign-in account are removed. "
                 "Your entry on the invite list stays until we remove it. To have it removed, write to us at "
                 "the address below.",

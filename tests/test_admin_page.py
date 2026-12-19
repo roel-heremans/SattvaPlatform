@@ -90,7 +90,9 @@ def test_at_most_one_main_button_per_section(page):
     parts = re.split(r"<h2|<template", tools)
     assert len(parts) > 4
     for part in parts:
-        assert len(re.findall(r'class="btn"', part)) <= 1, part
+        # A template is repeated, so a main button in it would appear several times.
+        allowed = 0 if part.startswith(" id=") and "template" in part.split(">")[0] else 1
+        assert len(re.findall(r'class="btn"', part)) <= allowed, part
 
 
 def test_every_form_has_a_live_message_area(page):
@@ -105,4 +107,7 @@ def test_page_loads_its_script(page):
 
 
 def test_privacy_page_says_that_we_can_remove_a_record_too(built):
-    assert "until you delete your account or we remove them" in read(built, "privacy")
+    privacy = htmllib.unescape(read(built, "privacy"))
+    assert ("until you delete your account. We can also remove them. These are two separate steps: if we remove "
+            "only your member record, your sign-in account, with your email address, stays until we remove that "
+            "too.") in privacy
