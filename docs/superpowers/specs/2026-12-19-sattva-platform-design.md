@@ -139,7 +139,7 @@ The builder drafts it; Roel and Nina edit it; **a neurologist reviews it and the
 
 Every session page repeats a short version beside the video, with a link to the full page.
 
-Session 1 outline from Roel: Sufi circles to warm the spine; turning the head left and right to soften the neck; cat-cow; child's pose; nostril breathing for 2 minutes, inhaling left for 4 seconds, holding for 2, exhaling right for 8. Session 2's outline, and both final titles and lengths, come from Roel once the videos are cut.
+Session 1 outline from Roel: Sufi circles to warm the spine; turning the head left and right to soften the neck; cat-cow; child's pose; nostril breathing in two rounds (as recorded: 1:24 and 1:53), inhaling left for 4 seconds, holding for 2, exhaling right for 8, then the same with the sides swapped. Session 2's outline, and both final titles and lengths, come from Roel once the videos are cut.
 
 **Before the reviews are done (call):** each program has a `reviewed` setting in `src/content.py`, off by default. While it is off, the site can be published so that sign-in and the player can be tested and the neurologist can read the real pages, but every page of that program shows a clear notice: "Draft, not yet medically reviewed. Please don't practise from this page yet." The build lists missing titles, lengths and outlines as warnings while `reviewed` is off, and fails on them once it is on. Only Roel switches it on, and nobody outside the testers and reviewers is invited before then.
 

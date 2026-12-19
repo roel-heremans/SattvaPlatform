@@ -193,7 +193,7 @@ CONTENT = {
                 {
                     "slug": "session-1",
                     "title": "Warming the spine and calm breathing",
-                    "minutes": None,
+                    "minutes": 15,
                     "day": None,
                     "needs": [
                         "A quiet space with room around you",
@@ -210,9 +210,13 @@ CONTENT = {
                         "gently round and then arch your back with your breath. Move slowly.",
                         "Child's pose: rest forward over your knees, with a cushion under you if you like. "
                         "Skip it, or stay seated, if it is uncomfortable.",
-                        "Nostril breathing, for 2 minutes in total: breathe in through the left nostril for "
-                        "4 seconds, hold for 2 seconds, and breathe out through the right nostril for "
+                        "Nostril breathing, first round, about 1½ minutes: breathe in through the left nostril "
+                        "for 4 seconds, hold for 2 seconds, and breathe out through the right nostril for "
                         "8 seconds. Keep the breath soft. Shorten the counts, or skip the hold, whenever you like.",
+                        "Rest for a moment and breathe normally.",
+                        "Nostril breathing, second round, about 2 minutes: the other way round. Breathe in through "
+                        "the right nostril for 4 seconds, hold for 2 seconds, and breathe out through the left "
+                        "nostril for 8 seconds. Again, shorten the counts, or skip the hold, whenever you like.",
                         "Finish by sitting quietly and breathing normally for a moment.",
                     ],
                 },

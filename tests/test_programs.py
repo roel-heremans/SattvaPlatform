@@ -37,7 +37,7 @@ def test_first_program_is_unreviewed_epilepsy_program():
     assert P["slug"] == "yoga-pranayama-epilepsy"
     assert P["reviewed"] is False
     assert [s["slug"] for s in P["sessions"]] == ["session-1"]
-    assert P["sessions"][0]["minutes"] is None
+    assert P["sessions"][0]["minutes"] == 15
 
 
 def test_draft_notice_on_every_page_of_an_unreviewed_program(built):
