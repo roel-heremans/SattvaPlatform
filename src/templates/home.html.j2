@@ -1,0 +1,39 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set home = content.home %}
+<section class="hero">
+  <img class="hero-img" src="{{ root }}assets/images/background.jpg" alt="">
+  <div class="hero-content">
+    <p class="eyebrow">{{ home.eyebrow }}</p>
+    <h1>{{ home.headline }}</h1>
+    <p class="lead">{{ home.lead }}</p>
+  </div>
+</section>
+
+<section class="section" id="programs">
+  <div class="container">
+    <h2>{{ home.programs_heading }}</h2>
+{% if content.programs %}    <div class="cards">
+{% for program in content.programs %}      <article class="card">
+        <h3>{{ program.title }}</h3>
+        <p>{{ program.summary }}</p>
+      </article>
+{% endfor %}    </div>
+{% else %}    <p>{{ home.no_programs }}</p>
+{% endif %}  </div>
+</section>
+
+<section class="section section-tint" id="teachers">
+  <div class="container">
+    <h2>{{ home.teachers_heading }}</h2>
+    <div class="teachers">
+{% for t in home.teachers %}      <article class="teacher">
+        <img src="{{ root }}assets/images/{{ t.image }}" alt="{{ t.alt }}" width="400" height="600" loading="lazy">
+        <h3>{{ t.name }}</h3>
+        <p class="teacher-style">{{ t.style }} · {{ t.credential }}</p>
+        <p>{{ t.text }}</p>
+      </article>
+{% endfor %}    </div>
+  </div>
+</section>
+{% endblock %}

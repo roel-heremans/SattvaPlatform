@@ -1,0 +1,127 @@
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import pytest
+
+from build import ContentError, build
+from content import CONTENT
+from paths import rel
+
+
+class Page(HTMLParser):
+    """Collects what the tests need from one HTML page."""
+
+    def __init__(self):
+        super().__init__()
+        self.links = []   # values of href and src
+        self.ids = set()
+        self.h1 = 0
+        self.robots = None
+        self.canonical = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "h1":
+            self.h1 += 1
+        if tag == "meta" and a.get("name") == "robots":
+            self.robots = a.get("content")
+        if tag == "link" and a.get("rel") == "canonical":
+            self.canonical = a.get("href")
+        for key in ("href", "src"):
+            if key in a:
+                self.links.append(a[key])
+        if "id" in a:
+            self.ids.add(a["id"])
+
+
+def parse(path):
+    p = Page()
+    p.feed(path.read_text(encoding="utf-8"))
+    return p
+
+
+def pages(out):
+    return sorted(out.rglob("index.html"))
+
+
+def test_every_page_is_noindex_when_private(built):
+    assert CONTENT["private"] is True
+    for f in pages(built):
+        assert parse(f).robots == "noindex, nofollow", f
+
+
+def test_no_noindex_when_private_is_false(tmp_path):
+    out = tmp_path / "out"
+    build(out, {**CONTENT, "private": False})
+    for f in pages(out):
+        p = parse(f)
+        assert p.robots is None, f
+        assert p.canonical and p.canonical.startswith(CONTENT["base_url"]), f
+
+
+def test_internal_links_resolve(built):
+    checked = 0
+    for f in pages(built):
+        for link in parse(f).links:
+            parts = urlsplit(link)
+            if parts.scheme:  # external or mailto
+                continue
+            assert not link.startswith("/"), f"{f}: absolute link {link}"
+            if not parts.path:  # same-page anchor
+                assert parts.fragment in parse(f).ids, f"{f}: {link}"
+                continue
+            target = (f.parent / parts.path).resolve()
+            if target.is_dir():
+                target = target / "index.html"
+            assert target.is_file(), f"{f}: broken link {link}"
+            checked += 1
+    assert checked > 0
+
+
+def test_external_links_are_only_sattva_reset(built):
+    for f in pages(built):
+        for link in parse(f).links:
+            parts = urlsplit(link)
+            if parts.scheme in ("http", "https"):
+                assert parts.hostname == "sattva-reset.com", f"{f}: {link}"
+
+
+def test_one_h1_per_page(built):
+    for f in pages(built):
+        assert parse(f).h1 == 1, f
+
+
+def test_home_mentions_both_teachers(built):
+    text = (built / "index.html").read_text(encoding="utf-8")
+    assert "Roel" in text and "Nina" in text
+
+
+def test_invalid_content_is_rejected(tmp_path):
+    bad_slug = {**CONTENT, "programs": [{"slug": "Bad_Slug"}]}
+    with pytest.raises(ContentError):
+        build(tmp_path / "a", bad_slug)
+    bad_link = {**CONTENT, "nav": [{"label": "X", "page": "nope"}]}
+    with pytest.raises(ContentError):
+        build(tmp_path / "b", bad_link)
+    dup = {**CONTENT, "pages": CONTENT["pages"] * 2}
+    with pytest.raises(ContentError):
+        build(tmp_path / "c", dup)
+
+
+def test_build_returns_warning_list(tmp_path):
+    assert isinstance(build(tmp_path / "out", CONTENT), list)
+
+
+@pytest.mark.parametrize("src,dst,expected", [
+    ("", "", "./"),
+    ("", "a/", "a/"),
+    ("a/", "", "../"),
+    ("a/", "b/", "../b/"),
+    ("a/b/", "", "../../"),
+    ("a/", "assets/css/styles.css", "../assets/css/styles.css"),
+    ("a/", "b/#x", "../b/#x"),
+])
+def test_rel(src, dst, expected):
+    assert rel(src, dst) == expected
