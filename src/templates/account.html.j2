@@ -48,6 +48,11 @@
       <p><a class="btn" href="{{ url('home') }}">{{ t.home_button }}</a></p>
     </section>
 
+    <section data-view="ended" data-heading="{{ t.signed_out_heading }}" hidden>
+      <p class="message" id="ended-message" aria-live="polite"></p>
+      <p><a class="btn" id="ended-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
+    </section>
+
     <section data-view="deleted" data-heading="{{ t.deleted_heading }}" hidden>
       <p>{{ t.deleted_text }}</p>
       <p><a class="btn" href="{{ url('home') }}">{{ t.home_button }}</a></p>

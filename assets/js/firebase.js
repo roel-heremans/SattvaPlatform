@@ -88,13 +88,16 @@ export async function signInWithEmail(email, password) {
   return (await auth.signInWithEmailAndPassword(session, email, password)).user;
 }
 
-/** Creates the sign-in account only. Call sendConfirmation() next. */
+/**
+ * Creates the sign-in account only. Call sendConfirmation() next. Fails with
+ * auth/email-already-in-use for a known address, so this does reveal that it has an account.
+ */
 export async function createAccount(email, password) {
   const { auth, session } = await sdk();
   return (await auth.createUserWithEmailAndPassword(session, email, password)).user;
 }
 
-/** Succeeds for unknown addresses too, so that nobody can find out who has an account. */
+/** Succeeds for unknown addresses too, so this form does not reveal who has an account. */
 export async function resetPassword(email, returnPath) {
   const { auth, session } = await sdk();
   try {
@@ -115,6 +118,22 @@ export async function refreshUser() {
   const { session } = await sdk();
   await session.currentUser.reload();
   await session.currentUser.getIdToken(true);
+  return session.currentUser;
+}
+
+/**
+ * The person signed in now, or null. With `check`, first asks Firebase whether the account still
+ * exists; if it doesn't, the SDK signs out and this returns null.
+ */
+export async function signedInUser({ check = false } = {}) {
+  const { session } = await sdk();
+  if (check) {
+    try {
+      await session.currentUser?.reload();
+    } catch (error) {
+      console.error(error); // for example offline: then we can't tell, and the person stays signed in
+    }
+  }
   return session.currentUser;
 }
 
@@ -167,12 +186,21 @@ export function usesPassword(user) {
   return !user.providerData.some((provider) => provider.providerId === "google.com");
 }
 
-/** The three steps for deleteAccount() in account-logic.js, for the signed-in person. */
-export function deletionService(password) {
+/**
+ * The three steps for deleteAccount() in account-logic.js. Each one fails unless `uid` is still
+ * the person signed in, because another tab may have signed out or changed account.
+ */
+export function deletionService(uid, password) {
+  const signedIn = async () => {
+    const { auth, store, session } = await sdk();
+    if (session.currentUser?.uid !== uid) {
+      throw Object.assign(new Error("someone else is signed in, or nobody"), { code: "auth/no-current-user" });
+    }
+    return { auth, store, user: session.currentUser };
+  };
   return {
     async reauthenticate() {
-      const { auth, session } = await sdk();
-      const user = session.currentUser;
+      const { auth, user } = await signedIn();
       if (usesPassword(user)) {
         await auth.reauthenticateWithCredential(user, auth.EmailAuthProvider.credential(user.email, password));
       } else {
@@ -180,12 +208,12 @@ export function deletionService(password) {
       }
     },
     async deleteMember() {
-      const { store, session } = await sdk();
-      await store.deleteDoc(await memberRef(session.currentUser.uid));
+      const { store } = await signedIn();
+      await store.deleteDoc(await memberRef(uid));
     },
     async deleteUser() {
-      const { auth, session } = await sdk();
-      await auth.deleteUser(session.currentUser);
+      const { auth, user } = await signedIn();
+      await auth.deleteUser(user);
     },
   };
 }

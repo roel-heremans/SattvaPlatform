@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  DeletionError, WORDING_VERSION, deleteAccount, deletionMessage, friendlyAuthError,
-  memberRecord, memberUpdate, safeReturnPath, signInPath, siteRootPath,
+  DeletionError, WORDING_VERSION, deleteAccount, deletionEndedMessage, deletionMessage,
+  deletionProgress, friendlyAuthError, memberRecord, memberToSave, memberUpdate, safeReturnPath, signInPath, siteRootPath,
 } from "../../assets/js/account-logic.js";
 
 const ROOT = "/SattvaPlatform/";
@@ -138,9 +138,75 @@ for (const [i, failAt] of STEPS.entries()) {
   });
 }
 
-test("a failed deletion says what did and didn't happen", () => {
-  const message = (step) => deletionMessage(new DeletionError(step, { code: "auth/network-request-failed" }));
-  assert.match(message("reauthenticate"), /internet.*nothing has been deleted/i);
-  assert.match(message("deleteMember"), /couldn't confirm.*sign-in account has not been deleted.*try again/i);
-  assert.match(message("deleteUser"), /details have been deleted.*sign-in account.*try again/i);
+const failed = (step, code = "auth/network-request-failed") => new DeletionError(step, { code });
+
+test("a first failed deletion says what did and didn't happen", () => {
+  assert.match(deletionMessage(failed("reauthenticate")), /internet.*nothing has been deleted/i);
+  assert.match(deletionMessage(failed("deleteMember")), /couldn't confirm.*sign-in account has not been deleted.*try again/i);
+  assert.match(deletionMessage(failed("deleteUser")), /details have been deleted.*sign-in account.*try again/i);
+});
+
+test("progress remembers the furthest step that earlier attempts reached", () => {
+  assert.equal(deletionProgress(null, "reauthenticate"), null);
+  assert.equal(deletionProgress(null, "deleteMember"), "deleteMember");
+  assert.equal(deletionProgress("deleteMember", "deleteUser"), "deleteUser");
+  for (const step of STEPS) assert.equal(deletionProgress("deleteUser", step), "deleteUser");
+  assert.equal(deletionProgress("deleteMember", "reauthenticate"), "deleteMember");
+  assert.equal(deletionProgress("noRecord", "reauthenticate"), "noRecord");
+  assert.equal(deletionProgress("noRecord", "deleteMember"), "deleteMember");
+});
+
+test("after deleteUser failed, a retry never says nothing was deleted", () => {
+  for (const code of ["auth/wrong-password", "auth/popup-closed-by-user", undefined]) {
+    const text = deletionMessage(failed("reauthenticate", code), "deleteUser");
+    assert.match(text, /details have been deleted.*sign-in account may still be there/i);
+    assert.doesNotMatch(text, /nothing/i);
+  }
+  assert.match(deletionMessage(failed("deleteMember"), "deleteUser"), /details have been deleted/i);
+});
+
+test("after deleteMember failed, a retry says the details may be gone", () => {
+  const text = deletionMessage(failed("reauthenticate", "auth/wrong-password"), "deleteMember");
+  assert.match(text, /details may already have been deleted.*sign-in account has not been deleted/i);
+  assert.doesNotMatch(text, /nothing/i);
+});
+
+test("without a stored record, only the sign-in account is mentioned", () => {
+  const text = deletionMessage(failed("reauthenticate", "auth/wrong-password"), "noRecord");
+  assert.match(text, /sign-in account has not been deleted/i);
+  assert.doesNotMatch(text, /nothing/i);
+});
+
+test("when nobody is signed in any more, the message fits how far it got", () => {
+  assert.match(deletionEndedMessage("deleteUser"), /no longer signed in.*details have been deleted.*sign in/i);
+  assert.match(deletionEndedMessage("deleteMember"), /no longer signed in.*details may already have been deleted.*sign in/i);
+  for (const earlier of [null, "noRecord", "deleteMember", "deleteUser"]) {
+    assert.match(deletionEndedMessage(earlier), /no longer signed in.*sign in/i);
+    assert.doesNotMatch(deletionEndedMessage(earlier), /nothing has been deleted/i);
+  }
+});
+
+test("messages fit the place where they are shown", () => {
+  const google = /If you used Google before, press Continue with Google\./;
+  assert.match(friendlyAuthError("auth/invalid-credential"), google);
+  assert.match(friendlyAuthError("auth/email-already-in-use"), google);
+  for (const code of ["auth/popup-blocked", "auth/popup-closed-by-user"]) {
+    assert.match(friendlyAuthError(code), /email address and a password/);
+    assert.doesNotMatch(deletionMessage(failed("reauthenticate", code)), /email address/);
+  }
+  const wrong = deletionMessage(failed("reauthenticate", "auth/invalid-credential"));
+  assert.match(wrong, /password/);
+  assert.doesNotMatch(wrong, /email|Google/);
+  assert.match(friendlyAuthError("other"), /Please try again, or write to us\./);
+  assert.doesNotMatch(friendlyAuthError("other"), /internet/);
+});
+
+test("finishing an account creates a record, or updates one that is already there", () => {
+  const choice = { name: " Ann ", email: "ann@example.com", contactOk: false, now: "now" };
+  assert.deepEqual(memberToSave(null, choice), memberRecord(choice));
+  // Saved with the box ticked, the answer got lost, then unticked and saved again.
+  assert.deepEqual(memberToSave(before, choice), {
+    contactOk: false, contactOkAt: "now", wordingVersion: WORDING_VERSION, email: "ann@example.com",
+  });
+  assert.deepEqual(memberToSave(before, { ...choice, contactOk: true }), { email: "ann@example.com" });
 });

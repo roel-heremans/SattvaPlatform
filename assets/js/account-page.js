@@ -1,6 +1,10 @@
-import { deleteAccount, deletionMessage, friendlyAuthError, memberUpdate, signInPath, siteRootPath } from "./account-logic.js";
 import {
-  deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signOut, usesPassword,
+  deleteAccount, deletionEndedMessage, deletionMessage, deletionProgress, friendlyAuthError,
+  memberUpdate, signInPath, siteRootPath,
+} from "./account-logic.js";
+import {
+  deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signedInUser, signOut,
+  usesPassword,
 } from "./firebase.js";
 import { act, onSubmit, requireText, say, show } from "./ui.js";
 
@@ -11,6 +15,7 @@ const checkName = requireText($("account-name"), "Please enter your name.");
 
 let user = null;
 let hasMember = false;
+let progress = null; // how far earlier attempts to delete this account got
 let turns = 0;
 let leaving = false; // signing out or deleting here, so stay on this page to say how it went
 
@@ -28,7 +33,10 @@ function fill({ name, contactOk }) {
 async function next(current) {
   const turn = ++turns;
   if (leaving) return;
-  if (!current) return location.replace(signInUrl);
+  if (!current) {
+    if (["deleteMember", "deleteUser"].includes(progress)) return showEnded();
+    return location.replace(signInUrl);
+  }
   user = current;
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user.email;
   const password = usesPassword(user);
@@ -39,11 +47,19 @@ async function next(current) {
     const member = await getMember(user.uid);
     if (turn !== turns) return;
     hasMember = member !== null;
+    progress = member ? null : "noRecord";
     if (member) fill(member);
     showAccount();
   } catch (error) {
     if (turn === turns) showProblem(error);
   }
+}
+
+/** Deletion stopped and nobody is signed in any more, so trying again here can't work. */
+function showEnded() {
+  user = null;
+  $("ended-message").textContent = deletionEndedMessage(progress);
+  show("ended");
 }
 
 function showProblem(error) {
@@ -53,16 +69,23 @@ function showProblem(error) {
 }
 
 onSubmit(form, async () => {
-  const before = await getMember(user.uid);
+  const { uid, email } = user; // another tab may change account while this is being saved
+  const name = $("account-name").value;
+  const box = form.contactOk;
+  const { checked } = box;
+  const touched = checked !== box.defaultChecked;
+  const before = await getMember(uid);
+  if (user?.uid !== uid) return;
   if (!before) {
     hasMember = false;
     return showAccount();
   }
   // If the box wasn't touched here, keep what is stored: it may have been changed elsewhere.
-  const box = form.contactOk;
-  const contactOk = box.checked === box.defaultChecked ? before.contactOk : box.checked;
-  const changes = memberUpdate(before, { name: $("account-name").value, contactOk, now: await serverTime() });
-  await saveMember(user.uid, { ...changes, email: user.email });
+  const contactOk = touched ? checked : before.contactOk;
+  const changes = memberUpdate(before, { name, contactOk, now: await serverTime() });
+  await saveMember(uid, { ...changes, email });
+  if (user?.uid !== uid) return;
+  progress = null;
   fill({ ...before, ...changes });
   return "Your changes are saved.";
 });
@@ -78,23 +101,34 @@ $("sign-out-button").addEventListener("click", () => act($("sign-out-message"), 
   show("signed-out");
 }));
 
-onSubmit($("delete-form"), async () => {
+onSubmit($("delete-form"), async (deleteForm) => {
+  const { uid } = user;
+  const earlier = progress;
+  const password = $("delete-password").value;
+  $("delete-password").value = "";
+  if (!usesPassword(user)) {
+    say(deleteForm.querySelector(".message"),
+      "A Google window opens. Sign in there to continue. If you don't see it, look behind this window.");
+  }
   leaving = true;
   try {
-    await deleteAccount(deletionService($("delete-password").value));
+    await deleteAccount(deletionService(uid, password));
   } catch (error) {
+    progress = deletionProgress(earlier, error.step);
+    if (progress === "deleteUser") hasMember = false;
+    // The sign-in account may be gone although the answer got lost.
+    const current = await signedInUser({ check: progress === "deleteUser" });
     leaving = false;
-    if (error.step === "deleteUser") hasMember = false;
-    throw error;
-  } finally {
-    $("delete-password").value = "";
+    if (!current) return showEnded();
+    if (current.uid !== uid) return location.reload();
+    throw Object.assign(error, { earlier });
   }
   show("deleted");
-}, { describe: deletionMessage });
+}, { describe: (error) => deletionMessage(error, error.earlier) });
 
 $("retry-button").addEventListener("click", () => location.reload());
 addEventListener("hashchange", () => { if (user && !leaving) showAccount(); });
 
-$("finish-link").href = signInUrl;
+$("finish-link").href = $("ended-link").href = signInUrl;
 if (isConfigured()) onUser(next, showProblem);
 else show("unavailable");

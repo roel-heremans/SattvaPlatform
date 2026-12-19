@@ -25,22 +25,32 @@ export function say(area, text, isError = false) {
   area.classList.toggle("is-error", isError);
 }
 
+const running = new WeakMap(); // message area -> the last task started for it
+
 /**
  * Runs `task` after a button press and shows how it went in `area`: the text the task returns,
- * or describe(error). A second press is ignored while the first is still running.
+ * or describe(error). While an earlier task for the same area is running, a new one is ignored,
+ * or with `queue` waits its turn.
  */
-export async function act(area, task, { wait = "One moment…", describe = (e) => friendlyAuthError(e.code) } = {}) {
-  if (area.dataset.busy) return;
-  area.dataset.busy = "yes";
-  say(area, wait);
-  try {
-    say(area, (await task()) ?? "");
-  } catch (error) {
-    console.error(error);
-    say(area, describe(error), true);
-  } finally {
-    delete area.dataset.busy;
-  }
+export async function act(area, task, {
+  wait = "One moment…", describe = (e) => friendlyAuthError(e.code), queue = false,
+} = {}) {
+  const earlier = running.get(area);
+  if (earlier && !queue) return;
+  const run = async () => {
+    await earlier;
+    say(area, wait);
+    try {
+      say(area, (await task()) ?? "");
+    } catch (error) {
+      console.error(error);
+      say(area, describe(error), true);
+    }
+  };
+  const mine = run();
+  running.set(area, mine);
+  await mine;
+  if (running.get(area) === mine) running.delete(area);
 }
 
 /** Runs `task(form)` when the form is sent. The browser checks required fields first. */

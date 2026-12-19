@@ -1,4 +1,4 @@
-import { friendlyAuthError, memberRecord, safeReturnPath, siteRootPath } from "./account-logic.js";
+import { friendlyAuthError, memberToSave, safeReturnPath, siteRootPath } from "./account-logic.js";
 import {
   createAccount, getMember, isConfigured, onUser, refreshUser, resetPassword, saveMember,
   sendConfirmation, serverTime, signInWithEmail, signInWithGoogle, signOut,
@@ -29,6 +29,7 @@ function showProblem(error) {
 /** Goes to the one thing this person still has to do, or back to the page they came from. */
 async function next(current) {
   const turn = ++turns;
+  if (current?.uid !== user?.uid) $("finish-form").reset(); // never keep someone else's answers
   user = current;
   if (!user) return showStart();
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user.email;
@@ -46,9 +47,10 @@ async function next(current) {
   }
 }
 
-async function sendLink() {
+async function sendLink(person) {
+  if (user?.uid !== person.uid) return; // changed account while this was waiting its turn
   await sendConfirmation(returnPath);
-  return `We have sent an email to ${user.email}. It can take a few minutes. If you don't see it, look in your spam folder.`;
+  return `We have sent an email to ${person.email}. It can take a few minutes. If you don't see it, look in your spam folder.`;
 }
 
 const checkName = requireText($("finish-name"), "Please enter your name.");
@@ -61,7 +63,9 @@ onSubmit($("sign-in-form"), async (form) => {
 onSubmit($("create-form"), async (form) => {
   user = await createAccount(form.email.value.trim(), form.password.value);
   form.reset();
-  act($("confirm-message"), sendLink);
+  const person = user;
+  // Queued: a message for another account may still be on its way out, and this one must not be lost.
+  act($("confirm-message"), () => sendLink(person), { queue: true });
 });
 
 onSubmit($("reset-form"), async (form) => {
@@ -94,25 +98,22 @@ $("confirmed-button").addEventListener("click", () => act($("confirm-message"), 
   await next(refreshed);
 }));
 
-$("resend-button").addEventListener("click", () => act($("confirm-message"), sendLink));
+$("resend-button").addEventListener("click", () => {
+  const person = user;
+  act($("confirm-message"), () => sendLink(person));
+});
 
 onSubmit($("finish-form"), async (form) => {
   const { uid, email } = user;
-  try {
-    await saveMember(uid, memberRecord({
-      name: form.elements.name.value, email, contactOk: form.contactOk.checked, now: await serverTime(),
-    }));
-  } catch (error) {
-    // Already saved, for example in another tab.
-    if (!(await getMember(uid).catch(() => null))) throw error;
-  }
+  const answers = { name: form.elements.name.value, email, contactOk: form.contactOk.checked };
+  const existing = await getMember(uid);
+  await saveMember(uid, memberToSave(existing, { ...answers, now: await serverTime() }));
   leave();
 });
 
 $("other-account-button").addEventListener("click", () => act($("other-account-message"), async () => {
   history.replaceState(null, "", location.pathname + location.search); // drop #create
   await signOut();
-  $("finish-form").reset();
   say($("confirm-message"), "");
 }));
 
