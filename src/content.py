@@ -62,11 +62,13 @@ CONTENT = {
     "meta_description": "Yoga videos to follow at home, by Roel and Nina of Sattva Reset.",
     # Pages: id, slug ("" is the home page; otherwise lowercase letters, digits, hyphens),
     # template and title. A page is linkable from nav and footer_links by its id.
+    # "noindex": True keeps a page out of search engines even when "private" is false.
     "pages": [
         {"id": "home", "slug": "", "template": "home.html.j2", "title": "Yoga at home"},
         {"id": "privacy", "slug": "privacy", "template": "privacy.html.j2", "title": "Privacy"},
         {"id": "sign-in", "slug": "sign-in", "template": "sign-in.html.j2", "title": "Sign in"},
         {"id": "account", "slug": "account", "template": "account.html.j2", "title": "Your account"},
+        {"id": "admin", "slug": "admin", "template": "admin.html.j2", "title": "Admin", "noindex": True},
     ],
     # Header and footer links: {"label": ..., "page": <page id>} or {"label": ..., "href": <url>}.
     "nav": [
@@ -124,6 +126,7 @@ CONTENT = {
         "save_button": "Save changes",
         "unfinished_text": "Your account isn't finished yet.",
         "sign_out_button": "Sign out",
+        "admin_link": "Admin page",
         "delete_link": "Delete my account",
         "delete_heading": "Delete your account",
         "delete_text": "This removes your name, your email address, your contact permission and your "
@@ -140,6 +143,34 @@ CONTENT = {
         "deleted_heading": "Your account is deleted",
         "deleted_text": "Your details and your sign-in account have been removed.",
         "home_button": "Go to the home page",
+    },
+    # Admin page, which also uses some of "account_text". Messages that depend on what happens are in
+    # assets/js/.
+    "admin_text": {
+        "sign_in_text": "Please sign in with your administrator account.",
+        "not_admin": "This page is for administrators.",
+        "not_admin_hint": "If you are one, use the account that was set up for this, and make sure that "
+                          "its email address is confirmed.",
+        "invites_heading": "Invites",
+        "invites_text": "People on this list can watch every program. Adding someone doesn't send them an email, "
+                        "so please write to them yourself. They need to sign in with the address you add here.",
+        "invites_label": "Email addresses to invite",
+        "invites_hint": "One or several, with commas, spaces or new lines between them.",
+        "invites_button": "Add to the invite list",
+        "invited_heading": "On the invite list",
+        "members_heading": "Members",
+        "members_text": "People who finished their account. Only write to those who gave permission.",
+        "copy_button": "Copy the addresses with permission",
+        "copy_label": "Addresses with permission",
+        "videos_heading": "Videos",
+        "videos_text": "Upload each video to YouTube as unlisted, then paste its link here.",
+        "video_label": "YouTube link",
+        "video_button": "Save link",
+        "video_open": "Open it on YouTube",
+        "video_remove": "Remove link",
+        "access_heading": "Who can watch",
+        "open_button": "Open to everyone",
+        "invite_button": "Go back to invite only",
     },
     "draft_notice": DRAFT_NOTICE,
     "emergency_source": EMERGENCY_SOURCE,
@@ -297,7 +328,7 @@ CONTENT = {
                 "Signing out removes it.",
             ]},
             {"heading": "How long we keep it", "paragraphs": [
-                "We keep your member record and your sign-in account until you delete your account. You can delete it yourself on your "
+                "We keep your member record and your sign-in account until you delete your account or we remove them. You can delete it yourself on your "
                 "account page: you sign in once more, and then your member record and your sign-in account are removed. "
                 "Your entry on the invite list stays until we remove it. To have it removed, write to us at "
                 "the address below.",

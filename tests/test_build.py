@@ -56,6 +56,8 @@ def test_no_noindex_when_private_is_false(tmp_path):
     out = tmp_path / "out"
     build(out, {**CONTENT, "private": False})
     for f in pages(out):
+        if f.parent.name == "admin":  # never indexed: see test_admin_page.py
+            continue
         p = parse(f)
         assert p.robots is None, f
         assert p.canonical and p.canonical.startswith(CONTENT["base_url"]), f

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 globalThis.document = { querySelector: () => null };
-const { act, setUpRetry } = await import("../../assets/js/ui.js");
+const { act, copyText, setUpRetry } = await import("../../assets/js/ui.js");
 
 const area = () => ({ textContent: "", dataset: {}, classList: { toggle() {} } });
 const later = () => {
@@ -123,4 +123,38 @@ test("Try again doesn't reload once the page has moved on by itself", async (t) 
   first.finish();
   await running;
   assert.equal(page.reloads, 0);
+});
+
+/** Runs copyText(ready) in a pretend browser. */
+async function copy(t, ready, clipboard, item = class { constructor(data) { this.data = data; } }) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { clipboard }, configurable: true });
+  globalThis.ClipboardItem = item;
+  t.after(() => {
+    delete globalThis.ClipboardItem;
+    if (before) Object.defineProperty(globalThis, "navigator", before);
+    else delete globalThis.navigator;
+  });
+  return copyText(ready);
+}
+
+test("copying starts before the text is known, as Safari needs, and copies it", async (t) => {
+  const text = later();
+  let written;
+  const clipboard = { write: async ([item]) => { written = item.data["text/plain"]; await written; } };
+  const copying = copy(t, text.promise.then(() => "a@example.com"), clipboard);
+  assert.ok(written, "write() has to be called at once");
+  text.finish();
+  assert.equal(await copying, true);
+  assert.equal(await (await written).text(), "a@example.com");
+});
+
+test("copying falls back to writeText, and says so if nothing works", async (t) => {
+  let written;
+  const refuse = async () => { throw new Error("no"); };
+  assert.equal(await copy(t, Promise.resolve("x"), { writeText: async (text) => { written = text; } }, undefined), true);
+  assert.equal(written, "x");
+  assert.equal(await copy(t, Promise.resolve("x"), { write: refuse, writeText: refuse }), false);
+  assert.equal(await copy(t, Promise.resolve("x"), undefined), false);
+  assert.equal(await copy(t, Promise.reject(new Error("no text")), { write: async ([item]) => item.data["text/plain"], writeText: async () => {} }), false);
 });

@@ -31,4 +31,5 @@ export async function resolveAccess({ user, getMember, getVideo }) {
   }
 }
 
-const isDenied = (error) => error.code === "permission-denied";
+/** True if the database rules refused something. */
+export const isDenied = (error) => error.code === "permission-denied";

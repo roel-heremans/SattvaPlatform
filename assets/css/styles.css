@@ -156,7 +156,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 [hidden] { display: none !important; }
 .account form { margin-top: 24px; }
 .account label { display: block; margin-top: 20px; font-weight: 500; }
-.account input:not([type="checkbox"]) {
+.account input:not([type="checkbox"]), .account textarea {
     width: 100%; min-height: 52px; padding: 10px 14px; margin-top: 6px;
     font: inherit; color: var(--text); background: var(--white);
     border: 1px solid var(--muted); border-radius: 4px;
@@ -178,6 +178,19 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     min-height: 48px; font: inherit; color: var(--forest); cursor: pointer;
     background: none; border: 0; text-decoration: underline; text-underline-offset: 3px;
 }
+
+/* Admin page */
+.btn:disabled { opacity: .5; cursor: default; }
+.account textarea { display: block; resize: vertical; }
+.container.narrow .records { list-style: none; padding-left: 0; }
+.records li { border-bottom: 1px solid var(--stone); padding: 16px 0; }
+.container.narrow .records .btn { margin-top: 12px; }
+.record-name { font-weight: 500; }
+.records, .confirm { overflow-wrap: break-word; overflow-wrap: anywhere; }
+.account .records p + p { margin-top: 0; }
+.admin-item { border-bottom: 1px solid var(--stone); padding: 24px 0; }
+.admin-item .eyebrow { letter-spacing: 0; text-transform: none; color: var(--muted); }
+.confirm { background: var(--off-white); border-left: 4px solid var(--gold); padding: 20px; margin-top: 16px; }
 
 /* Footer */
 .site-footer { background: var(--white); border-top: 1px solid var(--stone); padding: 48px 0; }

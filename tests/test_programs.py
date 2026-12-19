@@ -138,4 +138,8 @@ def test_no_youtube_watch_links_in_output(built):
     for f in built.rglob("*"):
         if f.is_file() and f.suffix in (".html", ".css", ".js"):
             s = f.read_text(encoding="utf-8")
-            assert "youtube.com/watch" not in s and "youtu.be/" not in s, f
+            # The admin page's script makes such links, so there only an actual video ID is wrong.
+            if f.name == "admin-page.js":
+                assert not re.search(r"(watch\?v=|youtu\.be/|/embed/|/shorts/|/live/)[A-Za-z0-9_-]{11}", s), f
+            else:
+                assert "youtube.com/watch" not in s and "youtu.be/" not in s, f

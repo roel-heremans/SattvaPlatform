@@ -1,0 +1,158 @@
+// Admin rules that need neither a browser nor Firebase. Tests: npm test
+import { isDenied } from "./access.js";
+import { friendlyAuthError, isConnectionError } from "./account-logic.js";
+
+// --- Who may use the page ---
+
+/**
+ * Returns { state }, where state is "signed-out", "not-admin", "tools" (then with the loaded
+ * `data`) or "error" (then with `error`). Never throws. isAdmin(uid) says whether the person has
+ * an admin marker; load() reads the lists, which the database rules only allow admins.
+ */
+export async function resolveAdmin({ user, isAdmin, load }) {
+  if (!user) return { state: "signed-out" };
+  try {
+    if (!await isAdmin(user.uid)) return { state: "not-admin" };
+    try {
+      return { state: "tools", data: await load() };
+    } catch (error) {
+      if (!isDenied(error)) throw error;
+    }
+    // The rules read the sign-in token, which can be out of date: ask once more with a new one.
+    await user.getIdToken(true);
+    return { state: "tools", data: await load() };
+  } catch (error) {
+    return isDenied(error) ? { state: "not-admin" } : { state: "error", error };
+  }
+}
+
+// --- Invites ---
+
+// The same pattern as in firestore.rules: one address it refuses would block its whole batch.
+const EMAIL = /^[a-z0-9.!#$%&'*+=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const LONGEST_EMAIL = 254;
+const BATCH = 100;
+
+/** Splits on commas, semicolons, spaces and new lines. Invalid entries stay as they were typed. */
+export function parseInvites(text) {
+  const valid = new Set();
+  const invalid = new Set();
+  for (const entry of text.split(/[\s,;]+/).filter(Boolean)) {
+    const email = entry.toLowerCase();
+    if (EMAIL.test(email) && email.length <= LONGEST_EMAIL) valid.add(email);
+    else invalid.add(entry);
+  }
+  return { valid: [...valid], invalid: [...invalid] };
+}
+
+/**
+ * Adds the addresses that aren't on the list yet. list() returns the invites as [{ id }], and
+ * save(emails) saves a batch completely or not at all. Never throws: returns the addresses as
+ * { added, already, notSaved, unsure }, and `error` if some are in the last two.
+ */
+export async function addInvites(emails, { list, save }) {
+  const listed = async () => new Set((await list()).map(({ id }) => id));
+  const result = { added: [], already: [], notSaved: [], unsure: [], error: null };
+  let before;
+  try {
+    before = await listed();
+  } catch (error) {
+    return { ...result, notSaved: emails, error };
+  }
+  result.already = emails.filter((email) => before.has(email));
+  const waiting = emails.filter((email) => !before.has(email));
+  while (waiting.length && !result.error) {
+    const batch = waiting.splice(0, BATCH);
+    try {
+      await save(batch);
+      result.added.push(...batch);
+    } catch (error) {
+      result.error = error;
+      result[isDenied(error) ? "notSaved" : "unsure"].push(...batch);
+    }
+  }
+  result.notSaved.push(...waiting);
+  try {
+    const after = await listed(); // also shows the new list
+    if (result.unsure.length) { // the answer got lost, but the list tells
+      result.added.push(...result.unsure.filter((email) => after.has(email)));
+      result.notSaved.unshift(...result.unsure.filter((email) => !after.has(email)));
+      result.unsure = [];
+      if (!result.notSaved.length) result.error = null;
+    }
+  } catch (error) {
+    console.error(error); // what was saved is still known from the answers
+  }
+  return result;
+}
+
+/** What to tell the admin after addInvites(); `invalid` comes from parseInvites(). */
+export function inviteReport({ added, already, notSaved, unsure, invalid, error }) {
+  const parts = [`${added.length || "No"} ${added.length === 1 ? "address" : "addresses"} added.`];
+  const name = (label, emails) => { if (emails.length) parts.push(`${label}: ${emails.join(", ")}.`); };
+  name("Already invited", already);
+  name("Not a valid email address", invalid);
+  name("Not saved", notSaved);
+  name("We couldn't confirm whether these were saved", unsure);
+  if (invalid.length) parts.push("What isn't valid is still in the box, so that you can correct it.");
+  if (notSaved.length || unsure.length) parts.push("What we couldn't save or confirm is still in the box, so that you can add it again.");
+  if (error) parts.push(readError(error));
+  return parts.join(" ");
+}
+
+// --- Members ---
+
+/**
+ * Addresses of members who gave permission to be emailed, each once. If an old record for the same
+ * address was left behind, a "no" in either of them counts.
+ */
+export function contactableEmails(members) {
+  const allows = (member) => member.contactOk === true;
+  const key = (member) => member.email.toLowerCase();
+  const refused = new Set(members.filter((member) => !allows(member) && member.email).map(key));
+  const emails = new Map(members.filter(allows).map((member) => [key(member), member.email]));
+  return [...emails].filter(([address]) => !refused.has(address)).map(([, email]) => email);
+}
+
+// --- Videos ---
+
+const YOUTUBE_HOSTS = /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtube-nocookie\.com$/;
+
+/** The 11-character ID from a YouTube link or a bare ID, or null if it is anything else. */
+export function parseYouTubeId(input) {
+  const text = input.trim();
+  const checked = (id) => (/^[A-Za-z0-9_-]{11}$/.test(id ?? "") ? id : null);
+  if (checked(text)) return text;
+  let url;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  if (!["https:", "http:"].includes(url.protocol)) return null;
+  const [first, second] = url.pathname.split("/").filter(Boolean);
+  if (/^(www\.)?youtu\.be$/.test(url.hostname)) return checked(first);
+  if (!YOUTUBE_HOSTS.test(url.hostname)) return null;
+  if (first === "watch") return checked(url.searchParams.get("v"));
+  // "embed/videoseries" is a playlist, although it has 11 characters.
+  return ["embed", "shorts", "live"].includes(first) && second !== "videoseries" ? checked(second) : null;
+}
+
+// --- Messages ---
+
+const AS_ADMIN = "Please reload this page and check that you are signed in with your administrator account.";
+
+/** Why something couldn't be read. */
+export function readError(error) {
+  if (isConnectionError(error)) return friendlyAuthError(error.code);
+  return isDenied(error) ? `The database refused this. ${AS_ADMIN}`
+    : "Something went wrong. Please reload this page and try again.";
+}
+
+/** Why a change failed. If no answer came back, it may have been saved all the same. */
+export function saveError(error) {
+  if (isDenied(error)) return `Nothing was changed. ${readError(error)}`;
+  const problem = isConnectionError(error) ? "We can't connect right now" : "Something went wrong";
+  return `${problem}, so we couldn't confirm that your change was saved. `
+    + "Please check your internet connection, then reload this page to see.";
+}

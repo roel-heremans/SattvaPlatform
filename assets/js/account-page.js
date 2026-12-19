@@ -6,6 +6,7 @@ import {
   deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signedInUser, signOut,
   usesPassword,
 } from "./firebase.js";
+import { isAdmin } from "./firebase-admin-calls.js";
 import { act, clearMessages, onSubmit, requireText, say, setUpRetry, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,7 @@ function fill({ name, contactOk }) {
 
 async function next(current) {
   const turn = ++turns;
+  $("admin-link").hidden = true;
   if (leaving) return;
   if (!current) {
     if (["deleteMember", "deleteUser"].includes(progress)) return showEnded();
@@ -51,6 +53,7 @@ async function next(current) {
     progress = member ? null : "noRecord";
     if (member) fill(member);
     showAccount();
+    isAdmin(user.uid).then((yes) => { if (turn === turns) $("admin-link").hidden = !yes; }).catch(console.error);
   } catch (error) {
     if (turn === turns) showProblem(error);
   }

@@ -1,0 +1,92 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set a = content.admin_text %}{% set t = content.account_text %}
+<section class="section">
+  <div class="container narrow account">
+    <h1 tabindex="-1">{{ page.title }}</h1>
+{% include "partials/page_states.html.j2" %}
+{% include "partials/problem.html.j2" %}
+    <section data-view="signed-out" hidden>
+      <p>{{ a.sign_in_text }}</p>
+      <p><a class="btn" id="sign-in-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
+    </section>
+
+    <section data-view="not-admin" hidden>
+      <p>{{ a.not_admin }}</p>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+      <p>{{ a.not_admin_hint }}</p>
+{% include "partials/other_account.html.j2" %}
+    </section>
+
+    <div data-view="tools" hidden>
+      <p>{{ t.signed_in_as }} <strong data-user-email></strong></p>
+
+      <section aria-labelledby="invites-heading">
+        <h2 id="invites-heading">{{ a.invites_heading }}</h2>
+        <p>{{ a.invites_text }}</p>
+        <form id="invite-form" method="post">
+          <label for="invite-emails">{{ a.invites_label }}</label>
+          <textarea id="invite-emails" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="invite-hint" required></textarea>
+          <p class="hint" id="invite-hint">{{ a.invites_hint }}</p>
+          <p class="message" aria-live="polite"></p>
+          <button class="btn" type="submit">{{ a.invites_button }}</button>
+        </form>
+        <h3 class="aside" id="invited-heading" tabindex="-1">{{ a.invited_heading }} (<span id="invite-count"></span>)</h3>
+        <p class="message" id="invited-message" aria-live="polite"></p>
+        <ul class="records" id="invite-list"></ul>
+      </section>
+
+      <section aria-labelledby="members-heading">
+        <h2 id="members-heading" tabindex="-1">{{ a.members_heading }} (<span id="member-count"></span>)</h2>
+        <p>{{ a.members_text }}</p>
+        <p class="message" id="copy-message" aria-live="polite"></p>
+        <div id="copy-by-hand" hidden>
+          <label for="copy-emails">{{ a.copy_label }}</label>
+          <textarea id="copy-emails" rows="4" readonly></textarea>
+        </div>
+        <button class="btn" type="button" id="copy-button">{{ a.copy_button }}</button>
+        <p class="message" id="member-message" aria-live="polite"></p>
+        <ul class="records" id="member-list"></ul>
+      </section>
+
+      <section aria-labelledby="videos-heading">
+        <h2 id="videos-heading">{{ a.videos_heading }}</h2>
+        <p>{{ a.videos_text }}</p>
+        <div id="video-list"></div>
+      </section>
+
+      <section aria-labelledby="access-heading">
+        <h2 id="access-heading">{{ a.access_heading }}</h2>
+        <div id="access-list"></div>
+      </section>
+    </div>
+
+    {# Copied and filled in by admin-page.js. #}
+    <template id="video-template">
+      <div class="admin-item">
+        <p class="eyebrow" data-program></p>
+        <h3 tabindex="-1"></h3>
+        <p><span data-status></span> <a data-open target="_blank" rel="noopener" hidden>{{ a.video_open }}</a></p>
+        <form method="post">
+          <label>{{ a.video_label }} <input type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <p class="message" aria-live="polite"></p>
+          <button class="btn" type="submit">{{ a.video_button }}</button>
+          <button class="btn btn-secondary" type="button" data-remove hidden>{{ a.video_remove }}</button>
+        </form>
+      </div>
+    </template>
+
+    <template id="access-template">
+      <div class="admin-item">
+        <h3 tabindex="-1"></h3>
+        <p data-status></p>
+        <p class="message" aria-live="polite"></p>
+        <button class="btn btn-secondary" type="button" data-to-open hidden>{{ a.open_button }}</button>
+        <button class="btn btn-secondary" type="button" data-to-invite hidden>{{ a.invite_button }}</button>
+      </div>
+    </template>
+  </div>
+</section>
+<script type="application/json" id="catalog">{{ catalog(content.programs) | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ root }}assets/js/admin-page.js"></script>{% endblock %}

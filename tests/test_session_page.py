@@ -91,7 +91,7 @@ class LiveAreas(HTMLParser):
 
 
 def test_no_live_area_is_inside_another(built):
-    for path in (PATH, "sign-in", "account"):
+    for path in (PATH, "sign-in", "account", "admin"):
         areas = LiveAreas((built / path / "index.html").read_text(encoding="utf-8"))
         assert areas.count and not areas.open and areas.nested == [], path
 
@@ -104,7 +104,7 @@ def test_people_with_the_wrong_address_can_change_account(page):
 
 
 def test_problem_view_has_our_address(built):
-    for path in (PATH, "sign-in", "account"):
+    for path in (PATH, "sign-in", "account", "admin"):
         html = htmllib.unescape((built / path / "index.html").read_text(encoding="utf-8"))
         assert f'href="mailto:{CONTENT["contact_email"]}"' in view(html, "problem"), path
 

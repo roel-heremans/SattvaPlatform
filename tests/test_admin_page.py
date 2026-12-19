@@ -1,0 +1,108 @@
+import html as htmllib
+import json
+import re
+
+import pytest
+
+from build import build
+from content import CONTENT
+
+STATES = {"loading", "unavailable", "problem", "signed-out", "not-admin", "tools"}
+
+
+def read(out, path="admin"):
+    return (out / path / "index.html").read_text(encoding="utf-8")
+
+
+def catalog(out):
+    data = re.search(r'<script type="application/json" id="catalog">(.*?)</script>', read(out), re.S)
+    return json.loads(data.group(1))
+
+
+@pytest.fixture(scope="module")
+def page(built):
+    return htmllib.unescape(read(built))
+
+
+def view(page, name):
+    return re.search(rf'<section[^>]* data-view="{name}".*?</section>', page, re.S).group(0)
+
+
+def test_catalog_lists_every_session(built):
+    assert catalog(built) == [
+        {"program": p["slug"], "programTitle": p["title"], "reviewed": p["reviewed"],
+         "session": s["slug"], "sessionTitle": s["title"]}
+        for p in CONTENT["programs"] for s in p["sessions"]]
+    assert catalog(built)
+
+
+def test_catalog_with_awkward_titles_and_a_second_program(tmp_path):
+    first = CONTENT["programs"][0]
+    second = {**first, "slug": "second", "title": "</script><b>\"Second\" & more",
+              "reviewed": False, "sessions": [{**first["sessions"][0], "slug": "one", "title": None}, {**first["sessions"][0], "slug": "two"}]}
+    build(tmp_path / "out", {**CONTENT, "programs": [first, second]})
+    rows = catalog(tmp_path / "out")
+    assert [(r["program"], r["session"]) for r in rows] == [
+        (first["slug"], "session-1"), ("second", "one"), ("second", "two")]
+    assert rows[1]["programTitle"] == second["title"]
+    assert rows[1]["sessionTitle"] == "one"  # no title yet: the same name as on its own page
+
+
+def test_catalog_says_whether_a_program_is_reviewed(tmp_path):
+    session = {**CONTENT["programs"][0]["sessions"][0], "minutes": 20}
+    reviewed = {**CONTENT["programs"][0], "reviewed": True, "sessions": [session]}
+    build(tmp_path / "out", {**CONTENT, "programs": [reviewed]})
+    assert [r["reviewed"] for r in catalog(tmp_path / "out")] == [True]
+
+
+@pytest.mark.parametrize("private", [True, False])
+def test_admin_page_is_never_indexed(tmp_path, private):
+    build(tmp_path / "out", {**CONTENT, "private": private})
+    assert '<meta name="robots" content="noindex, nofollow">' in read(tmp_path / "out")
+    assert "canonical" not in read(tmp_path / "out")
+
+
+def test_only_the_account_page_links_to_it_and_hides_that_link(built):
+    linking = [f.parent.name for f in built.rglob("index.html")
+               if re.search(r'href="[./]*admin/', f.read_text(encoding="utf-8"))]
+    assert linking == ["account"]
+    assert re.search(r'<p id="admin-link" hidden><a href="\.\./admin/">', read(built, "account"))
+
+
+def test_every_state_has_a_view_and_only_loading_shows_at_first(page):
+    tags = [(m.group(1), m.group(0)) for m in re.finditer(r'<\w+[^>]* data-view="([^"]+)"[^>]*>', page)]
+    assert {name for name, _ in tags} == STATES
+    assert [name for name, tag in tags if " hidden" not in tag] == ["loading"]
+
+
+def test_wording_of_the_views(page):
+    assert "This page is for administrators." in view(page, "not-admin")
+    assert 'id="other-account-button"' in view(page, "not-admin")
+    assert re.search(r'<a class="btn" id="sign-in-link"[^>]*>Sign in</a>', view(page, "signed-out"))
+
+
+def test_invites_say_that_no_email_is_sent(page):
+    assert "doesn't send them an email" in page
+
+
+def test_at_most_one_main_button_per_section(page):
+    tools = page[page.index('data-view="tools"'):]
+    parts = re.split(r"<h2|<template", tools)
+    assert len(parts) > 4
+    for part in parts:
+        assert len(re.findall(r'class="btn"', part)) <= 1, part
+
+
+def test_every_form_has_a_live_message_area(page):
+    forms = re.findall(r"<form.*?</form>", page, re.S)
+    assert len(forms) == 2
+    for form in forms:
+        assert 'aria-live="polite"' in form and 'method="post"' in form
+
+
+def test_page_loads_its_script(page):
+    assert '<script type="module" src="../assets/js/admin-page.js"></script>' in page
+
+
+def test_privacy_page_says_that_we_can_remove_a_record_too(built):
+    assert "until you delete your account or we remove them" in read(built, "privacy")

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{% if content.private %}<meta name="robots" content="noindex, nofollow">
+{% if content.private or page.get('noindex') %}<meta name="robots" content="noindex, nofollow">
 {% else %}<link rel="canonical" href="{{ content.base_url }}{{ path }}">
 {% endif %}<title>{% block title %}{{ page.title }} · {{ content.site_name }}{% endblock %}</title>
 <meta name="description" content="{{ page.get('description') or content.meta_description }}">

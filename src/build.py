@@ -92,6 +92,14 @@ def generated_pages(content: dict) -> list[dict]:
     return pages
 
 
+def catalog(programs: list[dict]) -> list[dict]:
+    """Every session, for the admin page. It holds nothing that isn't on the public pages."""
+    return [{"program": program["slug"], "programTitle": program["title"],
+             "reviewed": bool(program.get("reviewed")),
+             "session": session["slug"], "sessionTitle": session.get("title") or session["slug"]}
+            for program in programs for session in program.get("sessions", [])]
+
+
 def validate(content: dict) -> list[str]:
     """Raise ContentError on invalid content; return a list of warnings."""
     warnings = check_programs(content["programs"])
@@ -132,6 +140,7 @@ def build(out_dir: Path, content: dict) -> list[str]:
         return rel(ctx["path"], target)
 
     env.globals["url"] = url
+    env.globals["catalog"] = catalog
 
     for page in all_pages:
         path = page_path(page)

@@ -1,5 +1,6 @@
-// The only file that uses the Firebase SDK. It is loaded from Google when a page first needs it,
-// so pages without sign-in send nothing to Google.
+// The only file that loads the Firebase SDK. It comes from Google when a page first needs it,
+// so pages without sign-in send nothing to Google. The admin page's own database calls are in
+// firebase-admin-calls.js.
 import { connectionError, isConnectionError, saysAccountGone, signInPath, siteRootPath } from "./account-logic.js";
 import { AUTH_EMULATOR, FIRESTORE_EMULATOR, emulatorConfig, firebaseConfig, useEmulators } from "./config.js";
 
@@ -182,7 +183,7 @@ function backToSite(returnPath) {
  * Every Firestore call goes through here: call(store, db) gets the SDK's Firestore functions and
  * the database. A lost connection then always fails with auth/network-request-failed.
  */
-async function firestore(call) {
+export async function firestore(call) {
   const { store, db } = await sdk();
   try {
     return await call(store, db);
@@ -191,7 +192,8 @@ async function firestore(call) {
   }
 }
 
-async function read(collection, id) {
+/** The data of one document, or null if there is none. */
+export async function read(collection, id) {
   const found = await firestore((store, db) => store.getDoc(store.doc(db, collection, id)));
   return found.exists() ? found.data() : null;
 }

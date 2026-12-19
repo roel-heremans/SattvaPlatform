@@ -86,6 +86,28 @@ export function setUpRetry() {
   button.addEventListener("click", () => act(area, () => reloadWhenOnline(stillShown)));
 }
 
+/**
+ * Copies the text that the promise `ready` resolves to. Returns whether that worked; never throws.
+ * Call it directly in a click handler: Safari only allows copying that starts during the click,
+ * before the text is known.
+ */
+export async function copyText(ready) {
+  try {
+    const blob = ready.then((text) => new Blob([text], { type: "text/plain" }));
+    blob.catch(() => {}); // the caller handles a text that can't be made
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+    return true;
+  } catch {
+    // Some browsers have no ClipboardItem, or want to have the text first.
+  }
+  try {
+    await navigator.clipboard.writeText(await ready);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Runs `task(form)` when the form is sent. The browser checks required fields first. */
 export function onSubmit(form, task, options) {
   form.addEventListener("submit", (event) => {
