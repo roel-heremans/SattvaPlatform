@@ -25,6 +25,11 @@ export function say(area, text, isError = false) {
   area.classList.toggle("is-error", isError);
 }
 
+/** Empties every message, so that the next person on this device doesn't read them. */
+export function clearMessages() {
+  for (const area of document.querySelectorAll(".message")) say(area, "");
+}
+
 const running = new WeakMap(); // message area -> the last task started for it
 
 /**

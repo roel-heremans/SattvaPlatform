@@ -6,7 +6,7 @@ import {
   deletionService, getMember, isConfigured, onUser, saveMember, serverTime, signedInUser, signOut,
   usesPassword,
 } from "./firebase.js";
-import { act, onSubmit, requireText, say, show } from "./ui.js";
+import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const signInUrl = signInPath(siteRootPath(document.body.dataset.root, location.href), location.pathname);
@@ -37,6 +37,7 @@ async function next(current) {
     if (["deleteMember", "deleteUser"].includes(progress)) return showEnded();
     return location.replace(signInUrl);
   }
+  if (user && current.uid !== user.uid) clearMessages();
   user = current;
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user.email;
   const password = usesPassword(user);
@@ -59,6 +60,9 @@ async function next(current) {
 function showEnded() {
   user = null;
   $("ended-message").textContent = deletionEndedMessage(progress);
+  // One main button. After deleting the sign-in account, not "Sign in": Google would create it again.
+  $("ended-home").hidden = progress !== "deleteUser";
+  $("ended-sign-in").hidden = progress === "deleteUser";
   show("ended");
 }
 
@@ -111,6 +115,7 @@ onSubmit($("delete-form"), async (deleteForm) => {
       "A Google window opens. Sign in there to continue. If you don't see it, look behind this window.");
   }
   leaving = true;
+  $("keep-link").hidden = true; // too late to change your mind while this runs
   try {
     await deleteAccount(deletionService(uid, password));
   } catch (error) {
@@ -121,7 +126,11 @@ onSubmit($("delete-form"), async (deleteForm) => {
     leaving = false;
     if (!current) return showEnded();
     if (current.uid !== uid) return location.reload();
+    // Someone may have pressed Back meanwhile. Stay here to show the message, with working links.
+    if (location.hash !== "#delete") history.replaceState(null, "", "#delete");
     throw Object.assign(error, { earlier });
+  } finally {
+    $("keep-link").hidden = false;
   }
   show("deleted");
 }, { describe: (error) => deletionMessage(error, error.earlier) });
@@ -129,6 +138,6 @@ onSubmit($("delete-form"), async (deleteForm) => {
 $("retry-button").addEventListener("click", () => location.reload());
 addEventListener("hashchange", () => { if (user && !leaving) showAccount(); });
 
-$("finish-link").href = $("ended-link").href = signInUrl;
+$("finish-link").href = $("ended-sign-in").href = signInUrl;
 if (isConfigured()) onUser(next, showProblem);
 else show("unavailable");

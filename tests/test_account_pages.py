@@ -142,3 +142,9 @@ def test_account_pages_work_without_programs(tmp_path):
     content = {**CONTENT, "programs": [], "nav": [], "footer_links": []}
     build(tmp_path / "out", content)
     assert (tmp_path / "out/sign-in/index.html").is_file()
+
+
+def test_page_after_a_stopped_deletion_offers_home_and_our_address(built):
+    ended = re.search(r'<section data-view="ended".*?</section>', html(built, "account"), re.S).group(0)
+    assert re.search(r'<a class="btn" id="ended-home" href="\.\./"', ended)
+    assert f'href="mailto:{CONTENT["contact_email"]}"' in ended

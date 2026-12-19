@@ -3,7 +3,7 @@ import {
   createAccount, getMember, isConfigured, onUser, refreshUser, resetPassword, saveMember,
   sendConfirmation, serverTime, signInWithEmail, signInWithGoogle, signOut,
 } from "./firebase.js";
-import { act, onSubmit, requireText, say, show } from "./ui.js";
+import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const root = siteRootPath(document.body.dataset.root, location.href);
@@ -29,7 +29,10 @@ function showProblem(error) {
 /** Goes to the one thing this person still has to do, or back to the page they came from. */
 async function next(current) {
   const turn = ++turns;
-  if (current?.uid !== user?.uid) $("finish-form").reset(); // never keep someone else's answers
+  if (current?.uid !== user?.uid) { // never keep someone else's answers or messages
+    $("finish-form").reset();
+    clearMessages();
+  }
   user = current;
   if (!user) return showStart();
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user.email;
@@ -48,8 +51,15 @@ async function next(current) {
 }
 
 async function sendLink(person) {
-  if (user?.uid !== person.uid) return; // changed account while this was waiting its turn
-  await sendConfirmation(returnPath);
+  const left = () => user?.uid !== person.uid; // changed account in the meantime
+  if (left()) return;
+  try {
+    await sendConfirmation(person.uid, returnPath);
+  } catch (error) {
+    if (left()) return;
+    throw error;
+  }
+  if (left()) return;
   return `We have sent an email to ${person.email}. It can take a few minutes. If you don't see it, look in your spam folder.`;
 }
 
@@ -114,7 +124,6 @@ onSubmit($("finish-form"), async (form) => {
 $("other-account-button").addEventListener("click", () => act($("other-account-message"), async () => {
   history.replaceState(null, "", location.pathname + location.search); // drop #create
   await signOut();
-  say($("confirm-message"), "");
 }));
 
 $("retry-button").addEventListener("click", () => location.reload());

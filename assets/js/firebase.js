@@ -1,6 +1,6 @@
 // The only file that uses the Firebase SDK. It is loaded from Google when a page first needs it,
 // so pages without sign-in send nothing to Google.
-import { signInPath, siteRootPath } from "./account-logic.js";
+import { isConnectionError, signInPath, siteRootPath } from "./account-logic.js";
 import { AUTH_EMULATOR, FIRESTORE_EMULATOR, emulatorConfig, firebaseConfig, useEmulators } from "./config.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -13,7 +13,8 @@ export function isConfigured() {
 // The small "lite" Firestore is enough, and its saves fail when offline instead of waiting forever.
 async function load() {
   const [app, auth, store] = await Promise.all(
-    ["app", "auth", "firestore-lite"].map((name) => import(`${SDK}/firebase-${name}.js`)));
+    ["app", "auth", "firestore-lite"].map((name) => import(`${SDK}/firebase-${name}.js`)),
+  ).catch(failConnection);
   const firebase = app.initializeApp(useEmulators ? emulatorConfig : firebaseConfig);
   const session = auth.getAuth(firebase);
   session.languageCode = "en";
@@ -30,6 +31,26 @@ let loading;
 function sdk() {
   loading ??= load();
   return loading;
+}
+
+// Every lost connection gets the same code, whichever part of Firebase noticed it.
+function failConnection(cause) {
+  throw Object.assign(new Error("can't reach Firebase", { cause }), { code: "auth/network-request-failed" });
+}
+
+function nameConnectionError(error) {
+  if (isConnectionError(error)) failConnection(error);
+  throw error;
+}
+
+/** The SDK parts and the signed-in user. Fails unless that is `uid`: another tab may have changed it. */
+async function signedInAs(uid) {
+  const parts = await sdk();
+  const user = parts.session.currentUser;
+  if (user?.uid !== uid) {
+    throw Object.assign(new Error("someone else is signed in, or nobody"), { code: "auth/no-current-user" });
+  }
+  return { ...parts, user };
 }
 
 // header.js reads this, so that it can say "Account" without loading Firebase on every page.
@@ -80,7 +101,7 @@ export function onUser(callback, onError = console.error) {
 
 export async function signInWithGoogle() {
   const { auth, session } = await sdk();
-  return (await auth.signInWithPopup(session, googleProvider(auth))).user;
+  return (await auth.signInWithPopup(session, googleProvider(auth)).catch(nameConnectionError)).user;
 }
 
 export async function signInWithEmail(email, password) {
@@ -107,10 +128,10 @@ export async function resetPassword(email, returnPath) {
   }
 }
 
-/** Emails the signed-in person a link to confirm their address. */
-export async function sendConfirmation(returnPath) {
-  const { auth, session } = await sdk();
-  await auth.sendEmailVerification(session.currentUser, backToSite(returnPath));
+/** Emails `uid`, who has to be the person signed in, a link to confirm their address. */
+export async function sendConfirmation(uid, returnPath) {
+  const { auth, user } = await signedInAs(uid);
+  await auth.sendEmailVerification(user, backToSite(returnPath));
 }
 
 /** Fetches the account again, with a new token. Returns the user, with emailVerified up to date. */
@@ -164,14 +185,14 @@ async function memberRef(uid) {
 /** The member record, or null if this person hasn't finished their account. */
 export async function getMember(uid) {
   const { store } = await sdk();
-  const found = await store.getDoc(await memberRef(uid));
+  const found = await store.getDoc(await memberRef(uid)).catch(nameConnectionError);
   return found.exists() ? found.data() : null;
 }
 
 /** Saves a memberRecord() or a memberUpdate(); fields that are left out stay as they are. */
 export async function saveMember(uid, record) {
   const { store } = await sdk();
-  await store.setDoc(await memberRef(uid), record, { merge: true });
+  await store.setDoc(await memberRef(uid), record, { merge: true }).catch(nameConnectionError);
 }
 
 /** Stands for the database's own time; pass it as `now`. */
@@ -191,28 +212,21 @@ export function usesPassword(user) {
  * the person signed in, because another tab may have signed out or changed account.
  */
 export function deletionService(uid, password) {
-  const signedIn = async () => {
-    const { auth, store, session } = await sdk();
-    if (session.currentUser?.uid !== uid) {
-      throw Object.assign(new Error("someone else is signed in, or nobody"), { code: "auth/no-current-user" });
-    }
-    return { auth, store, user: session.currentUser };
-  };
   return {
     async reauthenticate() {
-      const { auth, user } = await signedIn();
+      const { auth, user } = await signedInAs(uid);
       if (usesPassword(user)) {
         await auth.reauthenticateWithCredential(user, auth.EmailAuthProvider.credential(user.email, password));
       } else {
-        await auth.reauthenticateWithPopup(user, googleProvider(auth));
+        await auth.reauthenticateWithPopup(user, googleProvider(auth)).catch(nameConnectionError);
       }
     },
     async deleteMember() {
-      const { store } = await signedIn();
-      await store.deleteDoc(await memberRef(uid));
+      const { store } = await signedInAs(uid);
+      await store.deleteDoc(await memberRef(uid)).catch(nameConnectionError);
     },
     async deleteUser() {
-      const { auth, user } = await signedIn();
+      const { auth, user } = await signedInAs(uid);
       await auth.deleteUser(user);
     },
   };

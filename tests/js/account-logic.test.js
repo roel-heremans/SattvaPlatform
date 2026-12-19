@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DeletionError, WORDING_VERSION, deleteAccount, deletionEndedMessage, deletionMessage,
-  deletionProgress, friendlyAuthError, memberRecord, memberToSave, memberUpdate, safeReturnPath, signInPath, siteRootPath,
+  deletionProgress, friendlyAuthError, isConnectionError, memberRecord, memberToSave, memberUpdate, safeReturnPath, signInPath, siteRootPath,
 } from "../../assets/js/account-logic.js";
 
 const ROOT = "/SattvaPlatform/";
@@ -178,11 +178,13 @@ test("without a stored record, only the sign-in account is mentioned", () => {
 });
 
 test("when nobody is signed in any more, the message fits how far it got", () => {
-  assert.match(deletionEndedMessage("deleteUser"), /no longer signed in.*details have been deleted.*sign in/i);
+  assert.match(deletionEndedMessage("deleteUser"), /no longer signed in.*details have been deleted.*write to us/i);
+  // With Google, signing in would create the account again.
+  assert.doesNotMatch(deletionEndedMessage("deleteUser"), /sign in|try|once more/i);
   assert.match(deletionEndedMessage("deleteMember"), /no longer signed in.*details may already have been deleted.*sign in/i);
   for (const earlier of [null, "noRecord", "deleteMember", "deleteUser"]) {
-    assert.match(deletionEndedMessage(earlier), /no longer signed in.*sign in/i);
-    assert.doesNotMatch(deletionEndedMessage(earlier), /nothing has been deleted/i);
+    assert.match(deletionEndedMessage(earlier), /no longer signed in/i);
+    assert.doesNotMatch(deletionEndedMessage(earlier), /nothing has been deleted|whether|make sure/i);
   }
 });
 
@@ -209,4 +211,27 @@ test("finishing an account creates a record, or updates one that is already ther
     contactOk: false, contactOkAt: "now", wordingVersion: WORDING_VERSION, email: "ann@example.com",
   });
   assert.deepEqual(memberToSave(before, { ...choice, contactOk: true }), { email: "ann@example.com" });
+});
+
+test("lost connections are recognised, whichever part of Firebase reports them", () => {
+  const firestore = (code, message) => Object.assign(new Error(`Request failed with error: ${message}`), { code });
+  for (const error of [
+    { code: "auth/network-request-failed" }, { code: "auth/timeout" },
+    { code: "auth/internal-error", customData: { type: "error" } }, // Google's script didn't load
+    firestore("unknown", "Failed to fetch"),
+    firestore("unknown", "NetworkError when attempting to fetch resource."),
+    firestore("unknown", "Load failed"),
+    firestore("unavailable", "x"), firestore("deadline-exceeded", "x"),
+  ]) assert.equal(isConnectionError(error), true, `${error.code} ${error.message}`);
+  for (const error of [
+    undefined, new TypeError("x is null"), { code: "auth/internal-error" }, { code: "auth/wrong-password" },
+    firestore("permission-denied", "Missing permissions"), firestore("unknown", "Internal error"),
+  ]) assert.equal(isConnectionError(error), false, String(error?.code));
+});
+
+test("a lost connection during deletion is named, at every step", () => {
+  for (const step of STEPS) {
+    assert.match(deletionMessage(failed(step)), /can't connect right now\. Please check your internet connection and try again\./);
+    assert.doesNotMatch(deletionMessage(failed(step, "other")), /internet/);
+  }
 });

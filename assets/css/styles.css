@@ -160,7 +160,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .message.is-error:not(:empty) { border-left-color: var(--error); color: var(--error); }
 .container.narrow.account .btn { margin: 24px 12px 0 0; }
 .btn-secondary { background: var(--white); color: var(--forest); }
-.account form + p, .account section + p, .account .btn + p, .or { margin-top: 32px; }
+.message + p, .account form + p, .account section + p, .account .btn + p, .or { margin-top: 32px; }
 .aside { margin-top: 48px; border-top: 1px solid var(--stone); padding-top: 24px; }
 .link-button {
     min-height: 48px; font: inherit; color: var(--forest); cursor: pointer;

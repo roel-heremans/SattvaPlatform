@@ -40,7 +40,7 @@
         <p class="message" aria-live="polite"></p>
         <button class="btn" type="submit">{{ t.delete_button }}</button>
       </form>
-      <p><a href="#account">{{ t.keep_link }}</a></p>
+      <p id="keep-link"><a href="#account">{{ t.keep_link }}</a></p>
     </section>
 
     <section data-view="signed-out" data-heading="{{ t.signed_out_heading }}" hidden>
@@ -50,7 +50,9 @@
 
     <section data-view="ended" data-heading="{{ t.signed_out_heading }}" hidden>
       <p class="message" id="ended-message" aria-live="polite"></p>
-      <p><a class="btn" id="ended-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
+      <p>{{ t.write_to_us }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+      <p><a class="btn" id="ended-home" href="{{ url('home') }}" hidden>{{ t.home_button }}</a>
+        <a class="btn" id="ended-sign-in" href="{{ url('sign-in') }}" hidden>{{ t.sign_in_button }}</a></p>
     </section>
 
     <section data-view="deleted" data-heading="{{ t.deleted_heading }}" hidden>

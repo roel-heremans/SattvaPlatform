@@ -133,6 +133,7 @@ CONTENT = {
         "delete_password": "Enter your password to confirm",
         "delete_google": "We will ask you to sign in with Google once more.",
         "delete_button": "Delete my account now",
+        "write_to_us": "Our email address:",
         "keep_link": "Keep my account",
         "signed_out_heading": "You are signed out",
         "signed_out_text": "See you next time.",

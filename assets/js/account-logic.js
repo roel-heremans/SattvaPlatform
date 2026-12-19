@@ -63,6 +63,8 @@ export function memberToSave(existing, { name, email, contactOk, now }) {
 
 // --- Messages ---
 
+const CANT_CONNECT = "We can't connect right now. Please check your internet connection and try again.";
+const TRY_AGAIN = "Please try again, or write to us.";
 const USED_GOOGLE = "If you used Google before, press Continue with Google.";
 const USE_EMAIL = "You can also use an email address and a password.";
 const WRONG_DETAILS = `That email address and password don't match. Please check both and try again. ${USED_GOOGLE}`;
@@ -76,12 +78,13 @@ const MESSAGES = new Map(Object.entries({
   "auth/invalid-credential": WRONG_DETAILS,
   "auth/popup-blocked": `${POPUP_BLOCKED} ${USE_EMAIL}`,
   "auth/popup-closed-by-user": `${POPUP_CLOSED} ${USE_EMAIL}`,
-  "auth/network-request-failed": "We can't connect right now. Please check your internet connection and try again.",
+  "auth/network-request-failed": CANT_CONNECT,
   "auth/too-many-requests": "There have been too many tries in a short time. Please wait a few minutes, then try again.",
   "auth/email-already-in-use": `There is already an account with this email address. Please sign in instead. ${USED_GOOGLE}`,
   "auth/weak-password": "Please choose a longer password, with at least 8 characters.",
   "auth/invalid-email": "That email address doesn't look right. Please check it and try again.",
   "auth/user-mismatch": "That is a different account. Please use the same account you are signed in with here.",
+  "auth/no-current-user": "You are no longer signed in with this account. Please reload this page.",
   "auth/user-disabled": "This account has been switched off. Please write to us if you think that is a mistake.",
 }));
 
@@ -96,7 +99,24 @@ const REAUTHENTICATION_MESSAGES = new Map(Object.entries({
 
 /** A sentence for the person. The code itself is never shown. */
 export function friendlyAuthError(code) {
-  return MESSAGES.get(code) ?? "Something went wrong. Please try again, or write to us.";
+  return MESSAGES.get(code) ?? `Something went wrong. ${TRY_AGAIN}`;
+}
+
+/** True if Firebase couldn't be reached. Firestore reports that as "unknown", with the browser's words. */
+export function isConnectionError(error) {
+  switch (error?.code) {
+    case "auth/network-request-failed":
+    case "auth/timeout":
+    case "unavailable":
+    case "deadline-exceeded":
+      return true;
+    case "auth/internal-error": // the script for the Google window didn't load
+      return error.customData?.type === "error";
+    case "unknown":
+      return /failed to fetch|load failed|network|offline/i.test(error.message);
+    default:
+      return false;
+  }
 }
 
 // --- Deleting an account ---
@@ -143,24 +163,26 @@ export function deletionMessage({ step, code }, earlier = null) {
     }[earlier] ?? "Nothing has been deleted.";
     return `${problem} ${soFar}`;
   }
+  const what = code === "auth/network-request-failed" ? CANT_CONNECT : TRY_AGAIN;
   if (step === "deleteMember" && earlier !== "deleteUser") {
     return "We couldn't confirm that your details were deleted, and your sign-in account has not been "
-      + "deleted. Please try again, or write to us.";
+      + `deleted. ${what}`;
   }
   return "Your details have been deleted, but we couldn't confirm that your sign-in account was. "
-    + "Please try again to finish.";
+    + what;
 }
 
 /** What to tell the person when deletion stopped and nobody is signed in any more. */
 export function deletionEndedMessage(progress) {
+  // Never suggest signing in as a test: with Google that creates the account again.
   if (progress === "deleteUser") {
     return "You are no longer signed in. Your details have been deleted, and most likely your sign-in "
-      + "account too. To make sure, try to sign in. If that still works, please delete your account once more.";
+      + "account too. If you want to be sure, please write to us.";
   }
   if (progress === "deleteMember") {
     return "You are no longer signed in. Your details may already have been deleted, but your sign-in "
       + "account may still be there. To finish, sign in and delete your account once more.";
   }
   return "You are no longer signed in, so we couldn't delete your account. "
-    + "Please sign in to see whether it is still there.";
+    + "To delete it, please sign in again.";
 }
