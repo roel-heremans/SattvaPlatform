@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// The platform's real access protection: hiding things in the page is not.
+// Anything not allowed here is denied, including unknown collections.
+// Tests: npm run test:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Who is asking ---
+
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasConfirmedEmail() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return hasConfirmedEmail()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isInvited() {
+      return exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()));
+    }
+
+    // A program without a document counts as "invite".
+    function isOpen(program) {
+      let path = /databases/$(database)/documents/programs/$(program);
+      return exists(path) && get(path).data.access == 'open';
+    }
+
+    // --- What may be stored ---
+
+    function hasExactly(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    function isValidMember(data) {
+      return hasExactly(data, ['name', 'email', 'contactOk', 'contactOkAt', 'wordingVersion', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email == request.auth.token.email
+        && data.contactOk is bool
+        && data.contactOkAt is timestamp
+        && data.wordingVersion is string
+        && data.createdAt is timestamp;
+    }
+
+    // contactOkAt is the moment of the person's latest choice, so it moves with it and only then.
+    function keepsChoiceDate(before, data) {
+      return data.contactOk != before.contactOk || data.wordingVersion != before.wordingVersion
+        ? data.contactOkAt == request.time
+        : data.contactOkAt == before.contactOkAt;
+    }
+
+    function isValidInvite(email, data) {
+      return email.matches("^[a-z0-9.!#$%&'*+=?^_`{|}~-]+@[a-z0-9-]+([.][a-z0-9-]+)+$")
+        && hasExactly(data, ['addedAt'])
+        && data.addedAt is timestamp;
+    }
+
+    function isValidProgram(program, data) {
+      return program.matches('^[a-z0-9-]+$')
+        && hasExactly(data, ['access'])
+        && data.access in ['invite', 'open'];
+    }
+
+    function isValidVideo(videoId, data) {
+      return videoId.matches('^[a-z0-9-]+_[a-z0-9-]+$')
+        && hasExactly(data, ['program', 'youtubeId'])
+        && data.program == videoId.split('_')[0]
+        && data.youtubeId is string
+        && data.youtubeId.matches('^[A-Za-z0-9_-]{11}$');
+    }
+
+    // --- Collections ---
+
+    match /members/{uid} {
+      allow get: if isUser(uid) || isAdmin();
+      allow list: if isAdmin();
+      // No confirmed email needed: people sign up before they confirm.
+      allow create: if isUser(uid)
+        && isValidMember(request.resource.data)
+        && request.resource.data.contactOkAt == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update: if isUser(uid)
+        && isValidMember(request.resource.data)
+        && keepsChoiceDate(resource.data, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isUser(uid) || isAdmin();
+    }
+
+    // The document ID is the invited address in lowercase.
+    match /invites/{email} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidInvite(email, request.resource.data);
+    }
+
+    match /programs/{program} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidProgram(program, request.resource.data);
+    }
+
+    // The document ID is {program}_{session}. Reading takes the program from the ID, not from
+    // the stored data, so that a missing video is "not found" rather than "denied".
+    match /videos/{videoId} {
+      allow get: if isAdmin()
+        || (hasConfirmedEmail() && (isInvited() || isOpen(videoId.split('_')[0])));
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidVideo(videoId, request.resource.data);
+    }
+
+    // Admins are added by hand in the Firebase console.
+    match /admins/{uid} {
+      allow get: if isUser(uid);
+    }
+  }
+}
