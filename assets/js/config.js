@@ -2,10 +2,10 @@
 // firestore.rules is what protects the data. Until they are filled in, the site says that
 // signing in is not available yet.
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: "",
+  apiKey: "AIzaSyBlBcFxhaw4PPoyNY2klcfq3HE6_DwLlo4",
+  authDomain: "sattva-platform.firebaseapp.com",
+  projectId: "sattva-platform",
+  appId: "1:36395712909:web:b8f4132556e7e0b45dfdc4",
 };
 
 // On your own computer the site always uses the local emulators and never the real project.
