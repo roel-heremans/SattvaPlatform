@@ -32,6 +32,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:rules
+      # In the Chrome that GitHub's runners come with. The second run takes away what Safari 15 lacks.
+      - run: npm run test:e2e
+        timeout-minutes: 15
+      - run: npm run test:e2e
+        timeout-minutes: 15
+        env:
+          OLD: "1"
   deploy:
     # Only from main, and only when every test passed. Pull requests stop at "test".
     needs: test

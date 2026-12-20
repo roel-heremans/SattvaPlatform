@@ -11,7 +11,7 @@ Where things are:
 | Browser code (sign-in, admin, player) | `assets/js/` |
 | Firebase web settings | `assets/js/config.js` |
 | Who may read and write what | `firestore.rules` |
-| Tests | `tests/` (Python), `tests/js/` and `tests/rules/` (Node) |
+| Tests | `tests/` (Python), `tests/js/` and `tests/rules/` (Node), `tests/e2e/` (in a browser) |
 | Publishing | `.github/workflows/deploy.yml` |
 
 ## 1. Preview on your computer
@@ -67,11 +67,20 @@ Reload `/admin/`.
 .venv/bin/python -m pytest -q     # pages, links, text, workflow
 npm test                          # browser logic
 npm run test:rules                # firestore.rules, against the emulator
+npm run test:e2e                  # the whole site in Chrome, against the emulators
+OLD=1 npm run test:e2e            # the same, without what Safari 15 doesn't have
 ```
 
-`npm run test:rules` needs Java 21: run `tools/setup-java.sh` once, or have Java on your PATH. Run `npm ci` first on a fresh checkout.
+Run `npm ci` first on a fresh checkout. The last three need Java 21 or later: run `tools/setup-java.sh` once, or have it on your PATH.
 
-GitHub runs the same four steps (pytest, `npm ci`, `npm test`, `npm run test:rules`) on every push and pull request. It deploys only after they pass, and only from `main`. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
+The browser tests take about four minutes and use the Google Chrome that is installed. They build the site themselves and can't run while other emulators are running. Useful to know:
+
+- `E2E_ONLY='^admin' npm run test:e2e` runs only the scenarios whose name matches.
+- Screenshots go to `test-results/e2e/` (`e2e-old/` with `OLD=1`). Those named `look-…` show every page at several widths and with text twice as large.
+- The first run downloads the Firebase files into `.tools/` and checks them against a recorded checksum. After changing the Firebase version in `assets/js/firebase.js`, also change it in `tests/e2e/helpers/pinned-files.js`.
+- The Google sign-in scenarios need internet, because Google's sign-in helper can't be pinned. A scenario is repeated, at most twice, only when Chrome reports that this computer's network changed. Each repeat is printed as `RETRY`.
+
+GitHub runs all of these on every push and pull request. It deploys only after they pass, and only from `main`. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
 
 ## 3. Add or change a session or program
 
@@ -84,7 +93,7 @@ Text lives in `src/content.py`, under `"programs"`.
    - `slug`: lowercase letters, digits and hyphens only, for example `session-2`. It is part of the web address. Never use an underscore.
    - `title`, `minutes`, `needs` (a list), `steps` (a list), and `day` (for example `"Monday"`, or `None`).
 3. Run `./build-output.sh` and `.venv/bin/python -m pytest -q`. Check the page in the preview.
-4. Commit and push to `main`. GitHub tests, builds and publishes it, usually within a few minutes.
+4. Commit and push to `main`. GitHub tests, builds and publishes it. The tests take most of the time, so allow about a quarter of an hour.
 5. Open `/admin/` on the live site, find the session under **Videos**, paste the YouTube link and press **Save link**. Until you do, the session page says the video will be there shortly.
 
 **New program:** add another entry to `"programs"` with its own `slug`, `title`, `intro`, `safety` and `sessions`. No template change is needed. Add it to `nav` and `footer_links` if you want it in the header and footer, for example `{"label": "Program", "page": "my-program"}` and `{"label": "Safety", "page": "my-program/safety"}` (the page is the program slug, or `<slug>/safety` for its safety page). Then open the admin page to set who can watch it (section 6).

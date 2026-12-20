@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/js/",
-    "test:rules": "tools/with-emulators.sh firestore 'node --test tests/rules/firestore.rules.test.js'"
+    "test:rules": "tools/with-emulators.sh firestore 'node --test tests/rules/firestore.rules.test.js'",
+    "test:e2e": "tools/with-emulators.sh auth,firestore 'node --test-reporter=spec tests/e2e/run.js'"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
     "firebase": "12.19.0",
-    "firebase-tools": "15.40.0"
+    "firebase-tools": "15.40.0",
+    "playwright-core": "1.66.1"
   }
 }

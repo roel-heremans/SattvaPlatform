@@ -72,3 +72,9 @@ def test_older_browsers_get_a_fallback():
     assert "outline: 0" in rule_body(":focus:not(:focus-visible)")
     wrap = rule_body("[data-user-email], .message")
     assert wrap.index("overflow-wrap: break-word") < wrap.index("overflow-wrap: anywhere")
+
+
+def test_the_player_shows_focus_and_keeps_its_shape_in_older_browsers():
+    assert "outline: 3px solid" in rule_body("#player:focus-within")
+    fallback = re.search(r"@supports not \(aspect-ratio: 16 / 9\) \{(.*?)\n\}", CSS, re.S)
+    assert fallback and "padding-top: 56.25%" in fallback[1] and "position: absolute" in fallback[1]

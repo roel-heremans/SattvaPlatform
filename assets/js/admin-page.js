@@ -124,17 +124,24 @@ async function inTime(readAndShow) {
   }
 }
 
-/** saveAndShow() for this page: doesn't touch what someone who signed in meanwhile sees. */
-function store(save, done, refresh, showUnknown) {
+/** For a count that may be wrong now, unless someone else has signed in meanwhile. */
+function unknownCount(id) {
   const turn = turns;
-  return saveAndShow({ save, done, refresh, unknown: () => { if (turn === turns) showUnknown(); } });
+  return () => { if (turn === turns) $(id).textContent = "?"; };
 }
 
-const unknownCount = (id) => () => { $(id).textContent = "?"; };
+/**
+ * For a video or access row whose last change may or may not be saved. Also after someone else signed
+ * in: the change can still arrive, so the row that is shown for it now gets locked too.
+ */
+function unknownRow(key) {
+  uncertain.add(key);
+  for (const row of [...videoRows, ...accessRows]) if (row.key === key) row.showUnknown();
+}
 
 /**
- * For a video or access row whose last change may or may not be saved. That change can't be stopped
- * any more: it could still arrive and undo a newer one. So the row has no controls until a reload.
+ * The change of an uncertain row can't be stopped any more: it could still arrive and undo a newer
+ * one. So the row has no controls until a reload.
  */
 function lock(node, status) {
   if (node.querySelector("[data-reload]")) return;
@@ -171,9 +178,10 @@ function drawInvites(invites) {
     remove.addEventListener("click", () => ask(remove, [
       `Remove ${email} from the invite list?`,
       "They can then only watch programs that are open to everyone.",
-    ], "Yes, remove", () => change($("invited-message"), () => store(
-      () => removeInvite(email), `${email} is no longer on the invite list.`, showInvites, unknownCount("invite-count"),
-    ))));
+    ], "Yes, remove", () => change($("invited-message"), () => saveAndShow({
+      save: () => removeInvite(email), done: `${email} is no longer on the invite list.`,
+      refresh: showInvites, unknown: unknownCount("invite-count"),
+    }))));
     row.append(element("p", email, "record-name"), element("p", `Added ${date(addedAt)}`), remove);
     return row;
   })));
@@ -215,9 +223,10 @@ function drawMembers(members) {
       "This removes their name, address and contact permission here. It can't be undone.",
       "Their sign-in account stays. To remove that too, open the Firebase console, go to Authentication, "
         + "then Users, and delete it there. If they are on the invite list, remove them from that list too.",
-    ], "Yes, delete", () => change($("member-message"), () => store(
-      () => deleteMember(member.id), `The record of ${member.email} is deleted.`, showMembers, unknownCount("member-count"),
-    ))));
+    ], "Yes, delete", () => change($("member-message"), () => saveAndShow({
+      save: () => deleteMember(member.id), done: `The record of ${member.email} is deleted.`,
+      refresh: showMembers, unknown: unknownCount("member-count"),
+    }))));
     row.append(
       element("p", member.name, "record-name"),
       element("p", member.email),
@@ -262,7 +271,7 @@ $("copy-button").addEventListener("click", async () => {
 
 // --- Videos ---
 
-/** One session. Returns { node, update(videos) }. */
+/** One session. Returns { key, node, update(videos), showUnknown() }. */
 function videoRow({ program, programTitle, session, sessionTitle }) {
   const node = fromTemplate("video-template");
   const key = `video ${program}_${session}`;
@@ -270,6 +279,7 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
   const input = part("input");
   const area = part(".message");
   const remove = part("[data-remove]");
+  const store = (save, done) => saveAndShow({ save, done, refresh: showVideos, unknown: () => unknownRow(key) });
   part("[data-program]").textContent = programTitle;
   part("h3").textContent = sessionTitle;
   part("[type=submit]").setAttribute("aria-label", `Save link for ${sessionTitle}`);
@@ -283,7 +293,7 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
       throw explained("That isn't a link to a YouTube video, so nothing was changed. On YouTube, press Share, "
         + "copy the link and paste it here.");
     }
-    const text = await store(() => saveVideo(program, session, youtubeId), "The link is saved.", showVideos, unknown);
+    const text = await store(() => saveVideo(program, session, youtubeId), "The link is saved.");
     if (input.value === typed) input.value = "";
     return text;
   });
@@ -292,18 +302,17 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
     "The session page then says that the video will be here shortly. The video stays on YouTube.",
   ], "Yes, remove", () => change(area, () => {
     refuseIfLocked(key);
-    return store(() => removeVideo(program, session), "The link is removed.", showVideos, unknown);
+    return store(() => removeVideo(program, session), "The link is removed.");
   })));
 
-  function unknown() {
-    uncertain.add(key);
+  function showUnknown() {
     lock(node, "We don't know whether a link is saved.");
     part("[data-open]").hidden = true;
     part("[data-open]").removeAttribute("href");
   }
 
   function update(videos) {
-    if (uncertain.has(key)) return unknown();
+    if (uncertain.has(key)) return showUnknown();
     const video = videos.find(({ id }) => id === `${program}_${session}`);
     // Someone may have typed it in the Firebase console.
     const works = video && parseYouTubeId(String(video.youtubeId)) === video.youtubeId;
@@ -315,13 +324,13 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
     else part("[data-open]").removeAttribute("href");
     redraw(part("h3"), () => { remove.hidden = !video; });
   }
-  return { node, update };
+  return { key, node, update, showUnknown };
 }
 const showVideos = reader(listVideos, (videos) => videoRows.forEach((row) => row.update(videos)));
 
 // --- Access ---
 
-/** One program. Returns { node, update(settings) }. */
+/** One program. Returns { key, node, update(settings), showUnknown() }. */
 function accessRow({ program, programTitle, reviewed }) {
   const node = fromTemplate("access-template");
   const key = `access ${program}`;
@@ -333,7 +342,9 @@ function accessRow({ program, programTitle, reviewed }) {
   toInvite.setAttribute("aria-label", `Go back to invite only for ${programTitle}`);
   const set = (access, done) => change(part(".message"), () => {
     refuseIfLocked(key);
-    return store(() => setAccess(program, access), done, showAccess, unknown);
+    return saveAndShow({
+      save: () => setAccess(program, access), done, refresh: showAccess, unknown: () => unknownRow(key),
+    });
   });
 
   toOpen.addEventListener("click", () => ask(toOpen, [
@@ -343,13 +354,12 @@ function accessRow({ program, programTitle, reviewed }) {
   ], "Yes, open to everyone", () => set("open", "This program is now open to everyone.")));
   toInvite.addEventListener("click", () => set("invite", "This program is now by invitation."));
 
-  function unknown() {
-    uncertain.add(key);
+  function showUnknown() {
     lock(node, "We don't know whether this program is open or by invitation.");
   }
 
   function update(settings) {
-    if (uncertain.has(key)) return unknown();
+    if (uncertain.has(key)) return showUnknown();
     const open = settings.some(({ id, access }) => id === program && access === "open");
     part("[data-status]").textContent = open
       ? "Open to everyone: anyone with a confirmed email address can watch."
@@ -359,7 +369,7 @@ function accessRow({ program, programTitle, reviewed }) {
       toInvite.hidden = !open;
     });
   }
-  return { node, update };
+  return { key, node, update, showUnknown };
 }
 const showAccess = reader(listPrograms, (settings) => accessRows.forEach((row) => row.update(settings)));
 

@@ -39,23 +39,42 @@ RESERVED_SESSION_SLUGS = {"safety"}
 SESSION_FIELDS = (("title", "title"), ("minutes", "length in minutes"), ("steps", "steps"))
 
 
+def _require_text(where: str, item: dict, key: str) -> None:
+    if not isinstance(item.get(key), str) or not item[key].strip():
+        raise ContentError(f"{where}: missing {key}")
+
+
+def check_pages(pages: list[dict]) -> None:
+    """Raise ContentError if a page lacks a detail that the build needs."""
+    for number, page in enumerate(pages, 1):
+        where = f"page {page.get('id') or number}"
+        for key in ("id", "template", "title"):
+            _require_text(where, page, key)
+        if not isinstance(page.get("slug"), str):  # "" is the home page
+            raise ContentError(f"{where}: missing slug")
+
+
 def check_programs(programs: list[dict]) -> list[str]:
-    """Raise ContentError on bad slugs, or on missing session details in a reviewed program.
+    """Raise ContentError on missing program details or bad slugs, or on missing session details in a reviewed program.
 
     Missing session details in an unreviewed program are returned as warnings.
     """
     warnings = []
     seen_programs = set()
-    for program in programs:
-        slug = program.get("slug", "")
+    for number, program in enumerate(programs, 1):
+        _require_text(f"program {number}", program, "slug")
+        slug = program["slug"]
         if not SLUG.match(slug) or slug in RESERVED_PROGRAM_SLUGS:
             raise ContentError(f"invalid program slug {slug!r}")
         if slug in seen_programs:
             raise ContentError(f"duplicate program slug {slug!r}")
         seen_programs.add(slug)
+        for key in ("title", "intro"):
+            _require_text(f"program {slug}", program, key)
         seen_sessions = set()
-        for session in program.get("sessions", []):
-            sslug = session.get("slug", "")
+        for session_number, session in enumerate(program.get("sessions", []), 1):
+            _require_text(f"{slug}: session {session_number}", session, "slug")
+            sslug = session["slug"]
             if not SLUG.match(sslug) or sslug in RESERVED_SESSION_SLUGS:
                 raise ContentError(f"{slug}: invalid session slug {sslug!r}")
             if sslug in seen_sessions:
@@ -102,6 +121,7 @@ def catalog(programs: list[dict]) -> list[dict]:
 
 def validate(content: dict) -> list[str]:
     """Raise ContentError on invalid content; return a list of warnings."""
+    check_pages(content["pages"])
     warnings = check_programs(content["programs"])
     page_ids = set()
     for page in content["pages"] + generated_pages(content):
@@ -121,10 +141,21 @@ def _write(out_dir: Path, path: str, html: str) -> None:
     target.write_text(html, encoding="utf-8")
 
 
+def _refuse_to_delete_sources(out_dir: Path) -> None:
+    """build() empties out_dir first, so it must not be, hold or lie in anything that isn't output."""
+    target = out_dir.resolve()
+    for precious in (ROOT, SRC_DIR):
+        if target == precious or target in precious.parents:
+            raise ValueError(f"refusing to delete {target}: it holds the site's source files")
+    if SRC_DIR in target.parents:
+        raise ValueError(f"refusing to write to {target}: it is inside the site's source files")
+
+
 def build(out_dir: Path, content: dict) -> list[str]:
     """Write the site to out_dir and return warnings. Raises ContentError on invalid content."""
     warnings = validate(content)
     out_dir = Path(out_dir)
+    _refuse_to_delete_sources(out_dir)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)

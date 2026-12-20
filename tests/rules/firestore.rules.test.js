@@ -148,6 +148,7 @@ describe('members', () => {
       'another email': newMember('other@example.com'),
       'the email in different capitals': newMember('ana@example.com'),
       'an empty name': newMember(ana.email, { name: '' }),
+      'a name made only of spaces': newMember(ana.email, { name: '   ' }),
       'a name of 101 characters': newMember(ana.email, { name: 'a'.repeat(101) }),
       'a name that is a list': newMember(ana.email, { name: ['Ana'] }),
       'contactOk as text': newMember(ana.email, { contactOk: 'true' }),
@@ -190,6 +191,7 @@ describe('members', () => {
       'createdAt': { createdAt: serverTimestamp() },
       'email': { email: 'other@example.com' },
       'the name to nothing': { name: '' },
+      'the name to only spaces': { name: ' \n ' },
       'the name to 101 characters': { name: 'a'.repeat(101) },
       'wordingVersion to 21 characters': { wordingVersion: 'v'.repeat(21), contactOkAt: serverTimestamp() },
       'contactOk to text': { contactOk: 'yes', contactOkAt: serverTimestamp() },
@@ -330,6 +332,19 @@ describe('videos', () => {
   }
   test('a missing video of an invite program is denied to an uninvited member', () =>
     assertFails(getDoc(doc(asNamed('confirmed but uninvited'), 'videos/closed_missing'))));
+  // The rules refuse such documents, but someone can still type them in the Firebase console.
+  for (const [what, data] of Object.entries({
+    'no access value': {},
+    'an unknown access value': { access: 'everyone' },
+    'a capital in its access value': { access: 'Open' },
+    'an access value that is not text': { access: true },
+  })) {
+    test(`a program with ${what} counts as by invitation`, async () => {
+      await seed((db) => setDoc(doc(db, 'programs/unset'), data));
+      await assertFails(getDoc(doc(asNamed('confirmed but uninvited'), 'videos/unset_one')));
+      await assertSucceeds(getDoc(doc(asNamed('confirmed and invited'), 'videos/unset_one')));
+    });
+  }
   test('the stored program does not decide access, the document ID does', async () => {
     await seed((db) => setDoc(doc(db, 'videos/closed_one'), { program: 'opened', youtubeId: FAKE_VIDEO_ID }));
     await assertFails(getDoc(doc(asNamed('confirmed but uninvited'), 'videos/closed_one')));

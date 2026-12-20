@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
+import build as build_module
 from build import ContentError, build
 from content import CONTENT
 from paths import rel
@@ -113,6 +114,48 @@ def test_invalid_content_is_rejected(tmp_path):
     dup = {**CONTENT, "pages": CONTENT["pages"] * 2}
     with pytest.raises(ContentError):
         build(tmp_path / "c", dup)
+
+
+def without(item, key):
+    return {k: v for k, v in item.items() if k != key}
+
+
+A_PROGRAM = {"slug": "one", "title": "One", "intro": "First", "sessions": []}
+
+
+@pytest.mark.parametrize("key", ["slug", "title", "intro"])
+@pytest.mark.parametrize("broken", [without, lambda item, key: {**item, key: ""}], ids=["missing", "empty"])
+def test_a_program_without_a_needed_detail_is_named(tmp_path, key, broken):
+    with pytest.raises(ContentError, match=f"program .*missing {key}"):
+        build(tmp_path / "out", {**CONTENT, "programs": [broken(A_PROGRAM, key)]})
+
+
+def test_a_session_without_a_slug_is_named(tmp_path):
+    program = {**A_PROGRAM, "sessions": [{"title": "No slug"}]}
+    with pytest.raises(ContentError, match="one: session 1: missing slug"):
+        build(tmp_path / "out", {**CONTENT, "programs": [program]})
+
+
+@pytest.mark.parametrize("key", ["id", "slug", "template", "title"])
+def test_a_page_without_a_needed_detail_is_named(tmp_path, key):
+    page = {"id": "extra", "slug": "extra", "template": "privacy.html.j2", "title": "Extra"}
+    with pytest.raises(ContentError, match=f"page .*missing {key}"):
+        build(tmp_path / "out", {**CONTENT, "pages": [*CONTENT["pages"], without(page, key)]})
+
+
+def test_build_never_deletes_the_sources(tmp_path, monkeypatch):
+    # A copy of the layout, so that a broken guard can't delete the real repo.
+    root = tmp_path / "parent" / "repo"
+    (root / "src" / "templates").mkdir(parents=True)
+    (root / "assets").mkdir()
+    monkeypatch.setattr(build_module, "ROOT", root)
+    monkeypatch.setattr(build_module, "SRC_DIR", root / "src")
+    (tmp_path / "link").symlink_to(root)
+    for target in (root, root / "src", root.parent, root / "src" / "templates", root / "src" / ".." / "src",
+                   tmp_path / "link"):
+        with pytest.raises(ValueError, match="refusing"):
+            build(target, CONTENT)
+        assert (root / "src" / "templates").is_dir()
 
 
 def test_build_returns_warning_list(tmp_path):

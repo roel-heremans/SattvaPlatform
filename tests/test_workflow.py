@@ -32,11 +32,17 @@ def test_runs_on_pushes_to_main_and_on_pull_requests(workflow):
 
 def test_test_job_runs_every_suite(workflow):
     run = "\n".join(commands(workflow["jobs"]["test"]))
-    for command in ("pytest", "npm ci", "npm test", "npm run test:rules"):
+    for command in ("pytest", "npm ci", "npm test", "npm run test:rules", "npm run test:e2e"):
         assert command in run
     assert any(u.startswith("actions/setup-java@") for u in uses(workflow["jobs"]["test"]))
     java = next(s for s in workflow["jobs"]["test"]["steps"] if s.get("uses", "").startswith("actions/setup-java@"))
     assert str(java["with"]["java-version"]) == "21"
+
+
+def test_browser_tests_also_run_without_newer_functions(workflow):
+    steps = [s for s in workflow["jobs"]["test"]["steps"] if s.get("run") == "npm run test:e2e"]
+    assert [s.get("env") for s in steps] == [None, {"OLD": "1"}]
+    assert all("timeout-minutes" in s for s in steps)
 
 
 def test_deploy_needs_the_tests_and_only_runs_from_main(workflow):

@@ -53,11 +53,11 @@ p + p { margin-top: 1em; }
 :focus:not(:focus-visible) { outline: 0; }
 
 .skip-link {
-    position: absolute; left: 12px; top: -100px;
+    position: absolute; left: 12px; top: 0; transform: translateY(-110%); /* hidden at any text size */
     background: var(--forest); color: var(--white);
     padding: 12px 20px; border-radius: 4px; z-index: 10;
 }
-.skip-link:focus { top: 12px; }
+.skip-link:focus { top: 12px; transform: none; }
 
 /* Header */
 .site-header { background: var(--white); border-bottom: 1px solid var(--stone); }
@@ -150,6 +150,13 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .container.narrow #video .btn { margin: 16px 12px 0 0; text-align: center; }
 .container.narrow #video .play-button { width: 100%; min-height: 88px; padding: 12px 16px; margin: 0; gap: 14px; font-size: 24px; }
 #player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+/* Chrome shows no focus on a frame itself once the keyboard is inside it. */
+#player:focus-within { outline: 3px solid var(--forest); outline-offset: 3px; }
+/* Browsers without aspect-ratio would make the player only 150px high. */
+@supports not (aspect-ratio: 16 / 9) {
+    #player { position: relative; padding-top: 56.25%; }
+    #player iframe { position: absolute; top: 0; left: 0; height: 100%; }
+}
 @media (scripting: none) { [data-view="loading"] { display: none; } }
 
 /* Sign-in and account pages */
@@ -175,7 +182,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .message + p, .account form + p, .account section + p, .account .btn + p, .or { margin-top: 32px; }
 .aside { margin-top: 48px; border-top: 1px solid var(--stone); padding-top: 24px; }
 .link-button {
-    min-height: 48px; font: inherit; color: var(--forest); cursor: pointer;
+    min-height: 48px; font: inherit; color: var(--forest); text-align: left; cursor: pointer;
     background: none; border: 0; text-decoration: underline; text-underline-offset: 3px;
 }
 
@@ -205,6 +212,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 
 @media (max-width: 720px) {
     .header-inner, .footer-inner, .container { padding-left: 20px; padding-right: 20px; }
+    .site-header nav ul { column-gap: 18px; } /* one row on most phones, also with "Account" */
     .section { padding: 64px 0; }
     .footer-inner { flex-direction: column; text-align: center; }
     .footer-links { justify-content: center; }
