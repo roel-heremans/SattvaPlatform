@@ -7,7 +7,8 @@
 {% with t = content.video_text, a = content.account_text %}
     <section data-view="signed-out" hidden>
       <p>{{ t.sign_in_text }}</p>
-      <p><a class="btn" id="sign-in-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
+{% if content.invitation_note %}      <p>{{ content.invitation_note }}</p>
+{% endif %}      <p><a class="btn" id="sign-in-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
     </section>
 
     <section data-view="unfinished" hidden>
@@ -35,6 +36,10 @@
 {% with t = content.account_text %}
     <section data-view="unconfirmed" hidden>
 {% include "partials/confirm_buttons.html.j2" %}
+    </section>
+    <section data-view="not-invited" hidden>
+      <p class="message" id="check-again-message" aria-live="polite"></p>
+      <button class="btn btn-secondary" type="button" id="check-again-button">{{ content.video_text.check_again }}</button>
     </section>
     <section class="aside" data-view="unconfirmed not-invited" hidden>
 {% include "partials/other_account.html.j2" %}

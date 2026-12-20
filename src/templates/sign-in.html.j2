@@ -19,7 +19,8 @@
     </section>
 
     <section id="create" data-view="create" data-heading="{{ t.create_heading }}" hidden>
-      <form id="create-form" method="post">
+{% if content.invitation_note %}      <p>{{ content.invitation_note }}</p>
+{% endif %}      <form id="create-form" method="post">
         <label for="create-email">{{ t.email }}</label>
         <input type="email" id="create-email" name="email" autocomplete="username" required>
         <label for="create-password">{{ t.new_password }}</label>

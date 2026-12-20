@@ -9,6 +9,11 @@ EMERGENCY_SOURCE = {
     "href": "https://www.epilepsy.org.uk/info/seizures/tonic-clonic",
 }
 
+# Our own sentence, for both lists of our own points below. Never put it with the emergency guidance,
+# which comes from Epilepsy Action.
+ADS_NOTE = ("YouTube may show an ad before or during the video. We can't check ads for flashing images. "
+            "Look away or stop if that could affect you.")
+
 SAFETY = {
     "intro": "This page is for anyone who wants to practise with us. Please read it before your first session.",
     "points": [
@@ -17,6 +22,7 @@ SAFETY = {
         "Clear the space around you. Use a chair if getting to the floor is difficult.",
         "No fast or forceful breathing and no long holds. Shorten the counts or skip the hold whenever you like.",
         "Stop if you feel dizzy, short of breath, or notice any of your usual warning signs.",
+        ADS_NOTE,
         "This is general guidance, not medical advice, and may not suit everyone.",
     ],
     # Shown beside every video, with a link to the full page.
@@ -24,6 +30,7 @@ SAFETY = {
         "Talk to your doctor first, and keep taking your medication as prescribed.",
         "Don't practise alone. Have someone nearby who knows what to do during a seizure.",
         "Stop if you feel dizzy, short of breath, or notice any of your usual warning signs.",
+        ADS_NOTE,
         "This is general guidance, not medical advice, and may not suit everyone.",
     ],
     "emergency_heading": "When to call emergency services",
@@ -58,6 +65,9 @@ CONTENT = {
     "base_url": "https://roel-heremans.github.io/SattvaPlatform/",
     # While true, every page carries "noindex, nofollow".
     "private": True,
+    # Shown on program pages, beside the sign-in button of a session and above the form for a new account.
+    # Change it when you open a program to everyone; "" shows nothing.
+    "invitation_note": "For now, videos are for people we have invited.",
     "contact_email": "info@sattva-reset.com",
     "meta_description": "Yoga videos to follow at home, by Roel and Nina of Sattva Reset.",
     # Pages: id, slug ("" is the home page; otherwise lowercase letters, digits, hyphens),
@@ -154,6 +164,7 @@ CONTENT = {
         "invites_heading": "Invites",
         "invites_text": "People on this list can watch every program. Adding someone doesn't send them an email, "
                         "so please write to them yourself. They need to sign in with the address you add here.",
+        "invites_unreviewed": "Until every program is medically reviewed, please invite only testers and reviewers.",
         "invites_label": "Email addresses to invite",
         "invites_hint": "One or several, with commas, spaces or new lines between them.",
         "invites_button": "Add to the invite list",
@@ -273,6 +284,7 @@ CONTENT = {
         "sign_in_button": "Sign in to watch",
         "not_invited": "This program is by invitation for now.",
         "not_invited_contact": "Please sign in with the address we invited, or write to us:",
+        "check_again": "Check again",
         "no_video": "This video will be here shortly.",
         "play_button": "Play the video",
         "player_title": "Video: {}",

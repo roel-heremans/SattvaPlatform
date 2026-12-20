@@ -24,7 +24,8 @@
       <section aria-labelledby="invites-heading">
         <h2 id="invites-heading">{{ a.invites_heading }}</h2>
         <p>{{ a.invites_text }}</p>
-        <form id="invite-form" method="post">
+{% if content.programs | rejectattr("reviewed") | list %}        <p class="draft-notice">{{ a.invites_unreviewed }}</p>
+{% endif %}        <form id="invite-form" method="post">
           <label for="invite-emails">{{ a.invites_label }}</label>
           <textarea id="invite-emails" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="invite-hint" required></textarea>
           <p class="hint" id="invite-hint">{{ a.invites_hint }}</p>

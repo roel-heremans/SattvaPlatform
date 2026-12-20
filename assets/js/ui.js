@@ -2,9 +2,16 @@
 import { connectionError, friendlyAuthError } from "./account-logic.js";
 
 const heading = document.querySelector("h1");
+let giveUp; // timer, running while "One moment…" is shown
+let onTooLong = () => {};
 
-/** Shows the sections whose data-view contains `name`, and hides the others. */
+/**
+ * Shows the sections whose data-view contains `name`, and hides the others. If that is "loading" and
+ * nothing else is shown within 15 seconds, the function given to setUpRetry() is called.
+ */
 export function show(name) {
+  clearTimeout(giveUp);
+  if (name === "loading") giveUp = setTimeout(() => onTooLong(connectionError()), 15000);
   let title;
   const focused = document.activeElement;
   for (const section of document.querySelectorAll("[data-view]")) {
@@ -77,8 +84,10 @@ export async function reloadWhenOnline(stillWanted = () => true) {
 /**
  * Makes "Try again" (partials/problem.html.j2) reload the page, but only once the site answers.
  * Reloading while offline would replace the page, and its safety text, with the browser's error page.
+ * showProblem(error) is called when "One moment…" has been shown for too long: see show().
  */
-export function setUpRetry() {
+export function setUpRetry(showProblem) {
+  onTooLong = showProblem;
   const area = document.getElementById("problem-message");
   const button = document.getElementById("retry-button");
   // A late answer from Firebase may have replaced the problem meanwhile, for example with the player.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 globalThis.document = { querySelector: () => null };
-const { act, copyText, setUpRetry } = await import("../../assets/js/ui.js");
+const { act, copyText, setUpRetry, show } = await import("../../assets/js/ui.js");
 
 const area = () => ({ textContent: "", dataset: {}, classList: { toggle() {} } });
 const later = () => {
@@ -123,6 +123,25 @@ test("Try again doesn't reload once the page has moved on by itself", async (t) 
   first.finish();
   await running;
   assert.equal(page.reloads, 0);
+});
+
+test("\"One moment…\" gives way to a problem after 15 seconds, unless something else is shown by then", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  Object.assign(globalThis.document, { querySelectorAll: () => [], activeElement: null });
+  const problems = [];
+  await retry(t, { ok: true });
+  setUpRetry((error) => problems.push(error.code));
+  show("loading");
+  t.mock.timers.tick(14000);
+  show("loading"); // a newer check has its own 15 seconds
+  t.mock.timers.tick(14999);
+  assert.deepEqual(problems, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(problems, ["auth/network-request-failed"]);
+  show("loading");
+  show("details");
+  t.mock.timers.tick(60000);
+  assert.equal(problems.length, 1);
 });
 
 /** Runs copyText(ready) in a pretend browser. */

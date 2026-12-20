@@ -33,7 +33,7 @@ def test_every_state_has_a_view_and_only_loading_shows_at_first(page):
 
 def test_nothing_from_youtube_is_in_the_page(page):
     assert "<iframe" not in page
-    assert not re.search(r"youtube|youtu\.be", page, re.I)
+    assert not re.search(r"youtube[-.]|youtu\.be|ytimg", page, re.I)  # the safety text may name YouTube
 
 
 def test_text_is_readable_without_javascript(page):
@@ -54,6 +54,10 @@ def test_wording_of_each_state(page):
     unconfirmed = view(page, "unconfirmed")
     assert "I've confirmed" in unconfirmed and 'id="resend-button"' in unconfirmed
     assert 'href="../../sign-in/"' in view(page, "unfinished")
+
+
+def test_people_who_are_not_invited_can_check_again(page):
+    assert re.search(r'<button class="btn btn-secondary"[^>]*id="check-again-button">Check again</button>', view(page, "not-invited"))
 
 
 def test_play_button_is_a_labelled_button(page):
@@ -107,6 +111,7 @@ def test_problem_view_has_our_address(built):
     for path in (PATH, "sign-in", "account", "admin"):
         html = htmllib.unescape((built / path / "index.html").read_text(encoding="utf-8"))
         assert f'href="mailto:{CONTENT["contact_email"]}"' in view(html, "problem"), path
+        assert re.search(r'id="problem-account" hidden>.*<button[^>]*id="problem-sign-out">Sign out<', view(html, "problem"), re.S), path
 
 
 def test_heading_can_take_focus_when_a_pressed_button_disappears(page):

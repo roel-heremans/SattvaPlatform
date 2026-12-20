@@ -7,7 +7,8 @@ import {
   usesPassword,
 } from "./firebase.js";
 import { isAdmin } from "./firebase-admin-calls.js";
-import { act, clearMessages, onSubmit, requireText, say, setUpRetry, show } from "./ui.js";
+import { sayProblem, setUpProblemView } from "./problem-view.js";
+import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const signInUrl = signInPath(siteRootPath(document.body.dataset.root, location.href), location.pathname);
@@ -70,9 +71,10 @@ function showEnded(accountGone = false) {
 }
 
 function showProblem(error) {
+  turns += 1; // an older check that is still running must not replace this
   console.error(error);
-  say($("problem-message"), friendlyAuthError(error.code), true);
   show("problem");
+  sayProblem(friendlyAuthError(error.code));
 }
 
 onSubmit(form, async () => {
@@ -97,7 +99,7 @@ onSubmit(form, async () => {
   return "Your changes are saved.";
 });
 
-$("sign-out-button").addEventListener("click", () => act($("sign-out-message"), async () => {
+async function leave() {
   leaving = true;
   try {
     await signOut();
@@ -106,7 +108,8 @@ $("sign-out-button").addEventListener("click", () => act($("sign-out-message"), 
     throw error;
   }
   show("signed-out");
-}));
+}
+$("sign-out-button").addEventListener("click", () => act($("sign-out-message"), leave));
 
 onSubmit($("delete-form"), async (deleteForm) => {
   const { uid } = user;
@@ -138,9 +141,13 @@ onSubmit($("delete-form"), async (deleteForm) => {
   show("deleted");
 }, { describe: (error) => deletionMessage(error, error.earlier) });
 
-setUpRetry();
+setUpProblemView(showProblem, leave);
 addEventListener("hashchange", () => { if (user && !leaving) showAccount(); });
 
 $("finish-link").href = $("ended-sign-in").href = signInUrl;
-if (isConfigured()) onUser(next, showProblem);
-else show("unavailable");
+if (isConfigured()) {
+  show("loading");
+  onUser(next, showProblem);
+} else {
+  show("unavailable");
+}

@@ -83,6 +83,15 @@ def test_wording_of_the_views(page):
     assert re.search(r'<a class="btn" id="sign-in-link"[^>]*>Sign in</a>', view(page, "signed-out"))
 
 
+@pytest.mark.parametrize("reviewed", [(False, False), (True, False), (True, True)])
+def test_inviting_warns_while_a_program_is_unreviewed(tmp_path, reviewed):
+    session = {"slug": "one", "title": "One", "minutes": 20, "steps": ["Breathe."]}
+    programs = [{**EPILEPSY, "slug": f"p{i}", "reviewed": yes, "sessions": [session]} for i, yes in enumerate(reviewed)]
+    build(tmp_path / "out", {**CONTENT, "programs": programs, "nav": [], "footer_links": []})
+    invites = re.search(r'<h2 id="invites-heading">.*?<form', read(tmp_path / "out"), re.S).group(0)
+    assert ("medically reviewed" in invites) is (not all(reviewed))
+
+
 def test_invites_say_that_no_email_is_sent(page):
     assert "doesn't send them an email" in page
 

@@ -1,7 +1,8 @@
-// The session page (and Try again on the other pages) with a bad connection.
+// The session page (and Try again and Sign out on the other pages) with a bad connection.
 import assert from "node:assert/strict";
 import { until, wait } from "./helpers/browser.js";
-import { noPlayer, signOut, signOutElsewhere, textIsReadable, watchAs } from "./helpers/flows.js";
+import { makeAccount } from "./helpers/emulators.js";
+import { fillSignIn, noPlayer, signInAs, signInAddress, signOut, signOutElsewhere, textIsReadable, watchAs } from "./helpers/flows.js";
 import { scenario } from "./helpers/scenario.js";
 import { example } from "./helpers/site-server.js";
 
@@ -120,3 +121,61 @@ scenario("video: Firebase's code hangs; a late Try again doesn't reload a page t
   assert.ok(await isSame(tab));
   await tab.view("player");
 }, { limit: 90000 });
+
+scenario("sign-in and account page: Firebase's code or the database hangs: Try again after 15 seconds", async (tab, visitor) => {
+  await makeAccount("hug@example.com");
+  const other = await visitor.openTab();
+  const code = tab.hold(SDK);
+  const data = other.hold(DATABASE);
+  const started = Date.now();
+  await Promise.all([tab.go("sign-in/"), other.go(signInAddress("account/"))]);
+  await tab.view("loading");
+  await fillSignIn(other, "hug@example.com");
+  await until(() => data.count, "the held check");
+  await Promise.all([problem(tab), problem(other)]);
+  assert.ok(Date.now() - started > 14000, "gave up too early");
+  await data.letGo(); // a late answer changes nothing
+  await wait(1000);
+  await other.view("problem");
+  await other.click("#retry-button");
+  await other.at("account/"); // signed in, so the sign-in page goes on to where the person came from
+  await other.heading("Your account");
+  await code.letGo(); // the page recovers by itself
+
+  const held = other.hold(DATABASE);
+  await other.go("account/");
+  await until(() => held.count, "the held check");
+  await other.view("loading");
+  await problem(other);
+  await held.letGo();
+  await wait(1000);
+  await other.view("problem");
+  await other.click("#retry-button");
+  await other.heading("Your account");
+}, { limit: 90000 });
+
+scenario("a problem while signed in offers to sign out, on every page; signed out it doesn't", async (tab) => {
+  const email = "rue@example.com";
+  await makeAccount(email, { admin: true });
+  for (const [page, after] of [["sign-in/", "sign-in"], ["account/", "signed-out"], ["admin/", "signed-out"], [example.page, "signed-out"]]) {
+    await tab.go("sign-in/");
+    await tab.heading("Sign in");
+    await signInAs(tab, email);
+    // As when the database has no rules yet: it refuses everything. The admin page then says "not an admin",
+    // which has its own way to sign out, so there the connection fails instead.
+    if (page === "admin/") tab.block(/documents:/);
+    else tab.refuse(/documents:/, Infinity);
+    await tab.go(page);
+    await tab.view("problem");
+    await tab.waitFor("#problem-sign-out");
+    assert.equal(await tab.text("#problem-account [data-user-email]"), email);
+    await tab.click("#problem-sign-out");
+    await tab.view(after);
+    tab.repair();
+  }
+  tab.block(SDK);
+  await tab.go("account/");
+  await problem(tab);
+  await wait(300);
+  assert.equal(await tab.visible("#problem-sign-out"), false);
+});

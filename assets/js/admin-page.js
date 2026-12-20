@@ -1,6 +1,7 @@
 // The admin page. Hiding the tools from others is only for clarity: firestore.rules protects the
 // data. Names and addresses are always put in the page as text, never as HTML.
-import { connectionError, signInPath, siteRootPath } from "./account-logic.js";
+import { isDenied } from "./access.js";
+import { signInPath, siteRootPath } from "./account-logic.js";
 import {
   addInvites, contactableEmails, createReader, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin,
   saveAndShow, saveError, withinLimit,
@@ -10,14 +11,15 @@ import {
   saveInvites, saveVideo, setAccess,
 } from "./firebase-admin-calls.js";
 import { isConfigured, onUser, signOut } from "./firebase.js";
-import { act, clearMessages, copyText, onSubmit, reloadWhenOnline, say, setUpRetry, show } from "./ui.js";
+import { sayProblem, setUpProblemView } from "./problem-view.js";
+import { act, clearMessages, copyText, onSubmit, reloadWhenOnline, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const catalog = JSON.parse($("catalog").textContent);
 const programs = catalog.filter((row, i) => catalog.findIndex(({ program }) => program === row.program) === i);
 
 let turns = 0; // goes up when the account is checked again; work for an earlier turn is then void
-let giveUp; // timer, running while "One moment…" is shown
+let toolsShown = false; // whether an admin sees the lists
 let videoRows = [];
 let accessRows = [];
 const uncertain = new Set(); // rows whose saved state isn't known; only a reload clears it
@@ -144,16 +146,21 @@ function unknownRow(key) {
 /**
  * saveAndShow() for a video or access row. If someone else signs in before the save ends, their row
  * has no controls until then (see update()): the save could still arrive after theirs and undo it.
+ * A save that was made or refused while nobody saw the lists doesn't lock the row: whoever signs in
+ * next gets lists that are read after it (see load()). Without an answer we can't know, so then it does.
  */
 function storeRow(key, { save, ...rest }) {
   const turn = turns;
   saving.set(key, turn);
+  let readLater = false;
   return saveAndShow({
     ...rest,
     save: async () => {
       try {
         await save();
+        readLater = !toolsShown;
       } catch (error) {
+        readLater = !toolsShown && isDenied(error);
         // After a refusal saveAndShow() doesn't read the list, but the next person's row needs it.
         throw turn === turns ? error : new Error("an earlier change was not saved", { cause: error });
       } finally {
@@ -161,7 +168,7 @@ function storeRow(key, { save, ...rest }) {
         settled += 1;
       }
     },
-    unknown: () => unknownRow(key),
+    unknown: () => { if (!readLater) unknownRow(key); },
   });
 }
 
@@ -430,8 +437,7 @@ function drawTools([invites, members, videos, settings]) {
 }
 
 function showState(name) {
-  clearTimeout(giveUp);
-  if (name === "loading") giveUp = setTimeout(() => showProblem(connectionError()), 15000);
+  toolsShown = name === "tools";
   show(name);
 }
 
@@ -440,7 +446,7 @@ function showProblem(error) {
   console.error(error);
   showState("problem");
   clearTools();
-  say($("problem-message"), readError(error), true); // once visible, so that it is read out
+  sayProblem(readError(error));
 }
 
 /** Reads the lists, and again if the save of a row ended meanwhile: they could still be without it. */
@@ -464,7 +470,7 @@ async function check(user) {
 
 $("sign-in-link").href = signInPath(siteRootPath(document.body.dataset.root, location.href), location.pathname);
 $("other-account-button").addEventListener("click", () => act($("other-account-message"), signOut));
-setUpRetry();
+setUpProblemView(showProblem);
 
 if (isConfigured()) {
   showState("loading");

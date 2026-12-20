@@ -44,9 +44,14 @@ scenario("video: from signed out to allowed, one step at a time", async (tab) =>
   await tab.view("not-invited");
   assert.match(await tab.text("#video"), /by invitation/);
   await textIsReadable(tab);
+  await tab.click("#check-again-button");
+  await tab.message("#check-again-message", /hasn't been invited yet/);
+  await tab.view("not-invited");
+  assert.equal(await tab.focused(), "check-again-button");
   await invite(email);
-  await tab.go(example.page);
+  await tab.click("#check-again-button");
   await tab.view("no-video");
+  assert.equal(await tab.focused(), "H1");
   await textIsReadable(tab);
   await saveVideo();
   await tab.go(example.page);

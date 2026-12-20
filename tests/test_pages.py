@@ -1,6 +1,9 @@
 import html as htmllib
 import re
 
+import pytest
+
+from build import build
 from conftest import EPILEPSY
 from content import CONTENT
 
@@ -35,3 +38,14 @@ def test_privacy_page_covers_every_point(built):
                    "contact permission", "invite", "delete your account", "your rights", "cnpd",
                    "health", "analytics", "play"):
         assert phrase in low, phrase
+
+
+@pytest.mark.parametrize("note", ["Only for people we know.", ""])
+def test_people_read_who_the_videos_are_for_before_they_make_an_account(tmp_path, note):
+    build(tmp_path / "out", {**CONTENT, "invitation_note": note})
+    session = f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}"
+    places = {EPILEPSY["slug"]: r"<main.*?<h2", session: r'<section data-view="signed-out".*?</section>',
+              "sign-in": r'<section id="create".*?<form'}
+    for path, part in places.items():
+        before = re.search(part, text(tmp_path / "out", path), re.S).group(0)
+        assert f"<p>{note}</p>" in before if note else "<p></p>" not in before, path

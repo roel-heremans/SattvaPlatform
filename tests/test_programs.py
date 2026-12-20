@@ -149,6 +149,16 @@ def test_safety_page_has_every_item_in_full(built):
         assert item in html, item
 
 
+def test_ads_are_mentioned_beside_the_video_and_among_our_own_points(built):
+    ads = ("YouTube may show an ad before or during the video. We can't check ads for flashing images. "
+           "Look away or stop if that could affect you.")
+    beside = re.search(r'<aside class="safety-short".*?</aside>', text(built, f"{P['slug']}/{P['sessions'][0]['slug']}"), re.S)
+    assert ads in beside.group(0)
+    full = text(built, f"{P['slug']}/safety")
+    assert full.count(ads) == 1
+    assert full.index(ads) < full.index(P["safety"]["emergency_heading"]) < full.index(CONTENT["emergency_source"]["href"])
+
+
 def test_no_benefit_claims():
     banned = ("cure", "treat epilepsy", "prevent seizures", "reduce seizures", "reduces seizures")
     blob = repr(P).lower()

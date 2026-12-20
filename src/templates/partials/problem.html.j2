@@ -2,4 +2,6 @@
       <p class="message" id="problem-message" aria-live="polite"></p>
       <button class="btn" type="button" id="retry-button">{{ content.account_text.retry }}</button>
       <p>{{ content.account_text.write_to_us }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+      <p id="problem-account" hidden>{{ content.account_text.signed_in_as }} <strong data-user-email></strong>
+        <button class="link-button" type="button" id="problem-sign-out">{{ content.account_text.sign_out_button }}</button></p>
     </section>

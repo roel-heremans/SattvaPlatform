@@ -301,6 +301,30 @@ scenario("admin: saves that hang while nobody is signed in lock the rows of who 
   await held.fail();
 }, { limit: 90000 });
 
+for (const [what, end, text, saved] of [
+  ["succeeds", (held) => held.letGo(), /^Open to everyone/, "open"],
+  ["is refused", async (held) => {
+    await drop(`admins/${await uidOf("first@example.com")}`);
+    await held.letGo();
+  }, /^By invitation/, undefined],
+]) {
+  scenario(`admin: a save that ${what} while nobody is signed in doesn't lock the row of who comes next`, async (tab, visitor) => {
+    const { held, signIn } = await nextAdminWhileSavesHang(tab, visitor);
+    const lists = tab.asked(LISTS).length;
+    await end(held);
+    // The page tries to read both lists again, and is refused because nobody is signed in.
+    await until(() => tab.asked(LISTS).length >= lists + 2, "the lists are asked for");
+    await wait(1000);
+    assert.equal(await savedAccess(), saved);
+    await signIn();
+    await tab.view("tools");
+    await tab.message(status(ACCESS), text);
+    await tab.message(status(VIDEO), saved ? /^A link is saved/ : /^No link saved yet/);
+    await saveLink(tab, OTHER_FAKE_VIDEO);
+    await tab.message(message(VIDEO), /link is saved/);
+  });
+}
+
 scenario("admin: a locked row moves focus to its heading, and its reload needs a connection", async (tab) => {
   await adminAs(tab, "boss@example.com");
   tab.block(/documents:/);

@@ -4,7 +4,8 @@ import {
   createAccount, getMember, isConfigured, onUser, resetPassword, saveMember, serverTime,
   signInWithEmail, signInWithGoogle, signOut,
 } from "./firebase.js";
-import { act, clearMessages, onSubmit, requireText, say, setUpRetry, show } from "./ui.js";
+import { sayProblem, setUpProblemView } from "./problem-view.js";
+import { act, clearMessages, onSubmit, requireText, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const root = siteRootPath(document.body.dataset.root, location.href);
@@ -22,9 +23,10 @@ function showStart() {
 }
 
 function showProblem(error) {
+  turns += 1; // an older check that is still running must not replace this
   console.error(error);
-  say($("problem-message"), friendlyAuthError(error.code), true);
   show("problem");
+  sayProblem(friendlyAuthError(error.code));
 }
 
 /** Goes to the one thing this person still has to do, or back to the page they came from. */
@@ -101,8 +103,12 @@ $("other-account-button").addEventListener("click", () => act($("other-account-m
   await signOut();
 }));
 
-setUpRetry();
+setUpProblemView(showProblem);
 addEventListener("hashchange", () => { if (!user) showStart(); });
 
-if (isConfigured()) onUser(next, showProblem);
-else show("unavailable");
+if (isConfigured()) {
+  show("loading");
+  onUser(next, showProblem);
+} else {
+  show("unavailable");
+}
