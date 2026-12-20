@@ -40,6 +40,16 @@ export async function buildSite() {
   });
 }
 
+// Any host but localhost uses the real Firebase settings. On this one they are always empty, so
+// that the tests see a site that isn't set up and never reach the real project.
+const UNCONFIGURED = "site.example.com";
+
+function withoutSettings(config) {
+  const empty = String(config).replace(/(firebaseConfig = \{)(.*?)\}/s, (_, start, settings) => `${start}${settings.replace(/"[^"]*"/g, '""')}}`);
+  if (!empty.includes('apiKey: ""')) throw new Error("assets/js/config.js looks different from what these tests expect");
+  return empty;
+}
+
 let server;
 export const site = {}; // { base, origin, unconfigured }
 
@@ -47,7 +57,8 @@ export async function startServer() {
   server = http.createServer(async (request, response) => {
     const { pathname } = new URL(request.url, "http://localhost");
     const file = path.join(SITE, pathname.slice(ROOT.length), pathname.endsWith("/") ? "index.html" : "");
-    const body = pathname.startsWith(ROOT) && file.startsWith(SITE) && await readFile(file).catch(() => null);
+    let body = pathname.startsWith(ROOT) && file.startsWith(SITE) && await readFile(file).catch(() => null);
+    if (body && request.headers.host.startsWith(UNCONFIGURED) && pathname.endsWith("/js/config.js")) body = withoutSettings(body);
     response.writeHead(body ? 200 : 404, { "content-type": TYPES[path.extname(file)] ?? "text/plain" });
     response.end(body || "not found");
   });
@@ -55,8 +66,7 @@ export async function startServer() {
   const { port } = server.address();
   site.origin = `http://localhost:${port}`;
   site.base = site.origin + ROOT;
-  // Any host but localhost uses the real settings, which are empty until Roel fills them in.
-  site.unconfigured = `http://site.example.com:${port}${ROOT}`;
+  site.unconfigured = `http://${UNCONFIGURED}:${port}${ROOT}`;
 }
 
 export async function stopServer() {
