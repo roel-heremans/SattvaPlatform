@@ -198,7 +198,7 @@ CONTENT = {
             "intro": "A short series of gentle yoga and breathing practices to follow at home, "
                      "at your own pace, made with people with epilepsy in mind. Each session has "
                      "clear steps and plenty of time.",
-            "reviewed": False,
+            "reviewed": True,
             "safety": SAFETY,
             "sessions": [
                 {
