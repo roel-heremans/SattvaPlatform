@@ -80,7 +80,7 @@ The browser tests take about four minutes and use the Google Chrome that is inst
 - The first run downloads the Firebase files into `.tools/` and checks them against a recorded checksum. After changing the Firebase version in `assets/js/firebase.js`, also change it in `tests/e2e/helpers/pinned-files.js`.
 - The Google sign-in scenarios need internet, because Google's sign-in helper can't be pinned. A scenario is repeated, at most twice, only when Chrome reports that this computer's network changed. Each repeat is printed as `RETRY`.
 
-GitHub runs all of these on every push and pull request. It deploys only after they pass, and only from `main`. One exception: the Google sign-in scenarios run in a step of their own (`E2E_GOOGLE=only`). If that step fails you see it in the Actions tab, but the site is still published, so that a problem at Google can't hold up an urgent change. Look at it soon: people may not be able to sign in with Google. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
+GitHub runs all of these on every push and pull request. It deploys only after they pass, and only from `main`. One exception: the Google sign-in scenarios run in a step of their own (`E2E_GOOGLE=only`). If that step fails, the site is still published, so that a problem at Google can't hold up an urgent change. **It is easy to miss, because the run as a whole still counts as successful.** So after each push, open the run in the Actions tab, open its "test" job and look at the step "Sign-in with Google (a failure doesn't stop the publication)". If it failed, look into it soon: people may not be able to sign in with Google. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
 
 ## 3. Add or change a session or program
 
@@ -96,7 +96,9 @@ Text lives in `src/content.py`, under `"programs"`.
 4. Commit and push to `main`. GitHub tests, builds and publishes it. The tests take most of the time, so allow about a quarter of an hour.
 5. Open `/admin/` on the live site, find the session under **Videos**, paste the YouTube link and press **Save link**. Until you do, the session page says the video will be there shortly.
 
-**New program:** add another entry to `"programs"` with its own `slug`, `title`, `intro`, `safety` and `sessions`. No template change is needed. Add it to `nav` and `footer_links` if you want it in the header and footer, for example `{"label": "Program", "page": "my-program"}` and `{"label": "Safety", "page": "my-program/safety"}` (the page is the program slug, or `<slug>/safety` for its safety page). Then open the admin page to set who can watch it (section 6).
+**Renaming or removing a session:** remove its video link on the admin page first. Afterwards the admin page no longer shows that session, and its link stays behind in the database. Don't change the `slug` of a session or program that is online: the address people saved stops working, and the video link and the "who can watch" setting belong to the old slug. Changing a title is always fine.
+
+**New program:** add another entry to `"programs"` with its own `slug`, `title`, `intro`, `safety` and `sessions`. Without its safety text the build stops and names what is missing. No template change is needed. Add it to `nav` and `footer_links` if you want it in the header and footer, for example `{"label": "Program", "page": "my-program"}` and `{"label": "Safety", "page": "my-program/safety"}` (the page is the program slug, or `<slug>/safety` for its safety page). Then open the admin page to set who can watch it (section 6).
 
 **Changing text** works the same way: edit, test, push. Changing a video link needs no push, only the admin page.
 
@@ -107,32 +109,74 @@ Text lives in `src/content.py`, under `"programs"`.
 
 Neither setting protects the videos. The database rules do (sections 4 and 6).
 
-## 4. Set up Firebase (free Spark plan, no card)
+## 4. Put the site online (once)
 
-**Never set up billing.** Spark needs no card. If the console asks for a card or a billing account anywhere, stop and do not continue that step.
+**Roel decides when and whether to do this.** It makes the code public and puts the site online. Do the five parts in this order, because each one needs the one before it. Nothing is ready for visitors until part 5 and the checklist in section 7 are done.
 
-Do this once, in the Firebase console, signed in with the Google account that should own the project. The menu names change now and then. Where a name below differs a little on screen, take the closest one.
+**Never set up billing.** Firebase's free Spark plan needs no card. If the console asks for a card or a billing account anywhere, stop and do not continue that step.
+
+The menu names in Firebase and GitHub change now and then. Where a name below differs a little on screen, take the closest one.
+
+### Part 1. The Firebase project
+
+In the Firebase console, signed in with the Google account that should own the project:
 
 1. **Create the project.** Add project, choose a name. When it asks about Google Analytics, switch it off: the site uses no analytics (check this prompt on screen).
 2. **Turn on sign-in.** Security, then Authentication, then Get started. On the Sign-in method tab, turn on **Google** and **Email/Password** (only the first switch of Email/Password; leave "Email link" off). Google may ask for a support email address for the project: choose one (check this on screen).
-3. **Create the database.** Databases & Storage, then Firestore, then Create database. Choose a location in the EU, for example `eur3` (Europe multi-region) or a single EU region such as Frankfurt or Belgium. **The location can't be changed later.** For the starting rules choose production mode; you paste the real rules in step 6.
-4. **Allow the site's address.** Authentication, then Settings, then Authorized domains (check this menu on screen). Add `roel-heremans.github.io`. Without it, Google sign-in fails on the live site. The address confirmation and password reset emails can fail too: the site sends its own address as the link people return to, and Firebase's documentation says that return link must be on the list of authorized domains. `localhost` is not needed: on your own computer the site uses the emulators.
-5. **Register a web app.** On the project overview press the web icon (`</>`), give it a nickname, and register it. Skip Firebase Hosting: the site is on GitHub Pages. The console shows a `firebaseConfig` block (you can find it again under Project settings, General, Your apps; check this on screen). Copy `apiKey`, `authDomain`, `projectId` and `appId` into `assets/js/config.js`. Leave the other values out. These values are public by design: they only say which project to use. `firestore.rules` is what protects the data, not hiding them. Until all four are filled in, the live site says that signing in is not available yet.
-6. **Publish the rules.** Firestore, then Rules. Replace everything in the editor with the whole of `firestore.rules`, and press **Publish**. **Do this again every time `firestore.rules` changes**, because the console does not read the file from GitHub.
-7. **Add the first admin by hand.** The site can't make admins, on purpose.
-   1. Create an account on the live site with the address you want as admin (or use Google), and confirm the address.
-   2. In the console: Authentication, then Users. Copy that user's **User UID**.
-   3. Firestore, then Data, then Start collection. Collection ID `admins`, Document ID the UID you copied. Add no fields (if the console insists on one, the rules don't read fields, so a field named `x` is fine; check this on screen). Save.
-   4. Reload `/admin/` on the live site. Only an account with a confirmed address can be an admin.
+3. **Create the database.** Databases & Storage, then Firestore, then Create database. If it asks for a database ID, keep **`(default)`**: the site can't find a database with another name. Choose a location in the EU, for example `eur3` (Europe multi-region) or a single EU region such as Frankfurt or Belgium. **The location can't be changed later.** For the starting rules choose production mode; the next step replaces them.
+4. **Publish the rules.** Firestore, then Rules. Replace everything in the editor with the whole of `firestore.rules`, and press **Publish**. **Do this again every time `firestore.rules` changes**, because the console does not read the file from GitHub. Without these rules, people who sign in only see "Something went wrong".
+5. **Allow the site's address.** Authentication, then Settings, then Authorized domains (check this menu on screen). Add `roel-heremans.github.io`. Without it, Google sign-in fails on the live site. The address confirmation and password reset emails can fail too: the site sends its own address as the link people return to, and Firebase's documentation says that return link must be on the list of authorized domains. `localhost` is not needed: on your own computer the site uses the emulators.
 
-   To add a second admin later, repeat steps 2 and 3 for that person.
+### Part 2. The settings in `config.js`
+
+1. **Register a web app.** On the project overview press the web icon (`</>`), give it a nickname, and register it. Skip Firebase Hosting: the site is on GitHub Pages. The console shows a `firebaseConfig` block (you can find it again under Project settings, General, Your apps; check this on screen).
+2. **Copy** `apiKey`, `authDomain`, `projectId` and `appId` into `assets/js/config.js`. Leave the other values out. These values are public by design: they only say which project to use. `firestore.rules` is what protects the data, not hiding them. Until all four are filled in, the live site says that signing in is not available yet.
+3. **Commit the file**, on the branch `main`. It goes online with the push in part 3.
+
+```
+git switch main
+git add assets/js/config.js
+git commit -m "Add the Firebase web settings"
+```
+
+### Part 3. GitHub
+
+1. Create a **public** GitHub repository named `SattvaPlatform` under the `roel-heremans` account. Leave it empty: no README, license or .gitignore. The public address then matches `base_url` in `src/content.py` (`https://roel-heremans.github.io/SattvaPlatform/`). If you pick another name or account, change and commit `base_url` first, and for another account also add its address in part 1, step 5.
+2. In the new repository: Settings, then Pages, then Build and deployment, then Source: choose **GitHub Actions**. If GitHub doesn't offer this while the repository is empty, do the next step first, then this one, and then press **Re-run jobs** on the run in the Actions tab.
+3. Connect your copy and push:
+
+```
+git remote add origin https://github.com/roel-heremans/SattvaPlatform.git
+git push -u origin main
+```
+
+4. Open the **Actions** tab. The run tests, builds and publishes, in about a quarter of an hour. The site's address appears in its "deploy" step. Open the site and check that **Sign in** shows the sign-in form.
+
+The repo is public, so never commit anything personal: no member or invitee addresses, no real YouTube IDs, no credentials. Video links go only through the admin page.
+
+### Part 4. The first admin
+
+The site can't make admins, on purpose, so you add the first one by hand.
+
+1. On the live site, create an account with the address you want as admin (or use Google), and confirm the address. Only an account with a confirmed address can be an admin.
+2. In the console: Authentication, then Users. Copy that user's **User UID**.
+3. Firestore, then Data, then Start collection. Collection ID `admins`, Document ID the UID you copied. Add no fields (if the console insists on one, the rules don't read fields, so a field named `x` is fine; check this on screen). Save.
+4. Open `/admin/` on the live site, or reload it. You now see the admin tools.
+
+To add a second admin later, repeat these steps for that person. The collection then exists already, so choose Add document instead of Start collection.
+
+### Part 5. The video links
+
+Upload each video as section 5 describes. Then, on `/admin/`, find its session under **Videos**, paste the link and press **Save link**.
+
+The site now works. Before you invite anyone, go through section 7.
 
 ### Email templates
 
 Security, then Authentication, then Templates. In Firebase's current documentation:
 
 - You can change the sender name, the "From" address (with a custom domain you must set up yourself), the reply-to address and the subject of each email.
-- **The message of the address confirmation email can't be edited** with the built-in email service. The documentation says the body is editable for the password reset email only. So the sentence "If you didn't create this account, please don't confirm it." can't be added there. The site shows it on its own confirmation page instead.
+- **The message of the address confirmation email can't be edited** with the built-in email service. The documentation says the body is editable for the password reset email only. So you can't add there what someone should do who gets this email without having created an account. The site does say "If you didn't create this account, please don't confirm it.", but only on its own confirmation page, which is seen by whoever created the account and not by the person who gets the email. That is why your invitation should say it: see section 6.
 - The password reset message can be edited. Keep the `%LINK%` placeholder in it.
 
 Suggestions, your call: set a sender name people recognise, and set the reply-to to your contact address, so that people who didn't create the account can tell you.
@@ -149,9 +193,9 @@ Suggestions, your call: set a sender name people recognise, and set the reply-to
 
 Everything here is on `/admin/`, signed in as an admin.
 
-- **Invite:** put one or several email addresses in the box under **Invites** and press **Add to the invite list**. Nothing is emailed: write to them yourself and tell them to sign in with that exact address. They must confirm their address before they can watch. The invite list is shared by all programs.
+- **Invite:** put one or several email addresses in the box under **Invites** and press **Add to the invite list**. Nothing is emailed: write to them yourself and tell them to sign in with that exact address. They must confirm their address before they can watch. Also write: "Only confirm if you created the account yourself." Someone else could create an account with their address, and Firebase's email doesn't warn them. The invite list is shared by all programs.
 - **Remove an invite:** press **Remove** next to the address.
-- **Open a program to everyone:** under **Who can watch**, press **Open to everyone**. Any member with a confirmed address can then watch it, invited or not. **Go back to invite only** reverses it.
+- **Open a program to everyone:** under **Who can watch**, press **Open to everyone**. Any member with a confirmed address can then watch it, invited or not. **Go back to invite only** reverses it. Also change `invitation_note` in `src/content.py` ("For now, videos are for people we have invited.") and push: it is shown on every program page, beside the sign-in button of every session and above the form for a new account. To show nothing there, make it `""`.
 - **Copy the emails of people who agreed to be contacted:** under **Members**, press **Copy the addresses with permission**. Only people who ticked the contact box are included. Paste them in the **BCC** field of your email, never To or CC, so nobody sees the others' addresses. If the browser doesn't allow the copy, the page shows the list in a box to copy by hand.
 
 **After a connection problem:** if the page says it couldn't confirm a change to the invite list, reload it before you change anything else. After removing someone, reload once more and check that they are gone.
@@ -166,22 +210,12 @@ Three places, and the first two are on the site and the third is in the console:
 
 People can also delete their own account on the account page. That removes their member record and sign-in account, but not their invite. Remove that yourself as in step 2.
 
-## 7. First publication (you decide this)
-
-**Roel decides when and whether to do this.** It makes the code public and puts the site online.
-
-1. Create a public GitHub repository named `SattvaPlatform` under the `roel-heremans` account. The public address then matches `base_url` in `src/content.py` (`https://roel-heremans.github.io/SattvaPlatform/`). If you pick another name or account, change `base_url`.
-2. In the repo: Settings, then Pages, then Build and deployment, then Source: choose **GitHub Actions**.
-3. Add the remote and push `main`. The workflow runs the tests, builds and publishes. The address appears in the run's "deploy" step.
-4. Finish section 4 (config values, authorised domain, rules, first admin) before anyone tries to sign in.
-
-The repo is public, so never commit anything personal: no member or invitee addresses, no real YouTube IDs, no credentials. Video links go only through the admin page.
-
-## 8. Before you invite anyone
+## 7. Before you invite anyone
 
 Tick all of these first.
 
 - [ ] A neurologist has reviewed the practices and the safety page. Only then set `reviewed` to `True`.
+- [ ] The neurologist has also looked at our own sentence about YouTube ads, on the safety page and beside every video: "YouTube may show an ad before or during the video. We can't check ads for flashing images. Look away or stop if that could affect you."
 - [ ] You have read the privacy page and are happy with it.
 - [ ] Google sign-in works on the live site, and a real address confirmation email and a real password reset email have arrived and worked.
 - [ ] A real video plays on a computer, a phone, and an older iPad or iPhone (Safari 15), with full screen and captions.

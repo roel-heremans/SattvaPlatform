@@ -18,7 +18,7 @@
 - One main button per page. English only. Plain, warm wording.
 - Never suggest yoga treats epilepsy, replaces medication or suits everyone with epilepsy. Never ask for or store health information.
 - Every page has `noindex, nofollow` while `CONTENT["private"]` is true (the default).
-- Reuse the look of `../SattvaReset` (colour tokens, self-hosted Cormorant Garamond and Inter, logo, header, footer, buttons, spacing) by copying what is needed. Never read `../SattvaReset/passwd/`. Never modify anything outside this repo.
+- Reuse the look of `../SattvaReset` (colour tokens, self-hosted Cormorant Garamond and Inter, logo, header, footer, buttons, spacing) by copying what is needed. Never modify anything outside this repo.
 - All internal links are relative, so the site works under `/SattvaPlatform/`.
 - Program and session slugs match `^[a-z0-9-]+$` (no underscore; `_` separates them in video document IDs).
 - Nothing is pushed, published or created on GitHub or Firebase during these tasks.
