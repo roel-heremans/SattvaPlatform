@@ -1,8 +1,8 @@
 // The admin page when answers get lost, saves hang, or someone else signs in meanwhile.
 import assert from "node:assert/strict";
 import { until, wait } from "./helpers/browser.js";
-import { invite, makeAccount, read } from "./helpers/emulators.js";
-import { FAKE_VIDEO, OTHER_FAKE_VIDEO, adminAs, saveVideo, signInAs, signOutElsewhere } from "./helpers/flows.js";
+import { drop, invite, makeAccount, read } from "./helpers/emulators.js";
+import { FAKE_VIDEO, OTHER_FAKE_VIDEO, adminAs, saveVideo, signInAs, signOutElsewhere, uidOf } from "./helpers/flows.js";
 import { scenario } from "./helpers/scenario.js";
 import { example } from "./helpers/site-server.js";
 
@@ -12,6 +12,7 @@ const GIVES_UP = 20000; // the page itself gives up after 15 seconds
 const VIDEO = "#video-list .admin-item:first-child";
 const ACCESS = "#access-list .admin-item:first-child";
 const UNKNOWN = /We don't know whether/;
+const WAITS = /^An earlier change is still being saved/;
 
 const status = (row) => `${row} [data-status]`;
 const message = (row) => `${row} .message`;
@@ -37,6 +38,28 @@ async function isLocked(tab, row) {
   await tab.message(status(row), UNKNOWN);
   const buttons = await tab.page.locator(`${row} button`).filter({ visible: true }).allInnerTexts();
   assert.deepEqual(buttons, ["Reload this page"]);
+}
+
+/** The row says that an earlier change is being saved, and offers nothing: no button, box or link. */
+async function isWaiting(tab, row) {
+  await tab.message(status(row), WAITS);
+  assert.equal(await tab.page.locator(`${row} :is(button, input, a)`).filter({ visible: true }).count(), 0);
+  assert.equal(await tab.value(`${VIDEO} input`), "");
+  for (const each of [ACCESS, VIDEO]) assert.equal(await tab.text(message(each)), "");
+}
+
+/** Admin 1's saves of both rows hang when admin 2 signs in. Admin 2's own saves would go through. */
+async function nextAdminWhileSavesHang(tab, visitor) {
+  await makeAccount("second@example.com", { admin: true });
+  await adminAs(tab, "first@example.com");
+  const held = tab.hold(SAVES);
+  await open(tab);
+  await saveLink(tab, FAKE_VIDEO);
+  await until(() => held.count >= 2, "the held saves");
+  held.stop();
+  const other = await signOutElsewhere(visitor);
+  await tab.view("signed-out");
+  return { held, signIn: () => signInAs(other, "second@example.com", "admin/") };
 }
 
 async function reload(tab, row) {
@@ -176,7 +199,8 @@ scenario("admin: someone else signs in while saves hang: their rows are locked t
   await signInAs(other, "second@example.com", "admin/");
   await tab.view("tools");
   assert.equal(await tab.text("[data-view=tools] [data-user-email]"), "second@example.com");
-  await tab.message(status(ACCESS), /^By invitation/);
+  await isWaiting(tab, ACCESS);
+  await isWaiting(tab, VIDEO);
 
   await tab.message(status(ACCESS), UNKNOWN, GIVES_UP);
   await tab.message(status(VIDEO), UNKNOWN, GIVES_UP);
@@ -189,6 +213,79 @@ scenario("admin: someone else signs in while saves hang: their rows are locked t
   await reload(tab, ACCESS);
   await tab.message(status(ACCESS), /^Open to everyone/);
 }, { limit: 90000 });
+
+scenario("admin: someone else can't change a row until an earlier save has arrived, and then their change counts", async (tab, visitor) => {
+  const { held, signIn } = await nextAdminWhileSavesHang(tab, visitor);
+  await signIn();
+  await tab.view("tools");
+  await isWaiting(tab, ACCESS);
+  await isWaiting(tab, VIDEO);
+  await tab.click("#copy-button"); // the rest of the page works
+  await tab.message("#copy-message", /Nobody has given permission/);
+
+  await held.letGo();
+  await tab.message(status(ACCESS), /^Open to everyone/);
+  await tab.message(status(VIDEO), /^A link is saved/);
+  assert.equal(await tab.value(`${VIDEO} input`), "");
+  for (const row of [ACCESS, VIDEO]) assert.equal(await tab.text(message(row)), "");
+
+  await tab.press("Go back to invite only", ACCESS);
+  await tab.message(message(ACCESS), /now by invitation/);
+  await saveLink(tab, OTHER_FAKE_VIDEO);
+  await tab.message(message(VIDEO), /link is saved/);
+  await tab.message(status(ACCESS), /^By invitation/);
+  assert.equal(await savedAccess(), "invite");
+  assert.equal((await read(example.video)).youtubeId.stringValue, OTHER_FAKE_VIDEO);
+});
+
+for (const [what, end] of [
+  ["fails", (held) => held.fail()],
+  ["is refused", async (held) => {
+    await drop(`admins/${await uidOf("first@example.com")}`); // the rules now refuse this person's saves
+    await held.letGo();
+  }],
+]) {
+  scenario(`admin: an earlier save that ${what} also gives the row back`, async (tab, visitor) => {
+    const { held, signIn } = await nextAdminWhileSavesHang(tab, visitor);
+    await signIn();
+    await tab.view("tools");
+    await isWaiting(tab, ACCESS);
+    await isWaiting(tab, VIDEO);
+    await end(held);
+    await tab.message(status(ACCESS), /^By invitation/);
+    await tab.message(status(VIDEO), /^No link saved yet/);
+    for (const row of [ACCESS, VIDEO]) assert.equal(await tab.text(message(row)), "");
+    await saveLink(tab, OTHER_FAKE_VIDEO);
+    await tab.message(message(VIDEO), /link is saved/);
+    await open(tab);
+    await tab.message(message(ACCESS), /now open/);
+  });
+}
+
+scenario("admin: an earlier save that arrives while the lists are being read is shown", async (tab, visitor) => {
+  const { held, signIn } = await nextAdminWhileSavesHang(tab, visitor);
+  let early = 0;
+  let saved = false;
+  let goOn;
+  const later = new Promise((resolve) => { goOn = resolve; });
+  await tab.page.route(LISTS, async (route) => {
+    if (saved || route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch(); // what is saved now, but this answer is slow
+    early += 1;
+    await later;
+    return route.fulfill({ response });
+  });
+  await signIn();
+  await until(() => early >= 4, "the slow answers");
+  saved = true;
+  await held.letGo();
+  await until(async () => await savedAccess() && await read(example.video), "the saves arrive");
+  await wait(1000); // the page gets the answers to the saves
+  goOn();
+  await tab.view("tools");
+  await tab.message(status(ACCESS), /^Open to everyone/);
+  await tab.message(status(VIDEO), /^A link is saved/);
+});
 
 scenario("admin: saves that hang while nobody is signed in lock the rows of who comes next", async (tab, visitor) => {
   await adminAs(tab, "first@example.com");

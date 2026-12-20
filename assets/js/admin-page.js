@@ -21,6 +21,8 @@ let giveUp; // timer, running while "One moment…" is shown
 let videoRows = [];
 let accessRows = [];
 const uncertain = new Set(); // rows whose saved state isn't known; only a reload clears it
+const saving = new Map(); // key of a row -> the turn in which the save that is now under way was started
+let settled = 0; // how many of those saves have ended
 
 // --- Building blocks ---
 
@@ -138,6 +140,34 @@ function unknownRow(key) {
   uncertain.add(key);
   for (const row of [...videoRows, ...accessRows]) if (row.key === key) row.showUnknown();
 }
+
+/**
+ * saveAndShow() for a video or access row. If someone else signs in before the save ends, their row
+ * has no controls until then (see update()): the save could still arrive after theirs and undo it.
+ */
+function storeRow(key, { save, ...rest }) {
+  const turn = turns;
+  saving.set(key, turn);
+  return saveAndShow({
+    ...rest,
+    save: async () => {
+      try {
+        await save();
+      } catch (error) {
+        // After a refusal saveAndShow() doesn't read the list, but the next person's row needs it.
+        throw turn === turns ? error : new Error("an earlier change was not saved", { cause: error });
+      } finally {
+        saving.delete(key);
+        settled += 1;
+      }
+    },
+    unknown: () => unknownRow(key),
+  });
+}
+
+/** Whether a save that someone started before the present turn is still under way. */
+const isWaiting = (key) => saving.has(key) && saving.get(key) !== turns;
+const WAITING = "An earlier change is still being saved. One moment…";
 
 /**
  * The change of an uncertain row can't be stopped any more: it could still arrive and undo a newer
@@ -279,7 +309,7 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
   const input = part("input");
   const area = part(".message");
   const remove = part("[data-remove]");
-  const store = (save, done) => saveAndShow({ save, done, refresh: showVideos, unknown: () => unknownRow(key) });
+  const store = (save, done) => storeRow(key, { save, done, refresh: showVideos });
   part("[data-program]").textContent = programTitle;
   part("h3").textContent = sessionTitle;
   part("[type=submit]").setAttribute("aria-label", `Save link for ${sessionTitle}`);
@@ -306,6 +336,7 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
   })));
 
   function showUnknown() {
+    part("form").hidden = false;
     lock(node, "We don't know whether a link is saved.");
     part("[data-open]").hidden = true;
     part("[data-open]").removeAttribute("href");
@@ -313,11 +344,14 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
 
   function update(videos) {
     if (uncertain.has(key)) return showUnknown();
-    const video = videos.find(({ id }) => id === `${program}_${session}`);
+    const waiting = isWaiting(key);
+    part("form").hidden = waiting;
+    const video = !waiting && videos.find(({ id }) => id === `${program}_${session}`);
     // Someone may have typed it in the Firebase console.
     const works = video && parseYouTubeId(String(video.youtubeId)) === video.youtubeId;
     let status = "No link saved yet.";
-    if (video) status = works ? "A link is saved." : "The saved link doesn't work. Please paste it again.";
+    if (waiting) status = WAITING;
+    else if (video) status = works ? "A link is saved." : "The saved link doesn't work. Please paste it again.";
     part("[data-status]").textContent = status;
     part("[data-open]").hidden = !works;
     if (works) part("[data-open]").href = `https://www.youtube.com/watch?v=${video.youtubeId}`;
@@ -342,9 +376,7 @@ function accessRow({ program, programTitle, reviewed }) {
   toInvite.setAttribute("aria-label", `Go back to invite only for ${programTitle}`);
   const set = (access, done) => change(part(".message"), () => {
     refuseIfLocked(key);
-    return saveAndShow({
-      save: () => setAccess(program, access), done, refresh: showAccess, unknown: () => unknownRow(key),
-    });
+    return storeRow(key, { save: () => setAccess(program, access), done, refresh: showAccess });
   });
 
   toOpen.addEventListener("click", () => ask(toOpen, [
@@ -360,13 +392,15 @@ function accessRow({ program, programTitle, reviewed }) {
 
   function update(settings) {
     if (uncertain.has(key)) return showUnknown();
+    const waiting = isWaiting(key);
     const open = settings.some(({ id, access }) => id === program && access === "open");
-    part("[data-status]").textContent = open
-      ? "Open to everyone: anyone with a confirmed email address can watch."
-      : "By invitation: only people on the invite list can watch.";
+    let status = "By invitation: only people on the invite list can watch.";
+    if (waiting) status = WAITING;
+    else if (open) status = "Open to everyone: anyone with a confirmed email address can watch.";
+    part("[data-status]").textContent = status;
     redraw(part("h3"), () => {
-      toOpen.hidden = open;
-      toInvite.hidden = !open;
+      toOpen.hidden = waiting || open;
+      toInvite.hidden = waiting || !open;
     });
   }
   return { key, node, update, showUnknown };
@@ -409,14 +443,19 @@ function showProblem(error) {
   say($("problem-message"), readError(error), true); // once visible, so that it is read out
 }
 
+/** Reads the lists, and again if the save of a row ended meanwhile: they could still be without it. */
+async function load() {
+  const before = settled;
+  const lists = await Promise.all([listInvites(), listMembers(), listVideos(), listPrograms()]);
+  return before === settled ? lists : load();
+}
+
 async function check(user) {
   const turn = ++turns;
   showState("loading");
   clearTools();
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user?.email ?? "";
-  const { state, data, error } = await resolveAdmin({
-    user, isAdmin, load: () => Promise.all([listInvites(), listMembers(), listVideos(), listPrograms()]),
-  });
+  const { state, data, error } = await resolveAdmin({ user, isAdmin, load });
   if (turn !== turns) return;
   if (state === "error") return showProblem(error);
   if (state === "tools") drawTools(data);
