@@ -74,7 +74,13 @@ def test_older_browsers_get_a_fallback():
     assert wrap.index("overflow-wrap: break-word") < wrap.index("overflow-wrap: anywhere")
 
 
+def test_the_player_is_upright_and_fits_on_the_screen():
+    """The videos are filmed upright: 9 wide, 16 high."""
+    assert "aspect-ratio: 9 / 16" in rule_body("#player iframe")
+    assert "max-width: calc(85vh * 9 / 16)" in rule_body("#player")
+
+
 def test_the_player_shows_focus_and_keeps_its_shape_in_older_browsers():
     assert "outline: 3px solid" in rule_body("#player:focus-within")
-    fallback = re.search(r"@supports not \(aspect-ratio: 16 / 9\) \{(.*?)\n\}", CSS, re.S)
-    assert fallback and "padding-top: 56.25%" in fallback[1] and "position: absolute" in fallback[1]
+    fallback = re.search(r"@supports not \(aspect-ratio: 9 / 16\) \{(.*?)\n\}", CSS, re.S)
+    assert fallback and "padding-top: 177.78%" in fallback[1] and "position: absolute" in fallback[1]

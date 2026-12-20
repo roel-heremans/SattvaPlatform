@@ -109,7 +109,7 @@ scenario("video: the player keeps its shape in a browser without aspect-ratio", 
   for (const width of [390, 1280]) {
     await tab.page.setViewportSize({ width, height: 800 });
     const { width: w, height: h } = await tab.page.locator("#player iframe").boundingBox();
-    assert.ok(Math.abs(w / h - 16 / 9) < 0.02, `${w} by ${h}`);
+    assert.ok(Math.abs(w / h - 9 / 16) < 0.02, `${w} by ${h}`);
   }
 });
 

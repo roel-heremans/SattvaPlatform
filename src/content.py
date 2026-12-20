@@ -231,6 +231,38 @@ CONTENT = {
                         "Finish by sitting quietly and breathing normally for a moment.",
                     ],
                 },
+                {
+                    "slug": "session-2",
+                    "title": "Sun salutations and breathing into stillness",
+                    "minutes": 10,
+                    "day": None,
+                    "needs": [
+                        "A quiet space with room around you",
+                        "A yoga mat, or another surface that doesn't slip",
+                        "A cushion or a chair for the breathing exercise",
+                        "Someone nearby who knows what to do during a seizure",
+                    ],
+                    "steps": [
+                        "Stand tall, with your feet on the mat. Watch the first sun salutation if it is new to you, "
+                        "and join in from the second.",
+                        "Breathe in and lift both arms high. Breathe out and bow forward. Breathe in and come "
+                        "halfway up, with a long spine.",
+                        "Breathe out and step one foot back, then the other, into downward dog: hands and feet on "
+                        "the floor, hips high.",
+                        "Breathe in and come forward into plank, with your shoulders over your hands. Breathe out "
+                        "and lower yourself towards the floor (chaturanga).",
+                        "Breathe in, flatten your feet and lift your chest (upward dog). Breathe out and go back "
+                        "to downward dog.",
+                        "Step one foot forward between your hands, then the other, and bow forward. Breathe in and "
+                        "come up with both arms high. Bring your palms together in front of your chest.",
+                        "Repeat with the video, changing the foot that steps first. Go at your own pace, and rest "
+                        "or leave out a round whenever you like.",
+                        "Sit down comfortably. Take one deep breath in, and breathe out fully.",
+                        "Calm breathing, about 2 minutes: breathe in for 4 counts and out for 7 counts, without a "
+                        "hold. Keep the breath soft, and shorten the counts whenever you like.",
+                        "Finish by sitting quietly and breathing normally for a moment.",
+                    ],
+                },
             ],
         },
     ],

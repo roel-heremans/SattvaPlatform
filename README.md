@@ -187,6 +187,7 @@ Suggestions, your call: set a sender name people recognise, and set the reply-to
 
 ## 5. YouTube
 
+- Film upright (portrait, 9:16). The player has that shape, so a widescreen video shows small with empty bands above and below.
 - Upload each video as **Unlisted** (not Private: private videos can't be embedded for others).
 - Allow embedding (in the video's details, under "Allow embedding").
 - Check the video for flashes and rapid cuts before uploading. Slow fades and plain cuts only.
