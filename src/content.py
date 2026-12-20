@@ -242,8 +242,8 @@ CONTENT = {
         "no_programs": "Our first program is being prepared. It will be by invitation to begin with.",
         "program_link": "See the program",
         "teachers_heading": "Who teaches",
-        # The texts come from sattva-reset.com, one entry per paragraph. Roel's leaves out the
-        # dynamic style and the inversions, which don't belong to a program like this one.
+        # The texts come from sattva-reset.com, one entry per paragraph. Left out here: Roel's dynamic
+        # style and inversions, and phrases in Nina's that could sound like a treatment here.
         "teachers": [
             {
                 "name": "Roel",
@@ -283,12 +283,9 @@ CONTENT = {
                     "traditions, Nina has become a respected expert in Kundalini Yoga, Sound Healing, and "
                     "Crystal Healing.",
                     "Certified in Kundalini Yoga (since 2001), Hatha Yoga, Prenatal Yoga, and Pranic "
-                    "Healing, she integrates multiple healing modalities into her work, offering a "
-                    "holistic and embodied approach to transformation. Today, she leads advanced 300+ "
-                    "hour Kundalini Yoga teacher trainings. Now living on the island of Madeira, Nina "
-                    "shares her passion for yoga, sound healing, spirituality, and natural wellbeing, "
-                    "guiding others to reconnect with their true essence and discover natural pathways to "
-                    "health.",
+                    "Healing, she offers a holistic and embodied approach. Today, she leads advanced "
+                    "300+ hour Kundalini Yoga teacher trainings. Now living on the island of Madeira, "
+                    "Nina shares her passion for yoga, sound healing and spirituality.",
                 ],
             },
         ],
