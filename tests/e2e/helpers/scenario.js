@@ -7,15 +7,22 @@ import { emptyEmulators } from "./emulators.js";
 import { RESULTS } from "./site-server.js";
 
 const ONLY = process.env.E2E_ONLY && new RegExp(process.env.E2E_ONLY);
+const GOOGLE = process.env.E2E_GOOGLE;
+if (GOOGLE && !["skip", "only"].includes(GOOGLE)) throw new Error("E2E_GOOGLE can only be skip or only");
 const TRIES = 3; // only for a change of this computer's network, see below
+
+export const chosen = []; // names of the scenarios that run
 
 /**
  * Runs `run(tab, visitor)` with empty emulators and a new visitor. Errors in the page always fail it.
  * A scenario is repeated only if Chrome logged net::ERR_NETWORK_CHANGED during it, which means that
  * this computer's own network changed. Every repeat is printed.
+ * `needsGoogle` is for those that load apis.google.com: GitHub doesn't let them stop a publication.
  */
-export function scenario(name, run, { limit = 60000 } = {}) {
-  test(name, { skip: ONLY && !ONLY.test(name) }, async () => {
+export function scenario(name, run, { limit = 60000, needsGoogle = false } = {}) {
+  const wanted = (!ONLY || ONLY.test(name)) && (!GOOGLE || needsGoogle === (GOOGLE === "only"));
+  if (wanted) chosen.push(name);
+  test(name, { skip: !wanted }, async () => {
     for (let attempt = 1; ; attempt += 1) {
       const visitor = await withinLimit(prepare(), 15000, "preparing");
       try {

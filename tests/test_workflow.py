@@ -1,10 +1,12 @@
 """The publishing workflow: tests gate deployment, and only main deploys."""
+import re
 from pathlib import Path
 
 import pytest
 import yaml
 
 WORKFLOW = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "deploy.yml"
+RUN_JS = WORKFLOW.parents[2] / "tests" / "e2e" / "run.js"
 
 
 @pytest.fixture(scope="module")
@@ -41,8 +43,14 @@ def test_test_job_runs_every_suite(workflow):
 
 def test_browser_tests_also_run_without_newer_functions(workflow):
     steps = [s for s in workflow["jobs"]["test"]["steps"] if s.get("run") == "npm run test:e2e"]
-    assert [s.get("env") for s in steps] == [None, {"OLD": "1"}]
-    assert all("timeout-minutes" in s for s in steps)
+    assert [s["env"] for s in steps] == [{"E2E_GOOGLE": "skip"}, {"E2E_GOOGLE": "skip", "OLD": "1"}]
+
+
+def test_browser_tests_stop_themselves_before_github_does(workflow):
+    own = int(re.search(r"WHOLE_RUN = (\d+) \* 60 \* 1000", RUN_JS.read_text(encoding="utf-8")).group(1))
+    steps = [s for s in workflow["jobs"]["test"]["steps"] if "test:e2e" in s.get("run", "")]
+    assert len(steps) == 3
+    assert all(s["timeout-minutes"] > own for s in steps)
 
 
 def test_deploy_needs_the_tests_and_only_runs_from_main(workflow):
@@ -77,9 +85,21 @@ def test_nothing_is_sent_anywhere_but_github_pages(workflow):
         assert word not in text
 
 
-def test_no_step_may_fail_silently_and_pull_request_target_is_not_used(workflow):
+def test_only_the_tests_that_need_google_may_fail_without_stopping(workflow):
+    assert all("continue-on-error" not in job for job in workflow["jobs"].values())
+    free = [s for job in workflow["jobs"].values() for s in job["steps"] if "continue-on-error" in s]
+    assert [(s["run"], s["env"]) for s in free] == [
+        ("npm run test:e2e && OLD=1 npm run test:e2e", {"E2E_GOOGLE": "only"}),
+    ]
+
+
+def test_downloads_are_kept_until_their_versions_change(workflow):
+    cache = next(s for s in workflow["jobs"]["test"]["steps"] if s.get("uses", "").startswith("actions/cache@"))
+    assert cache["with"]["path"].split() == [".tools/e2e-files", ".tools/emulators"]
+    for source in ("package-lock.json", "tests/e2e/helpers/pinned-files.js"):
+        assert source in cache["with"]["key"]
+        assert (WORKFLOW.parents[2] / source).is_file()
+
+
+def test_pull_request_target_is_not_used(workflow):
     assert "pull_request_target" not in triggers(workflow)
-    for job in workflow["jobs"].values():
-        assert "continue-on-error" not in job
-        for step in job["steps"]:
-            assert "continue-on-error" not in step

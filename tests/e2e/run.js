@@ -1,15 +1,17 @@
 // Runs the browser tests. Start them with: npm run test:e2e
 //   E2E_ONLY='admin|video'   only the scenarios whose name matches
+//   E2E_GOOGLE=skip|only    without, or only, the scenarios that need Google's own server
 //   OLD=1                    takes away what Safari 15.0 doesn't have, before any page code runs
 // Everything is in one process and one browser: the scenarios share the emulators, so they can't
 // run at the same time. Screenshots go to the git-ignored test-results/.
-import { after, before } from "node:test";
+import { after, before, test } from "node:test";
 import { startBrowser, stopBrowser, wait } from "./helpers/browser.js";
 import { requireEmulators } from "./helpers/emulators.js";
 import { getFiles } from "./helpers/pinned-files.js";
+import { chosen } from "./helpers/scenario.js";
 import { buildSite, startServer, stopServer } from "./helpers/site-server.js";
 
-const WHOLE_RUN = 20 * 60 * 1000;
+const WHOLE_RUN = 13 * 60 * 1000; // below the 15 minutes in .github/workflows/deploy.yml, or this message is lost
 setTimeout(() => {
   console.error(`The browser tests did not finish within ${WHOLE_RUN / 60000} minutes, so they were stopped.`);
   process.exit(1);
@@ -51,4 +53,7 @@ for (const name of [
   "admin", "admin-connection", "layout", "keyboard",
 ]) {
   await import(`./${name}.test.js`);
+}
+if (!chosen.length) {
+  test("choosing the scenarios", () => { throw new Error("No scenario matches E2E_ONLY and E2E_GOOGLE, so nothing was tested."); });
 }

@@ -40,7 +40,7 @@ scenario("Google: finish once, come back, then delete with a failure and a secon
   await tab.heading("Your account is deleted");
   assert.equal(await accountOf(email), undefined);
   assert.equal(await headerLink(tab), "Sign in");
-});
+}, { needsGoogle: true });
 
 scenario("delete with Google: the answer gets lost, and nothing invites to create the account again", async (tab) => {
   const email = "kim@example.com";
@@ -55,7 +55,7 @@ scenario("delete with Google: the answer gets lost, and nothing invites to creat
   assert.equal(await tab.visible("#ended-sign-in"), false);
   assert.ok(await tab.visible("#ended-home"));
   assert.equal(await accountOf(email), undefined);
-});
+}, { needsGoogle: true });
 
 scenario("the code for Google's window can't load: says so", async (tab) => {
   tab.block(/apis\.google\.com/);

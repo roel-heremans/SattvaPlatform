@@ -1,4 +1,6 @@
 // Checks how a page looks at several widths and text sizes, and saves pictures for a person to see.
+// Overlap is only checked between buttons, links and boxes to fill in: text or a picture under
+// something else isn't noticed here.
 import assert from "node:assert/strict";
 import path from "node:path";
 import { RESULTS } from "./site-server.js";

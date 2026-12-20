@@ -75,12 +75,12 @@ Run `npm ci` first on a fresh checkout. The last three need Java 21 or later: ru
 
 The browser tests take about four minutes and use the Google Chrome that is installed. They build the site themselves and can't run while other emulators are running. Useful to know:
 
-- `E2E_ONLY='^admin' npm run test:e2e` runs only the scenarios whose name matches.
+- `E2E_ONLY='^admin' npm run test:e2e` runs only the scenarios whose name matches. It fails if none does.
 - Screenshots go to `test-results/e2e/` (`e2e-old/` with `OLD=1`). Those named `look-…` show every page at several widths and with text twice as large.
 - The first run downloads the Firebase files into `.tools/` and checks them against a recorded checksum. After changing the Firebase version in `assets/js/firebase.js`, also change it in `tests/e2e/helpers/pinned-files.js`.
 - The Google sign-in scenarios need internet, because Google's sign-in helper can't be pinned. A scenario is repeated, at most twice, only when Chrome reports that this computer's network changed. Each repeat is printed as `RETRY`.
 
-GitHub runs all of these on every push and pull request. It deploys only after they pass, and only from `main`. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
+GitHub runs all of these on every push and pull request. It deploys only after they pass, and only from `main`. One exception: the Google sign-in scenarios run in a step of their own (`E2E_GOOGLE=only`). If that step fails you see it in the Actions tab, but the site is still published, so that a problem at Google can't hold up an urgent change. Look at it soon: people may not be able to sign in with Google. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
 
 ## 3. Add or change a session or program
 

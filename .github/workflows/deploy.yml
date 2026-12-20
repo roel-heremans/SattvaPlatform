@@ -31,14 +31,31 @@ jobs:
       - run: pytest -q
       - run: npm ci
       - run: npm test
+      # Downloads of the tests below. The browser tests check theirs against a checksum every time.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .tools/e2e-files
+            .tools/emulators
+          key: test-tools-${{ hashFiles('package-lock.json', 'tests/e2e/helpers/pinned-files.js') }}
       - run: npm run test:rules
       # In the Chrome that GitHub's runners come with. The second run takes away what Safari 15 lacks.
       - run: npm run test:e2e
         timeout-minutes: 15
+        env:
+          E2E_GOOGLE: skip
       - run: npm run test:e2e
         timeout-minutes: 15
         env:
+          E2E_GOOGLE: skip
           OLD: "1"
+      # These load apis.google.com. A problem there shows here, but must not hold up a publication.
+      - name: Sign-in with Google (a failure doesn't stop the publication)
+        run: npm run test:e2e && OLD=1 npm run test:e2e
+        timeout-minutes: 15
+        continue-on-error: true
+        env:
+          E2E_GOOGLE: only
   deploy:
     # Only from main, and only when every test passed. Pull requests stop at "test".
     needs: test
