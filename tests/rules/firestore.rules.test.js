@@ -139,6 +139,10 @@ describe('members', () => {
       assertSucceeds(create(newMember(ana.email, { name: 'A' }))));
     test('a name of 100 characters is accepted', () =>
       assertSucceeds(create(newMember(ana.email, { name: 'é'.repeat(100) }))));
+    for (const name of ['李', '🧘', 'أنا', '.', ' Ana ', 'Ana de Souza', '\u3000Ana\u00A0']) {
+      test(`the name ${JSON.stringify(name)} is accepted`, () =>
+        assertSucceeds(create(newMember(ana.email, { name }))));
+    }
     test('a wordingVersion of 1 character is accepted', () =>
       assertSucceeds(create(newMember(ana.email, { wordingVersion: '1' }))));
     test('a wordingVersion of 20 characters is accepted', () =>
@@ -149,6 +153,8 @@ describe('members', () => {
       'the email in different capitals': newMember('ana@example.com'),
       'an empty name': newMember(ana.email, { name: '' }),
       'a name made only of spaces': newMember(ana.email, { name: '   ' }),
+      'a name made only of no-break spaces': newMember(ana.email, { name: '\u00A0\u00A0' }),
+      'a name made only of wide spaces': newMember(ana.email, { name: '\u3000' }),
       'a name of 101 characters': newMember(ana.email, { name: 'a'.repeat(101) }),
       'a name that is a list': newMember(ana.email, { name: ['Ana'] }),
       'contactOk as text': newMember(ana.email, { contactOk: 'true' }),
@@ -192,6 +198,7 @@ describe('members', () => {
       'email': { email: 'other@example.com' },
       'the name to nothing': { name: '' },
       'the name to only spaces': { name: ' \n ' },
+      'the name to only no-break and wide spaces': { name: '\u00A0\u3000' },
       'the name to 101 characters': { name: 'a'.repeat(101) },
       'wordingVersion to 21 characters': { wordingVersion: 'v'.repeat(21), contactOkAt: serverTimestamp() },
       'contactOk to text': { contactOk: 'yes', contactOkAt: serverTimestamp() },

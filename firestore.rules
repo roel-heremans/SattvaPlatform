@@ -39,7 +39,8 @@ service cloud.firestore {
 
     function isValidMember(data) {
       return hasExactly(data, ['name', 'email', 'contactOk', 'contactOkAt', 'wordingVersion', 'createdAt'])
-        && data.name is string && data.name.trim().size() >= 1 && data.name.size() <= 100
+        // At least one character you can see: trim() only knows the plain space, tab and new line.
+        && data.name is string && data.name.matches('(?s).*[^\\s\\p{Z}\\p{C}].*') && data.name.size() <= 100
         && data.email is string && data.email == request.auth.token.email
         && data.contactOk is bool
         && data.contactOkAt is timestamp
