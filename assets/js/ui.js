@@ -59,7 +59,7 @@ export async function act(area, task, {
 }
 
 /** Reloads the page if the site answers within 15 seconds, unless stillWanted() is false by then. */
-async function reloadWhenOnline(stillWanted) {
+export async function reloadWhenOnline(stillWanted = () => true) {
   const limit = new AbortController(); // AbortSignal.timeout() is missing in Safari 15
   const timer = setTimeout(() => limit.abort(), 15000);
   let answer;

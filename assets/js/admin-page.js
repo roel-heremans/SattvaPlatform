@@ -2,15 +2,15 @@
 // data. Names and addresses are always put in the page as text, never as HTML.
 import { connectionError, signInPath, siteRootPath } from "./account-logic.js";
 import {
-  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin, saveAndShow,
-  saveError, withinLimit,
+  addInvites, contactableEmails, createReader, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin,
+  saveAndShow, saveError, withinLimit,
 } from "./admin-logic.js";
 import {
   deleteMember, isAdmin, listInvites, listMembers, listPrograms, listVideos, removeInvite, removeVideo,
   saveInvites, saveVideo, setAccess,
 } from "./firebase-admin-calls.js";
 import { isConfigured, onUser, signOut } from "./firebase.js";
-import { act, clearMessages, copyText, onSubmit, say, setUpRetry, show } from "./ui.js";
+import { act, clearMessages, copyText, onSubmit, reloadWhenOnline, say, setUpRetry, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const catalog = JSON.parse($("catalog").textContent);
@@ -20,6 +20,7 @@ let turns = 0; // goes up when the account is checked again; work for an earlier
 let giveUp; // timer, running while "One moment…" is shown
 let videoRows = [];
 let accessRows = [];
+const uncertain = new Set(); // rows whose saved state isn't known; only a reload clears it
 
 // --- Building blocks ---
 
@@ -103,18 +104,12 @@ function explained(text, cause) {
   return Object.assign(new Error("not done", { cause }), { forAdmin: text });
 }
 
-/**
- * Returns a function that reads a list, shows it and returns it. It isn't shown if a newer reading
- * was started, someone else signed in, or wanted() is false by then.
- */
+/** createReader() for this page: shows nothing if someone else signed in while it was reading. */
 function reader(list, draw) {
-  let latest = 0;
-  return async (wanted = () => true) => {
-    const mine = ++latest;
+  const read = createReader(list, draw);
+  return (wanted = () => true) => {
     const turn = turns;
-    const data = await list();
-    if (mine === latest && turn === turns && wanted()) draw(data);
-    return data;
+    return read(() => turn === turns && wanted());
   };
 }
 
@@ -136,6 +131,29 @@ function store(save, done, refresh, showUnknown) {
 }
 
 const unknownCount = (id) => () => { $(id).textContent = "?"; };
+
+/**
+ * For a video or access row whose last change may or may not be saved. That change can't be stopped
+ * any more: it could still arrive and undo a newer one. So the row has no controls until a reload.
+ */
+function lock(node, status) {
+  if (node.querySelector("[data-reload]")) return;
+  node.querySelector("[data-status]").textContent = `${status} Please reload this page.`;
+  redraw(node.querySelector("h3"), () => {
+    node.querySelector(".confirm")?.remove();
+    for (const control of node.querySelectorAll("button")) control.hidden = control.disabled = true;
+    for (const input of node.querySelectorAll("input")) input.readOnly = true;
+  });
+  const reload = button("Reload this page");
+  reload.setAttribute("data-reload", "");
+  reload.addEventListener("click", () => act(node.querySelector(".message"), () => reloadWhenOnline(), { describe: readError }));
+  node.querySelector("[data-status]").closest("p").after(reload);
+}
+
+/** For a change that was still waiting when its row got locked. */
+function refuseIfLocked(key) {
+  if (uncertain.has(key)) throw explained("This last change was not sent. Please reload this page first.");
+}
 
 function date(timestamp) {
   return timestamp?.toDate
@@ -171,12 +189,12 @@ onChange($("invite-form"), async () => {
   const result = {
     invalid,
     ...await addInvites(valid, {
-      list: () => inTime(showInvites), save: (emails) => withinLimit(saveInvites(emails)),
+      list: async () => (await inTime(showInvites)).data, save: (emails) => withinLimit(saveInvites(emails)),
     }),
   };
   box.readOnly = false;
   if (turn !== turns) return "";
-  if (result.unsure.length) unknownCount("invite-count")();
+  if (result.listOld) unknownCount("invite-count")();
   box.value = [...invalid, ...result.notSaved, ...result.unsure].join("\n");
   const report = inviteReport(result);
   if (result.error || (invalid.length && !result.added.length)) throw explained(report, result.error);
@@ -219,7 +237,7 @@ $("copy-button").addEventListener("click", async () => {
   $("copy-by-hand").hidden = true;
   $("copy-emails").value = "";
   // Started here and not inside act(), because Safari only allows it during the click itself.
-  const emails = inTime(showMembers).then(contactableEmails);
+  const emails = inTime(showMembers).then(({ data }) => contactableEmails(data));
   const copied = withinLimit(copyText(emails.then((list) => {
     if (!list.length) throw new Error("nothing to copy"); // leaves the clipboard as it is
     return list.join(", ");
@@ -247,6 +265,7 @@ $("copy-button").addEventListener("click", async () => {
 /** One session. Returns { node, update(videos) }. */
 function videoRow({ program, programTitle, session, sessionTitle }) {
   const node = fromTemplate("video-template");
+  const key = `video ${program}_${session}`;
   const part = (selector) => node.querySelector(selector);
   const input = part("input");
   const area = part(".message");
@@ -257,6 +276,7 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
   remove.setAttribute("aria-label", `Remove link of ${sessionTitle}`);
 
   onChange(part("form"), async () => {
+    refuseIfLocked(key);
     const typed = input.value;
     const youtubeId = parseYouTubeId(typed);
     if (!youtubeId) {
@@ -270,17 +290,20 @@ function videoRow({ program, programTitle, session, sessionTitle }) {
   remove.addEventListener("click", () => ask(remove, [
     `Remove the link of ${sessionTitle}?`,
     "The session page then says that the video will be here shortly. The video stays on YouTube.",
-  ], "Yes, remove", () => change(area, () => store(
-    () => removeVideo(program, session), "The link is removed.", showVideos, unknown,
-  ))));
+  ], "Yes, remove", () => change(area, () => {
+    refuseIfLocked(key);
+    return store(() => removeVideo(program, session), "The link is removed.", showVideos, unknown);
+  })));
 
   function unknown() {
-    part("[data-status]").textContent = "We don't know whether a link is saved. Please reload this page.";
+    uncertain.add(key);
+    lock(node, "We don't know whether a link is saved.");
     part("[data-open]").hidden = true;
     part("[data-open]").removeAttribute("href");
   }
 
   function update(videos) {
+    if (uncertain.has(key)) return unknown();
     const video = videos.find(({ id }) => id === `${program}_${session}`);
     // Someone may have typed it in the Firebase console.
     const works = video && parseYouTubeId(String(video.youtubeId)) === video.youtubeId;
@@ -301,15 +324,17 @@ const showVideos = reader(listVideos, (videos) => videoRows.forEach((row) => row
 /** One program. Returns { node, update(settings) }. */
 function accessRow({ program, programTitle, reviewed }) {
   const node = fromTemplate("access-template");
+  const key = `access ${program}`;
   const part = (selector) => node.querySelector(selector);
   const toOpen = part("[data-to-open]");
   const toInvite = part("[data-to-invite]");
   part("h3").textContent = programTitle;
   toOpen.setAttribute("aria-label", `Open ${programTitle} to everyone`);
   toInvite.setAttribute("aria-label", `Go back to invite only for ${programTitle}`);
-  const set = (access, done) => change(part(".message"), () => store(
-    () => setAccess(program, access), done, showAccess, unknown,
-  ));
+  const set = (access, done) => change(part(".message"), () => {
+    refuseIfLocked(key);
+    return store(() => setAccess(program, access), done, showAccess, unknown);
+  });
 
   toOpen.addEventListener("click", () => ask(toOpen, [
     `Open ${programTitle} to everyone?`,
@@ -319,11 +344,12 @@ function accessRow({ program, programTitle, reviewed }) {
   toInvite.addEventListener("click", () => set("invite", "This program is now by invitation."));
 
   function unknown() {
-    part("[data-status]").textContent = "We don't know whether this program is open or by invitation. Please reload this page.";
-    toOpen.hidden = toInvite.hidden = false;
+    uncertain.add(key);
+    lock(node, "We don't know whether this program is open or by invitation.");
   }
 
   function update(settings) {
+    if (uncertain.has(key)) return unknown();
     const open = settings.some(({ id, access }) => id === program && access === "open");
     part("[data-status]").textContent = open
       ? "Open to everyone: anyone with a confirmed email address can watch."

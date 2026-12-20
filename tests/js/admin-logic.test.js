@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addInvites, contactableEmails, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin,
+  addInvites, contactableEmails, createReader, inviteReport, parseInvites, parseYouTubeId, readError, resolveAdmin,
   saveAndShow, saveError, withinLimit,
 } from "../../assets/js/admin-logic.js";
 
@@ -99,7 +99,7 @@ const people = (n) => Array.from({ length: n }, (_, i) => `p${i}@example.com`);
 test("addInvites saves only new addresses, so that older dates stay", async () => {
   const db = database(["ann@example.com"]);
   assert.deepEqual(await add(["ann@example.com", "bea@example.com"], db),
-    { added: ["bea@example.com"], already: ["ann@example.com"], notSaved: [], unsure: [], error: null });
+    { added: ["bea@example.com"], already: ["ann@example.com"], notSaved: [], unsure: [], error: null, listOld: false });
   assert.deepEqual(db.batches, [1]);
   const same = database(["ann@example.com"]);
   await add(["ann@example.com"], same);
@@ -112,7 +112,7 @@ test("addInvites: a refused batch stops there and says what was saved", async ()
   const db = database([], { fail: (n) => (n === 2 ? denied : null) });
   const result = await add(all, db);
   assert.deepEqual(db.batches, [100, 100]);
-  assert.deepEqual(result, { added: all.slice(0, 100), already: [], notSaved: all.slice(100), unsure: [], error: denied });
+  assert.deepEqual(result, { added: all.slice(0, 100), already: [], notSaved: all.slice(100), unsure: [], error: denied, listOld: false });
 });
 
 test("addInvites: if the answer got lost, the list tells what was saved", async () => {
@@ -132,7 +132,7 @@ test("addInvites: nothing is saved if the list can't be read first; saved is sav
   assert.deepEqual((await add(people(1), before)).notSaved, people(1));
   assert.deepEqual(before.batches, []);
   const after = await add(people(1), database([], { unreadable: (n) => n > 1 }));
-  assert.deepEqual([after.added, after.error], [people(1), null]);
+  assert.deepEqual([after.added, after.error, after.listOld], [people(1), null, true]);
 });
 
 test("addInvites: a save that never answered in time may still arrive, so the list isn't asked", async () => {
@@ -143,13 +143,15 @@ test("addInvites: a save that never answered in time may still arrive, so the li
     save: async () => { throw late; },
   });
   assert.equal(reads, 1);
-  assert.deepEqual([result.added, result.unsure, result.notSaved, result.error],
-    [[], people(150).slice(0, 100), people(150).slice(100), late]);
+  assert.deepEqual([result.added, result.unsure, result.notSaved, result.error, result.listOld],
+    [[], people(150).slice(0, 100), people(150).slice(100), late, true]);
 });
 
 test("inviteReport names every group and only those", () => {
   const none = { added: [], already: [], notSaved: [], unsure: [], invalid: [], error: null };
   assert.equal(inviteReport({ ...none, added: ["a@example.com"] }), "1 address added.");
+  assert.match(inviteReport({ ...none, added: ["a@example.com"], listOld: true }),
+    /^1 address added\. We couldn't show the latest list, so please reload this page\.$/);
   const mixed = inviteReport({ ...none, added: ["a@example.com", "b@example.com"], already: ["c@example.com"], invalid: ["dan"] });
   assert.match(mixed, /^2 addresses added\. Already invited: c@example\.com\. Not a valid email address: dan\. .*box/);
   const failed = inviteReport({ ...none, added: ["a@example.com"], notSaved: ["b@example.com"], error: failure("permission-denied") });
@@ -169,11 +171,11 @@ test("withinLimit passes an answer on, and otherwise fails as a lost connection"
 });
 
 /** Runs saveAndShow with fakes; `log` is what happened to the page. */
-async function saving({ save = async () => {}, refresh = async () => {} }) {
+async function saving({ save = async () => {}, refresh = async () => {}, shown = true }) {
   const log = [];
   const result = await saveAndShow({
     save,
-    refresh: async (wanted) => { await refresh(); if (wanted()) log.push("shown"); },
+    refresh: async (wanted) => { await refresh(); if (wanted() && shown) log.push("shown"); return { shown }; },
     unknown: () => log.push("unknown"),
     done: "Done.",
   }, 30).catch((error) => error);
@@ -211,6 +213,14 @@ test("saveAndShow: saved, but the list can't be read", async () => {
   }
 });
 
+test("saveAndShow: a list that was read but not shown doesn't count", async () => {
+  const lost = await saving({ save: fail(OFFLINE), shown: false });
+  assert.deepEqual([lost.log, lost.result.code], [["unknown"], OFFLINE]);
+  const saved = await saving({ shown: false });
+  assert.deepEqual(saved.log, ["unknown"]);
+  assert.match(saved.result, /^Done\. .*reload/);
+});
+
 test("saveAndShow: gives up on a save that hangs, and its late answer changes nothing", async () => {
   let arrive;
   const { log, result } = await saving({ save: () => new Promise((resolve) => { arrive = resolve; }) });
@@ -226,6 +236,45 @@ test("saveAndShow: a list that arrives too late isn't shown", async () => {
   arrive();
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(log, ["unknown"]);
+});
+
+/** A reader whose answers come when the test says so. */
+function reading() {
+  const answers = [];
+  const drawn = [];
+  const read = createReader(() => new Promise((resolve, reject) => answers.push({ resolve, reject })), (data) => drawn.push(data));
+  return { answers, drawn, read };
+}
+
+test("a reader shows what it read, and says so", async () => {
+  const { answers, drawn, read } = reading();
+  const first = read();
+  answers[0].resolve("a");
+  assert.deepEqual([await first, drawn], [{ data: "a", shown: true }, ["a"]]);
+  const unwanted = read(() => false);
+  answers[1].resolve("b");
+  assert.deepEqual([await unwanted, drawn], [{ data: "b", shown: false }, ["a"]]);
+});
+
+test("a reader never replaces a newer list by an older one", async () => {
+  const { answers, drawn, read } = reading();
+  const older = read();
+  const newer = read();
+  answers[1].resolve("new");
+  await newer;
+  answers[0].resolve("old");
+  assert.equal((await older).shown, true, "the page shows something newer");
+  assert.deepEqual(drawn, ["new"]);
+});
+
+test("a reader still shows an older list if the newer reading failed", async () => {
+  const { answers, drawn, read } = reading();
+  const older = read();
+  const newer = read();
+  answers[1].reject(failure(OFFLINE));
+  await assert.rejects(newer);
+  answers[0].resolve("old");
+  assert.deepEqual([(await older).shown, drawn], [true, ["old"]]);
 });
 
 // --- Members ---

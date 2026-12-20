@@ -44,8 +44,28 @@ export function withinLimit(work, limit = TIME_LIMIT) {
 }
 
 /**
- * Saves a change and shows the result: save(), then refresh(wanted), which reads the list and
- * shows it if wanted() is still true. Returns `done`, or fails with what went wrong. If it isn't
+ * Returns a function that reads a list with list() and shows it with draw(data). It returns
+ * { data, shown }. `shown` is true if the page now shows this list or one that was asked for
+ * later, and false if wanted() had become false by then.
+ */
+export function createReader(list, draw) {
+  let asked = 0;
+  let drawn = 0;
+  return async (wanted = () => true) => {
+    const mine = ++asked;
+    const data = await list();
+    if (!wanted()) return { data, shown: false };
+    if (mine > drawn) {
+      drawn = mine;
+      draw(data);
+    }
+    return { data, shown: true };
+  };
+}
+
+/**
+ * Saves a change and shows the result: save(), then refresh(wanted), a function made by
+ * createReader(). Returns `done`, or fails with what went wrong. If it isn't
  * certain what is saved or the list can't be read, unknown() is called, so that the page doesn't
  * keep showing an old status. All of it together stays within the time limit.
  */
@@ -61,7 +81,9 @@ export async function saveAndShow({ save, refresh, unknown, done }, limit = TIME
       failure = error;
       if (isDenied(error)) return;
     }
-    if (!over) await refresh(() => !over); // after a lost answer, the list tells what was saved
+    if (over) return;
+    const { shown } = await refresh(() => !over); // after a lost answer, the list tells what was saved
+    if (!shown) throw new Error("the list was read but not shown");
   };
   try {
     await withinLimit(work(), limit);
@@ -102,11 +124,12 @@ export function parseInvites(text) {
 /**
  * Adds the addresses that aren't on the list yet. list() returns the invites as [{ id }], and
  * save(emails) saves a batch completely or not at all. Never throws: returns the addresses as
- * { added, already, notSaved, unsure }, and `error` if some are in the last two.
+ * { added, already, notSaved, unsure }, and `error` if some are in the last two. `listOld` is true
+ * if the list may have changed since it was last shown.
  */
 export async function addInvites(emails, { list, save }) {
   const listed = async () => new Set((await list()).map(({ id }) => id));
-  const result = { added: [], already: [], notSaved: [], unsure: [], error: null };
+  const result = { added: [], already: [], notSaved: [], unsure: [], error: null, listOld: false };
   let before;
   try {
     before = await listed();
@@ -126,7 +149,9 @@ export async function addInvites(emails, { list, save }) {
     }
   }
   result.notSaved.push(...waiting);
-  if (result.error?.timedOut) return result; // that batch may still arrive, so the list can't tell yet
+  const changed = result.added.length > 0 || result.unsure.length > 0;
+  // A batch that timed out may still arrive, so the list can't tell yet.
+  if (result.error?.timedOut) return { ...result, listOld: changed };
   try {
     const after = await listed(); // also shows the new list
     if (result.unsure.length) { // the answer got lost, but the list tells
@@ -137,12 +162,13 @@ export async function addInvites(emails, { list, save }) {
     }
   } catch (error) {
     console.error(error); // what was saved is still known from the answers
+    result.listOld = changed;
   }
   return result;
 }
 
 /** What to tell the admin after addInvites(); `invalid` comes from parseInvites(). */
-export function inviteReport({ added, already, notSaved, unsure, invalid, error }) {
+export function inviteReport({ added, already, notSaved, unsure, invalid, error, listOld }) {
   const parts = [`${added.length || "No"} ${added.length === 1 ? "address" : "addresses"} added.`];
   const name = (label, emails) => { if (emails.length) parts.push(`${label}: ${emails.join(", ")}.`); };
   name("Already invited", already);
@@ -152,6 +178,7 @@ export function inviteReport({ added, already, notSaved, unsure, invalid, error 
   if (invalid.length) parts.push("What isn't valid is still in the box, so that you can correct it.");
   if (unsure.length) parts.push("To find out, reload this page, or add them again: that does no harm.");
   if (notSaved.length || unsure.length) parts.push("What we couldn't save or confirm is still in the box, so that you can add it again.");
+  if (listOld && !unsure.length) parts.push("We couldn't show the latest list, so please reload this page.");
   if (error) parts.push(readError(error));
   return parts.join(" ");
 }
