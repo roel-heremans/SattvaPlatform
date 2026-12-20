@@ -19,6 +19,7 @@ from paths import page_path, rel
 ROOT = SRC_DIR.parent
 TEMPLATES_DIR = SRC_DIR / "templates"
 OUT_DIR = ROOT / "output"
+MARKER = ".sattva-build"  # in builds outside this repo: says that a next build may empty the folder
 SLUG = re.compile(r"^[a-z0-9-]+$")
 
 
@@ -141,24 +142,29 @@ def _write(out_dir: Path, path: str, html: str) -> None:
     target.write_text(html, encoding="utf-8")
 
 
-def _refuse_to_delete_sources(out_dir: Path) -> None:
-    """build() empties out_dir first, so it must not be, hold or lie in anything that isn't output."""
-    target = out_dir.resolve()
-    for precious in (ROOT, SRC_DIR):
-        if target == precious or target in precious.parents:
-            raise ValueError(f"refusing to delete {target}: it holds the site's source files")
-    if SRC_DIR in target.parents:
-        raise ValueError(f"refusing to write to {target}: it is inside the site's source files")
+def _check_may_empty(out_dir: Path) -> bool:
+    """Raises ValueError unless build() may delete what is in out_dir. Returns whether it needs a MARKER."""
+    target = out_dir.resolve()  # follows links and "..", so that neither can lead somewhere else
+    root = ROOT.resolve()
+    if target == root / "output" or root / "test-results" in target.parents:
+        return False
+    if target == root or root in target.parents or target in root.parents:
+        raise ValueError(f"refusing to build in {target}: in this repo only output/ and folders in test-results/ are emptied")
+    if target.exists() and not (target.is_dir() and ((target / MARKER).is_file() or not any(target.iterdir()))):
+        raise ValueError(f"refusing to build in {target}: it holds something that isn't an earlier build")
+    return True
 
 
 def build(out_dir: Path, content: dict) -> list[str]:
     """Write the site to out_dir and return warnings. Raises ContentError on invalid content."""
     warnings = validate(content)
     out_dir = Path(out_dir)
-    _refuse_to_delete_sources(out_dir)
+    needs_marker = _check_may_empty(out_dir)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
+    if needs_marker:
+        (out_dir / MARKER).touch()
 
     all_pages = content["pages"] + generated_pages(content)
     pages = {p["id"]: p for p in all_pages}

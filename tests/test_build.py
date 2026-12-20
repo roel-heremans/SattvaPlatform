@@ -143,19 +143,65 @@ def test_a_page_without_a_needed_detail_is_named(tmp_path, key):
         build(tmp_path / "out", {**CONTENT, "pages": [*CONTENT["pages"], without(page, key)]})
 
 
-def test_build_never_deletes_the_sources(tmp_path, monkeypatch):
-    # A copy of the layout, so that a broken guard can't delete the real repo.
+@pytest.fixture
+def copied_repo(tmp_path, monkeypatch):
+    """A copy of the layout, so that a broken guard can't delete the real repo."""
     root = tmp_path / "parent" / "repo"
-    (root / "src" / "templates").mkdir(parents=True)
-    (root / "assets").mkdir()
+    for folder in ("src", "src/templates", "assets", ".git", "tests", "docs", "test-results", "../sibling"):
+        (root / folder).mkdir(parents=True, exist_ok=True)
+        (root / folder / "precious").write_text("keep me")
     monkeypatch.setattr(build_module, "ROOT", root)
     monkeypatch.setattr(build_module, "SRC_DIR", root / "src")
-    (tmp_path / "link").symlink_to(root)
-    for target in (root, root / "src", root.parent, root / "src" / "templates", root / "src" / ".." / "src",
-                   tmp_path / "link"):
-        with pytest.raises(ValueError, match="refusing"):
-            build(target, CONTENT)
-        assert (root / "src" / "templates").is_dir()
+    return root
+
+
+def everything(folder):
+    return sorted(str(p) for p in folder.rglob("*"))
+
+
+@pytest.mark.parametrize("target", [
+    ".", "src", "src/templates", "src/../src", "src/new", "..", "assets", "assets/new", ".git", "tests", "docs",
+    "new", "test-results", "../sibling", "output/../assets", "output/new", "test-results/../tests",
+    "../link", "../link/assets", "../link/src", "test-results/link", "test-results/link/new", "src/precious",
+    "../sibling/precious",
+])
+def test_build_never_deletes_the_sources(copied_repo, tmp_path, target):
+    (copied_repo.parent / "link").symlink_to(copied_repo)
+    (copied_repo / "test-results" / "link").symlink_to(copied_repo / "assets")
+    before = everything(tmp_path)
+    with pytest.raises(ValueError, match="refusing"):
+        build(copied_repo / target, CONTENT)
+    assert everything(tmp_path) == before
+
+
+def test_build_refuses_a_folder_around_the_repo_even_after_an_earlier_build(copied_repo, tmp_path):
+    (tmp_path / build_module.MARKER).touch()
+    with pytest.raises(ValueError, match="refusing"):
+        build(tmp_path, CONTENT)
+    assert (copied_repo / "src" / "precious").is_file()
+
+
+@pytest.mark.parametrize("target", ["output", "test-results/e2e/site", "../site", "../link/output"])
+def test_build_replaces_its_own_earlier_output(copied_repo, target):
+    (copied_repo.parent / "link").symlink_to(copied_repo)
+    out = copied_repo / target
+    build(out, CONTENT)
+    (out / "old.html").touch()
+    build(out, CONTENT)
+    assert (out / "index.html").is_file()
+    assert not (out / "old.html").exists()
+
+
+def test_build_accepts_an_empty_folder_elsewhere(copied_repo):
+    out = copied_repo.parent / "empty"
+    out.mkdir()
+    build(out, CONTENT)
+    assert (out / "index.html").is_file()
+
+
+def test_what_is_published_has_no_marker(copied_repo):
+    build(copied_repo / "output", CONTENT)
+    assert not (copied_repo / "output" / build_module.MARKER).exists()
 
 
 def test_build_returns_warning_list(tmp_path):
