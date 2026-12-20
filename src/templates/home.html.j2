@@ -2,7 +2,6 @@
 {% block content %}
 {% set home = content.home %}
 <section class="hero">
-  <img class="hero-img" src="{{ root }}assets/images/background.jpg" alt="">
   <div class="hero-content">
     <p class="eyebrow">{{ home.eyebrow }}</p>
     <h1>{{ home.headline }}</h1>
@@ -32,8 +31,8 @@
         <img src="{{ root }}assets/images/{{ t.image }}" alt="{{ t.alt }}" width="400" height="600" loading="lazy">
         <h3>{{ t.name }}</h3>
         <p class="teacher-style">{{ t.style }} · {{ t.credential }}</p>
-        <p>{{ t.text }}</p>
-      </article>
+{% for paragraph in t.text %}        <p>{{ paragraph }}</p>
+{% endfor %}      </article>
 {% endfor %}    </div>
   </div>
 </section>
