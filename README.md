@@ -88,6 +88,8 @@ Text lives in `src/content.py`, under `"programs"`.
 
 **New session:**
 
+First have its practices medically reviewed. A program that is marked as reviewed shows a new session without any notice, and nothing on the site will warn you. If you want the session online before that, set the program's `reviewed` to `False` until it is done; the notice then shows on the whole program.
+
 1. Upload the video to YouTube first (section 5). A session is listed as soon as its text is pushed, and the list has no "coming soon".
 2. Add an entry to the program's `"sessions"` list. Order in the list is the order on the site. Each session has:
    - `slug`: lowercase letters, digits and hyphens only, for example `session-2`. It is part of the web address. Never use an underscore.
@@ -104,7 +106,7 @@ Text lives in `src/content.py`, under `"programs"`.
 
 ### What `reviewed` and `private` do
 
-- `reviewed` (per program, `False` by default). While it is `False`, every page of that program shows the notice "Draft, not yet medically reviewed. Please don't practise from this page yet.", and a session with a missing title, length or steps is only a warning in the build. When you set it to `True`, the notice goes and a missing detail makes the build fail. **Switch it on only after the neurologist has reviewed the practices and the safety page.**
+- `reviewed` (per program, `False` by default). While it is `False`, every page of that program shows the notice "Draft, not yet medically reviewed. Please don't practise from this page yet.", and a session with a missing title, length or steps is only a warning in the build. When you set it to `True`, the notice goes and a missing detail makes the build fail. **Switch it on only after a medical review of the practices and the safety page.** The epilepsy program is already on `True`. Set it back to `False` while anything in its practices or safety texts still needs a review.
 - `private` (once, for the whole site, `True` by default). While it is `True`, every page says `noindex, nofollow`, so search engines are asked to leave the site alone. The admin page always carries it. Set `private` to `False` only when you want the pages findable.
 
 Neither setting protects the videos. The database rules do (sections 4 and 6).
@@ -116,6 +118,8 @@ Neither setting protects the videos. The database rules do (sections 4 and 6).
 **Never set up billing.** Firebase's free Spark plan needs no card. If the console asks for a card or a billing account anywhere, stop and do not continue that step.
 
 The menu names in Firebase and GitHub change now and then. Where a name below differs a little on screen, take the closest one.
+
+**Already done** for this site: the Firebase project exists (part 1, step 1), and its settings are in `config.js` and committed (all of part 2). Skip those. Registering a second web app would only cause confusion. Check the other steps of part 1 one by one, also if some may have been done before.
 
 ### Part 1. The Firebase project
 
@@ -214,14 +218,14 @@ People can also delete their own account on the account page. That removes their
 
 Tick all of these first.
 
-- [ ] A neurologist has reviewed the practices and the safety page. Only then set `reviewed` to `True`.
-- [ ] The neurologist has also looked at our own sentence about YouTube ads, on the safety page and beside every video: "YouTube may show an ad before or during the video. We can't check ads for flashing images. Look away or stop if that could affect you."
+- [ ] The practices and the safety page have had their medical review, in the version that is online now. Until then `reviewed` must be `False`.
+- [ ] That review also covered our own sentence about YouTube ads, on the safety page and beside every video: "YouTube may show an ad before or during the video. We can't check ads for flashing images. Look away or stop if that could affect you."
 - [ ] You have read the privacy page and are happy with it.
 - [ ] Google sign-in works on the live site, and a real address confirmation email and a real password reset email have arrived and worked.
 - [ ] A real video plays on a computer, a phone, and an older iPad or iPhone (Safari 15), with full screen and captions.
 - [ ] The copy button on the admin page works on your own device.
 - [ ] You have tried the site once with a screen reader.
-- [ ] Session 2 is added.
+- [ ] Session 2 is added, and its practices have been medically reviewed too.
 - [ ] You have set `private` as you want it.
 
 ## Known limits

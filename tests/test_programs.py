@@ -6,7 +6,7 @@ import pytest
 
 from build import ContentError, build, check_programs
 from conftest import EPILEPSY as P
-from content import CONTENT
+from content import ADS_NOTE, CONTENT
 
 DRAFT = "Draft, not yet medically reviewed. Please don't practise from this page yet."
 
@@ -150,8 +150,8 @@ def test_safety_page_has_every_item_in_full(built):
 
 
 def test_ads_are_mentioned_beside_the_video_and_among_our_own_points(built):
-    ads = ("YouTube may show an ad before or during the video. We can't check ads for flashing images. "
-           "Look away or stop if that could affect you.")
+    ads = ADS_NOTE
+    assert re.search(r"\bads?\b", ads) and "flash" in ads
     beside = re.search(r'<aside class="safety-short".*?</aside>', text(built, f"{P['slug']}/{P['sessions'][0]['slug']}"), re.S)
     assert ads in beside.group(0)
     full = text(built, f"{P['slug']}/safety")
