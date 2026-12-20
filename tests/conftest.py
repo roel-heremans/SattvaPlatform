@@ -9,6 +9,11 @@ from build import build  # noqa: E402
 from content import CONTENT  # noqa: E402
 
 
+# The owner may change lengths, texts, settings, sessions and the order of programs at any time, so tests
+# take what they expect from CONTENT, or set it themselves. A published slug stays the same.
+EPILEPSY = next(p for p in CONTENT["programs"] if p["slug"] == "yoga-pranayama-epilepsy")
+
+
 @pytest.fixture(scope="session")
 def built(tmp_path_factory):
     """The site built from CONTENT as committed, once per test run."""

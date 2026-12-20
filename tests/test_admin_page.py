@@ -5,6 +5,7 @@ import re
 import pytest
 
 from build import build
+from conftest import EPILEPSY
 from content import CONTENT
 
 STATES = {"loading", "unavailable", "problem", "signed-out", "not-admin", "tools"}
@@ -30,16 +31,16 @@ def view(page, name):
 
 def test_catalog_lists_every_session(built):
     assert catalog(built) == [
-        {"program": p["slug"], "programTitle": p["title"], "reviewed": p["reviewed"],
-         "session": s["slug"], "sessionTitle": s["title"]}
-        for p in CONTENT["programs"] for s in p["sessions"]]
+        {"program": p["slug"], "programTitle": p["title"], "reviewed": bool(p.get("reviewed")),
+         "session": s["slug"], "sessionTitle": s.get("title") or s["slug"]}
+        for p in CONTENT["programs"] for s in p.get("sessions") or []]
     assert catalog(built)
 
 
 def test_catalog_with_awkward_titles_and_a_second_program(tmp_path):
-    first = CONTENT["programs"][0]
+    first = {**EPILEPSY, "reviewed": False, "sessions": [{"slug": "session-1"}]}
     second = {**first, "slug": "second", "title": "</script><b>\"Second\" & more",
-              "reviewed": False, "sessions": [{**first["sessions"][0], "slug": "one", "title": None}, {**first["sessions"][0], "slug": "two"}]}
+              "sessions": [{"slug": "one", "title": None}, {"slug": "two", "title": "Two"}]}
     build(tmp_path / "out", {**CONTENT, "programs": [first, second]})
     rows = catalog(tmp_path / "out")
     assert [(r["program"], r["session"]) for r in rows] == [
@@ -49,10 +50,11 @@ def test_catalog_with_awkward_titles_and_a_second_program(tmp_path):
 
 
 def test_catalog_says_whether_a_program_is_reviewed(tmp_path):
-    session = {**CONTENT["programs"][0]["sessions"][0], "minutes": 20}
-    reviewed = {**CONTENT["programs"][0], "reviewed": True, "sessions": [session]}
-    build(tmp_path / "out", {**CONTENT, "programs": [reviewed]})
-    assert [r["reviewed"] for r in catalog(tmp_path / "out")] == [True]
+    session = {"slug": "one", "title": "One", "minutes": 20, "steps": ["Breathe."]}
+    programs = [{**EPILEPSY, "reviewed": True, "sessions": [session]},
+                {**EPILEPSY, "slug": "second", "reviewed": False, "sessions": [session]}]
+    build(tmp_path / "out", {**CONTENT, "programs": programs, "nav": [], "footer_links": []})
+    assert [r["reviewed"] for r in catalog(tmp_path / "out")] == [True, False]
 
 
 @pytest.mark.parametrize("private", [True, False])

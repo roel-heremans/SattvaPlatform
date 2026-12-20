@@ -4,10 +4,10 @@ from html.parser import HTMLParser
 
 import pytest
 
+from conftest import EPILEPSY as P
 from content import CONTENT
 
-P = CONTENT["programs"][0]
-PATH = f"{P['slug']}/session-1"
+PATH = f"{P['slug']}/{P['sessions'][0]['slug']}"
 STATES = {"loading", "unavailable", "problem", "signed-out", "unconfirmed", "unfinished",
           "not-invited", "no-video", "allowed", "player"}
 
@@ -38,7 +38,7 @@ def test_nothing_from_youtube_is_in_the_page(page):
 
 def test_text_is_readable_without_javascript(page):
     readable = re.sub(r'<div id="video".*?<aside', "<aside", page, flags=re.S)
-    for text in (*P["sessions"][0]["steps"], *P["safety"]["short"]):
+    for text in (*(P["sessions"][0].get("steps") or []), *P["safety"]["short"]):
         assert text in readable
     assert re.search(r"<noscript>.*JavaScript.*</noscript>", page)
 

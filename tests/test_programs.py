@@ -5,10 +5,10 @@ import re
 import pytest
 
 from build import ContentError, build, check_programs
+from conftest import EPILEPSY as P
 from content import CONTENT
 
 DRAFT = "Draft, not yet medically reviewed. Please don't practise from this page yet."
-P = CONTENT["programs"][0]
 
 
 def session(slug="one", **over):
@@ -33,16 +33,39 @@ def text(out, path):
     return htmllib.unescape((out / path / "index.html").read_text(encoding="utf-8"))
 
 
-def test_first_program_is_unreviewed_epilepsy_program():
-    assert P["slug"] == "yoga-pranayama-epilepsy"
-    assert P["reviewed"] is False
-    assert [s["slug"] for s in P["sessions"]] == ["session-1"]
-    assert P["sessions"][0]["minutes"] == 15
+def edited(reviewed=True, private=False, sessions=None):
+    """A copy of CONTENT after the edits that the README describes."""
+    content = copy.deepcopy(CONTENT)
+    content["private"] = private
+    p = next(p for p in content["programs"] if p["slug"] == P["slug"])
+    p["reviewed"] = reviewed
+    p["sessions"] = sessions or [session("session-1", title="New & better", minutes=16, steps=["A new step."]),
+                                 session("session-2", title="Second", minutes=20, day="Monday")]
+    return content
 
 
-def test_draft_notice_on_every_page_of_an_unreviewed_program(built):
-    for path in ("yoga-pranayama-epilepsy", "yoga-pranayama-epilepsy/safety", "yoga-pranayama-epilepsy/session-1"):
-        assert DRAFT in text(built, path), path
+def test_the_owners_usual_edits_build(tmp_path):
+    out = tmp_path / "out"
+    assert not [w for w in build(out, edited()) if w.startswith(P["slug"])]
+    program_page, first = text(out, P["slug"]), text(out, f"{P['slug']}/session-1")
+    assert DRAFT not in program_page
+    assert 'href="session-2/"' in program_page and "16 minutes" in program_page and "20 minutes · Monday" in program_page
+    assert "New & better" in first and "A new step." in first and "Next session: Second" in first
+    assert 'name="robots"' not in first
+
+
+def test_mistakes_in_those_edits_still_fail(tmp_path):
+    for sessions, message in (([session("session-1"), session("session-1")], "duplicate session slug"),
+                              ([session("session-1", minutes=None)], "missing length")):
+        with pytest.raises(ContentError, match=message):
+            build(tmp_path / "out", edited(sessions=sessions))
+
+
+def test_draft_notice_on_every_page_of_an_unreviewed_program(tmp_path):
+    out = tmp_path / "out"
+    build(out, edited(reviewed=False))
+    for path in ("", "/safety", "/session-1", "/session-2"):
+        assert DRAFT in text(out, P["slug"] + path), path
 
 
 def test_no_draft_notice_once_reviewed(tmp_path):
@@ -104,9 +127,9 @@ def test_session_page_has_safety_reminder_and_next_link(tmp_path):
 
 
 def test_video_area_has_noscript_and_steps_are_readable_without_js(built):
-    html = text(built, "yoga-pranayama-epilepsy/session-1")
+    html = text(built, f"{P['slug']}/{P['sessions'][0]['slug']}")
     assert re.search(r'<div id="video".*?<noscript><p>[^<]*JavaScript[^<]*</p></noscript>', html, re.S)
-    for step in P["sessions"][0]["steps"]:
+    for step in P["sessions"][0].get("steps") or []:
         assert step in html
 
 
@@ -143,3 +166,56 @@ def test_no_youtube_watch_links_in_output(built):
                 assert not re.search(r"(watch\?v=|youtu\.be/|/embed/|/shorts/|/live/)[A-Za-z0-9_-]{11}", s), f
             else:
                 assert "youtube.com/watch" not in s and "youtu.be/" not in s, f
+
+
+# --- Details that are left out ---
+
+def test_a_session_with_only_a_slug_builds_and_is_called_by_its_slug(tmp_path):
+    out = tmp_path / "out"
+    warnings = build(out, site([program("p", sessions=[session("full"), {"slug": "bare"}])]))
+    assert warnings == ["p/bare: missing title", "p/bare: missing length in minutes", "p/bare: missing steps"]
+    for path in ("p", "p/full", "p/bare", "admin"):
+        assert "None" not in text(out, path), path
+    assert re.search(r'<a href="bare/">bare</a>\s*<span class="session-meta">Length to be confirmed</span>', text(out, "p"))
+    assert "Next session: bare" in text(out, "p/full")
+    assert "Steps" not in re.sub(r'<div id="video".*<aside', "", text(out, "p/bare"), flags=re.S).split("</aside>")[1]
+
+
+def test_an_empty_detail_is_the_same_as_one_that_is_left_out(tmp_path):
+    empty = {"slug": "bare", "title": "", "minutes": None, "day": None, "needs": None, "steps": None}
+    build(tmp_path / "a", site([program("p", sessions=[empty])]))
+    build(tmp_path / "b", site([program("p", sessions=[{"slug": "bare"}])]))
+    for path in ("p", "p/bare", "admin"):
+        assert text(tmp_path / "a", path) == text(tmp_path / "b", path)
+
+
+@pytest.mark.parametrize("field", ["title", "minutes", "steps"])
+def test_a_left_out_detail_fails_once_reviewed(tmp_path, field):
+    one = session("one")
+    del one[field]
+    with pytest.raises(ContentError, match="p/one: missing"):
+        build(tmp_path / "out", site([program("p", reviewed=True, sessions=[one])]))
+
+
+def test_a_program_may_leave_out_reviewed_and_sessions(tmp_path):
+    bare = {key: P[key] for key in ("title", "intro", "safety")}
+    out = tmp_path / "out"
+    build(out, site([{**bare, "slug": "a"}, {**bare, "slug": "b", "sessions": None}]))
+    assert DRAFT in text(out, "a") and DRAFT in text(out, "b")
+
+
+@pytest.mark.parametrize("safety", [None, {}, "Be careful."])
+def test_a_program_without_safety_text_is_named(safety):
+    with pytest.raises(ContentError, match="program p: missing safety"):
+        check_programs([program("p", safety=safety)])
+    left_out = program("p")
+    del left_out["safety"]
+    with pytest.raises(ContentError, match="program p: missing safety"):
+        check_programs([left_out])
+
+
+@pytest.mark.parametrize("key", sorted(P["safety"]))
+def test_a_missing_part_of_the_safety_text_is_named(key):
+    for part in ({k: v for k, v in P["safety"].items() if k != key}, {**P["safety"], key: type(P["safety"][key])()}):
+        with pytest.raises(ContentError, match=f"program p: safety: missing {key}"):
+            check_programs([program("p", safety=part)])

@@ -1,6 +1,7 @@
 import html as htmllib
 import re
 
+from conftest import EPILEPSY
 from content import CONTENT
 
 
@@ -20,8 +21,8 @@ def test_home_card_links_to_program(built):
 
 def test_program_page_lists_sessions_in_order(built):
     html = text(built, "yoga-pranayama-epilepsy")
-    assert 'href="session-1/"' in html and 'href="safety/"' in html
-    assert html.index("safety/") < html.index("session-1/")
+    links = [html.index(f'href="{slug}/"') for slug in ("safety", *(s["slug"] for s in EPILEPSY["sessions"]))]
+    assert links == sorted(links)
 
 
 def test_privacy_page_covers_every_point(built):

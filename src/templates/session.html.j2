@@ -14,11 +14,12 @@
     <ul>
 {% for item in s.needs %}      <li>{{ item }}</li>
 {% endfor %}    </ul>
-{% endif %}
+{% endif %}{% if s.steps %}
     <h2>{{ t.steps_heading }}</h2>
     <ol class="steps">
 {% for step in s.steps %}      <li>{{ step }}</li>
 {% endfor %}    </ol>
+{% endif %}
 {% if page.next %}
     <p><a class="btn btn-secondary next-session" href="{{ url(page.next_id) }}">{{ t.next }}: {{ page.next.title }}</a></p>
 {% endif %}  </div>

@@ -38,6 +38,8 @@ def _check_links(name, links, page_ids):
 RESERVED_PROGRAM_SLUGS = {"privacy", "sign-in", "account", "admin", "assets"}
 RESERVED_SESSION_SLUGS = {"safety"}
 SESSION_FIELDS = (("title", "title"), ("minutes", "length in minutes"), ("steps", "steps"))
+SAFETY_FIELDS = ("intro", "points", "short", "emergency_heading", "emergency_intro", "emergency_calls",
+                 "firstaid_heading", "firstaid", "emergency_source_note", "our_note")
 
 
 def _require_text(where: str, item: dict, key: str) -> None:
@@ -56,7 +58,8 @@ def check_pages(pages: list[dict]) -> None:
 
 
 def check_programs(programs: list[dict]) -> list[str]:
-    """Raise ContentError on missing program details or bad slugs, or on missing session details in a reviewed program.
+    """Raise ContentError on missing program details or bad slugs, or on missing session details in a reviewed
+    program.
 
     Missing session details in an unreviewed program are returned as warnings.
     """
@@ -72,8 +75,14 @@ def check_programs(programs: list[dict]) -> list[str]:
         seen_programs.add(slug)
         for key in ("title", "intro"):
             _require_text(f"program {slug}", program, key)
+        safety = program.get("safety")
+        if not safety or not isinstance(safety, dict):
+            raise ContentError(f"program {slug}: missing safety (the text of its safety page)")
+        for key in SAFETY_FIELDS:
+            if not safety.get(key):
+                raise ContentError(f"program {slug}: safety: missing {key}")
         seen_sessions = set()
-        for session_number, session in enumerate(program.get("sessions", []), 1):
+        for session_number, session in enumerate(program.get("sessions") or [], 1):
             _require_text(f"{slug}: session {session_number}", session, "slug")
             sslug = session["slug"]
             if not SLUG.match(sslug) or sslug in RESERVED_SESSION_SLUGS:
@@ -90,12 +99,21 @@ def check_programs(programs: list[dict]) -> list[str]:
     return warnings
 
 
+def complete_programs(programs: list[dict]) -> list[dict]:
+    """The programs with every detail that may be left out filled in, so that the templates can rely on them."""
+    return [{**program, "reviewed": bool(program.get("reviewed")), "sessions": [
+        {"slug": session["slug"], "title": session.get("title") or session["slug"],
+         "minutes": session.get("minutes"), "day": session.get("day"),
+         "needs": session.get("needs") or [], "steps": session.get("steps") or []}
+        for session in program.get("sessions") or []]} for program in programs]
+
+
 def generated_pages(content: dict) -> list[dict]:
-    """Program, safety and session pages, made from content["programs"]."""
+    """Program, safety and session pages, made from complete_programs()."""
     pages = []
     for program in content["programs"]:
         slug = program["slug"]
-        sessions = program.get("sessions", [])
+        sessions = program["sessions"]
         pages.append({"id": slug, "slug": slug, "template": "program.html.j2",
                       "title": program["title"], "css": "program", "program": program})
         pages.append({"id": f"{slug}/safety", "slug": f"{slug}/safety", "template": "safety.html.j2",
@@ -104,7 +122,7 @@ def generated_pages(content: dict) -> list[dict]:
             following = sessions[i + 1] if i + 1 < len(sessions) else None
             pages.append({
                 "id": f"{slug}/{session['slug']}", "slug": f"{slug}/{session['slug']}",
-                "template": "session.html.j2", "title": session.get("title") or session["slug"],
+                "template": "session.html.j2", "title": session["title"],
                 "css": "session", "program": program, "session": session,
                 "number": i + 1, "next": following,
                 "next_id": f"{slug}/{following['slug']}" if following else None,
@@ -115,15 +133,16 @@ def generated_pages(content: dict) -> list[dict]:
 def catalog(programs: list[dict]) -> list[dict]:
     """Every session, for the admin page. It holds nothing that isn't on the public pages."""
     return [{"program": program["slug"], "programTitle": program["title"],
-             "reviewed": bool(program.get("reviewed")),
-             "session": session["slug"], "sessionTitle": session.get("title") or session["slug"]}
-            for program in programs for session in program.get("sessions", [])]
+             "reviewed": program["reviewed"],
+             "session": session["slug"], "sessionTitle": session["title"]}
+            for program in programs for session in program["sessions"]]
 
 
-def validate(content: dict) -> list[str]:
-    """Raise ContentError on invalid content; return a list of warnings."""
+def validate(content: dict) -> tuple[dict, list[str]]:
+    """Raise ContentError on invalid content; return it with complete programs, and a list of warnings."""
     check_pages(content["pages"])
     warnings = check_programs(content["programs"])
+    content = {**content, "programs": complete_programs(content["programs"])}
     page_ids = set()
     for page in content["pages"] + generated_pages(content):
         if page["id"] in page_ids:
@@ -133,7 +152,7 @@ def validate(content: dict) -> list[str]:
             raise ContentError(f"invalid page slug {page['slug']!r}")
     _check_links("nav", content["nav"], page_ids)
     _check_links("footer_links", content["footer_links"], page_ids)
-    return warnings
+    return content, warnings
 
 
 def _write(out_dir: Path, path: str, html: str) -> None:
@@ -157,7 +176,7 @@ def _check_may_empty(out_dir: Path) -> bool:
 
 def build(out_dir: Path, content: dict) -> list[str]:
     """Write the site to out_dir and return warnings. Raises ContentError on invalid content."""
-    warnings = validate(content)
+    content, warnings = validate(content)
     out_dir = Path(out_dir)
     needs_marker = _check_may_empty(out_dir)
     if out_dir.exists():

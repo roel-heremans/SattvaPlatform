@@ -4,8 +4,10 @@ import re
 import pytest
 
 from build import build
+from conftest import EPILEPSY
 from content import CONTENT
 
+SESSION = f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}"
 PERMISSION = "You may email me about new sessions and programs."
 
 
@@ -112,7 +114,7 @@ def test_confirmation_screen_warns_people_who_did_not_sign_up(built):
 
 def test_pages_know_the_site_root_and_load_their_script(built):
     for path, root in (("", "./"), ("sign-in", "../"), ("account", "../"),
-                       ("yoga-pranayama-epilepsy/session-1", "../../")):
+                       (SESSION, "../../")):
         f = form(built, path)
         assert f.body["data-root"] == root
         assert {"type": "module", "src": f"{root}assets/js/header.js"} in f.scripts
@@ -121,7 +123,7 @@ def test_pages_know_the_site_root_and_load_their_script(built):
 
 
 def test_header_links_to_sign_in_on_every_page(built):
-    for path, root in (("", ""), ("privacy", "../"), ("yoga-pranayama-epilepsy/session-1", "../../")):
+    for path, root in (("", ""), ("privacy", "../"), (SESSION, "../../")):
         link = form(built, path).account_link
         assert link["href"] == f"{root}sign-in/"
         assert link["data-account-href"] == f"{root}account/"

@@ -7,6 +7,7 @@ import pytest
 
 import build as build_module
 from build import ContentError, build
+from conftest import EPILEPSY
 from content import CONTENT
 from paths import rel
 
@@ -47,9 +48,10 @@ def pages(out):
     return sorted(out.rglob("index.html"))
 
 
-def test_every_page_is_noindex_when_private(built):
-    assert CONTENT["private"] is True
-    for f in pages(built):
+def test_every_page_is_noindex_when_private(tmp_path):
+    out = tmp_path / "out"
+    build(out, {**CONTENT, "private": True})
+    for f in pages(out):
         assert parse(f).robots == "noindex, nofollow", f
 
 
@@ -83,11 +85,15 @@ def test_internal_links_resolve(built):
     assert checked > 0
 
 
-ALLOWED_EXTERNAL_HOSTS = {"sattva-reset.com", "www.epilepsy.org.uk", "www.cnpd.pt"}
+# With the site's own address, which the canonical link has once "private" is False.
+ALLOWED_EXTERNAL_HOSTS = {"sattva-reset.com", "www.epilepsy.org.uk", "www.cnpd.pt", urlsplit(CONTENT["base_url"]).hostname}
 
 
-def test_external_links_are_only_known_hosts(built):
-    for f in pages(built):
+@pytest.mark.parametrize("private", [True, False])
+def test_external_links_are_only_known_hosts(tmp_path, private):
+    out = tmp_path / "out"
+    build(out, {**CONTENT, "private": private})
+    for f in pages(out):
         for link in parse(f).links:
             parts = urlsplit(link)
             if parts.scheme in ("http", "https"):
@@ -120,7 +126,7 @@ def without(item, key):
     return {k: v for k, v in item.items() if k != key}
 
 
-A_PROGRAM = {"slug": "one", "title": "One", "intro": "First", "sessions": []}
+A_PROGRAM = {"slug": "one", "title": "One", "intro": "First", "safety": EPILEPSY["safety"], "sessions": []}
 
 
 @pytest.mark.parametrize("key", ["slug", "title", "intro"])
