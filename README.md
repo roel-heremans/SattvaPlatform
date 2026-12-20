@@ -16,7 +16,11 @@ Where things are:
 
 ## 1. Preview on your computer
 
-Needs Python 3 and Jinja2 (`pip install -r requirements.txt`, ideally in `.venv/`, which `build-output.sh` uses when it exists).
+Needs Python 3. Once, make the environment (`build-output.sh` uses `.venv/` when it exists):
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
 
 **Without the emulators** (text, layout and links only):
 
@@ -67,7 +71,7 @@ npm run test:rules                # firestore.rules, against the emulator
 
 `npm run test:rules` needs Java 21: run `tools/setup-java.sh` once, or have Java on your PATH. Run `npm ci` first on a fresh checkout.
 
-GitHub runs the same four steps (pytest, `npm ci`, `npm test`, `npm run test:rules`) on every push and pull request. It deploys only after they pass, and only from `main`.
+GitHub runs the same four steps (pytest, `npm ci`, `npm test`, `npm run test:rules`) on every push and pull request. It deploys only after they pass, and only from `main`. A run you start by hand (Actions tab, Run workflow) only tests: it never publishes.
 
 ## 3. Add or change a session or program
 
@@ -79,11 +83,11 @@ Text lives in `src/content.py`, under `"programs"`.
 2. Add an entry to the program's `"sessions"` list. Order in the list is the order on the site. Each session has:
    - `slug`: lowercase letters, digits and hyphens only, for example `session-2`. It is part of the web address. Never use an underscore.
    - `title`, `minutes`, `needs` (a list), `steps` (a list), and `day` (for example `"Monday"`, or `None`).
-3. Run `./build-output.sh` and `python3 -m pytest -q`. Check the page in the preview.
+3. Run `./build-output.sh` and `.venv/bin/python -m pytest -q`. Check the page in the preview.
 4. Commit and push to `main`. GitHub tests, builds and publishes it, usually within a few minutes.
 5. Open `/admin/` on the live site, find the session under **Videos**, paste the YouTube link and press **Save link**. Until you do, the session page says the video will be there shortly.
 
-**New program:** add another entry to `"programs"` with its own `slug`, `title`, `intro`, `safety` and `sessions`. No template change is needed. Add it to `nav` and `footer_links` if you want it in the header and footer. Then open the admin page to set who can watch it (section 6).
+**New program:** add another entry to `"programs"` with its own `slug`, `title`, `intro`, `safety` and `sessions`. No template change is needed. Add it to `nav` and `footer_links` if you want it in the header and footer, for example `{"label": "Program", "page": "my-program"}` and `{"label": "Safety", "page": "my-program/safety"}` (the page is the program slug, or `<slug>/safety` for its safety page). Then open the admin page to set who can watch it (section 6).
 
 **Changing text** works the same way: edit, test, push. Changing a video link needs no push, only the admin page.
 
@@ -96,20 +100,20 @@ Neither setting protects the videos. The database rules do (sections 4 and 6).
 
 ## 4. Set up Firebase (free Spark plan, no card)
 
-**Never set up billing.** If the console asks for a card or a billing account anywhere, stop and do not continue that step.
+**Never set up billing.** Spark needs no card. If the console asks for a card or a billing account anywhere, stop and do not continue that step.
 
 Do this once, in the Firebase console, signed in with the Google account that should own the project. The menu names change now and then. Where a name below differs a little on screen, take the closest one.
 
-1. **Create the project.** Add project, choose a name. When it asks about Google Analytics, switch it off: the site uses no analytics.
-2. **Turn on sign-in.** Security, then Authentication, then Get started. On the Sign-in method tab, turn on **Google** and **Email/Password** (only the first switch of Email/Password; leave "Email link" off). Google asks for a support email address for the project: choose one.
+1. **Create the project.** Add project, choose a name. When it asks about Google Analytics, switch it off: the site uses no analytics (check this prompt on screen).
+2. **Turn on sign-in.** Security, then Authentication, then Get started. On the Sign-in method tab, turn on **Google** and **Email/Password** (only the first switch of Email/Password; leave "Email link" off). Google may ask for a support email address for the project: choose one (check this on screen).
 3. **Create the database.** Databases & Storage, then Firestore, then Create database. Choose a location in the EU, for example `eur3` (Europe multi-region) or a single EU region such as Frankfurt or Belgium. **The location can't be changed later.** For the starting rules choose production mode; you paste the real rules in step 6.
-4. **Allow the site's address.** Authentication, then Settings, then Authorized domains. Add `roel-heremans.github.io`. Without this, Google sign-in fails on the live site. `localhost` is not needed: on your own computer the site uses the emulators.
-5. **Register a web app.** On the project overview press the web icon (`</>`), give it a nickname, and register it. Skip Firebase Hosting: the site is on GitHub Pages. The console shows a `firebaseConfig` block (you can find it again under Project settings, General, Your apps). Copy `apiKey`, `authDomain`, `projectId` and `appId` into `assets/js/config.js`. Leave the other values out. These values are public by design: they only say which project to use. `firestore.rules` is what protects the data, not hiding them. Until all four are filled in, the live site says that signing in is not available yet.
+4. **Allow the site's address.** Authentication, then Settings, then Authorized domains (check this menu on screen). Add `roel-heremans.github.io`. Without it, Google sign-in fails on the live site. The address confirmation and password reset emails can fail too: the site sends its own address as the link people return to, and Firebase's documentation says that return link must be on the list of authorized domains. `localhost` is not needed: on your own computer the site uses the emulators.
+5. **Register a web app.** On the project overview press the web icon (`</>`), give it a nickname, and register it. Skip Firebase Hosting: the site is on GitHub Pages. The console shows a `firebaseConfig` block (you can find it again under Project settings, General, Your apps; check this on screen). Copy `apiKey`, `authDomain`, `projectId` and `appId` into `assets/js/config.js`. Leave the other values out. These values are public by design: they only say which project to use. `firestore.rules` is what protects the data, not hiding them. Until all four are filled in, the live site says that signing in is not available yet.
 6. **Publish the rules.** Firestore, then Rules. Replace everything in the editor with the whole of `firestore.rules`, and press **Publish**. **Do this again every time `firestore.rules` changes**, because the console does not read the file from GitHub.
 7. **Add the first admin by hand.** The site can't make admins, on purpose.
    1. Create an account on the live site with the address you want as admin (or use Google), and confirm the address.
    2. In the console: Authentication, then Users. Copy that user's **User UID**.
-   3. Firestore, then Data, then Start collection. Collection ID `admins`, Document ID the UID you copied. Add no fields (if the console insists on one, the rules don't read fields, so a field named `x` is fine). Save.
+   3. Firestore, then Data, then Start collection. Collection ID `admins`, Document ID the UID you copied. Add no fields (if the console insists on one, the rules don't read fields, so a field named `x` is fine; check this on screen). Save.
    4. Reload `/admin/` on the live site. Only an account with a confirmed address can be an admin.
 
    To add a second admin later, repeat steps 2 and 3 for that person.
@@ -149,13 +153,13 @@ Three places, and the first two are on the site and the third is in the console:
 
 1. **Members** on the admin page: press **Delete record** next to them. This removes their name, address and contact permission.
 2. **Invites** on the admin page: remove their address, if it is on the list.
-3. The sign-in account: Firebase console, Authentication, Users, delete the user.
+3. The sign-in account: Firebase console, Authentication, Users, delete the user (check this menu on screen).
 
 People can also delete their own account on the account page. That removes their member record and sign-in account, but not their invite. Remove that yourself as in step 2.
 
 ## 7. First publication (you decide this)
 
-**Roel decides when and whether to do this.** It makes the code public and puts the site online. Nothing has been pushed or created on GitHub or Firebase yet.
+**Roel decides when and whether to do this.** It makes the code public and puts the site online.
 
 1. Create a public GitHub repository named `SattvaPlatform` under the `roel-heremans` account. The public address then matches `base_url` in `src/content.py` (`https://roel-heremans.github.io/SattvaPlatform/`). If you pick another name or account, change `base_url`.
 2. In the repo: Settings, then Pages, then Build and deployment, then Source: choose **GitHub Actions**.
@@ -183,9 +187,3 @@ Tick all of these first.
 - YouTube may show ads. We can't switch them off.
 - The create-account form tells a visitor whether an address already has an account.
 - Adding a program or session needs a push. Video links and access do not.
-
-## Where each README step was checked
-
-- Against the code in this repo: preview and test commands (run here), the emulator admin commands (run here), session fields and slug rules, `reviewed` and `private`, the admin buttons and messages, the removal steps, `firestore.rules` and `config.js`.
-- Against Firebase's current documentation: Google sign-in under Security, Authentication; Firestore creation and its steps; the permanent location and the EU locations; the email template options and that the confirmation body is not editable; the web app registration.
-- **Not found in the documentation pages, so check on screen:** the exact menu for Authorized domains, the place where the web config is shown again, "Delete user" under Authentication, Users, the support email prompt, and the Analytics prompt.

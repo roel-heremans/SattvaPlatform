@@ -69,3 +69,11 @@ def test_nothing_is_sent_anywhere_but_github_pages(workflow):
     text = WORKFLOW.read_text(encoding="utf-8").lower()
     for word in ("strato", "secrets.", "firebase deploy", "ftp"):
         assert word not in text
+
+
+def test_no_step_may_fail_silently_and_pull_request_target_is_not_used(workflow):
+    assert "pull_request_target" not in triggers(workflow)
+    for job in workflow["jobs"].values():
+        assert "continue-on-error" not in job
+        for step in job["steps"]:
+            assert "continue-on-error" not in step
