@@ -67,7 +67,7 @@ CONTENT = {
     "private": True,
     # Shown on program pages, beside the sign-in button of a session and above the form for a new account.
     # Change it when you open a program to everyone; "" shows nothing.
-    "invitation_note": "For now, videos are for people we have invited.",
+    "invitation_note": "",
     "contact_email": "info@sattva-reset.com",
     "meta_description": "Yoga videos to follow at home, by Roel and Nina of Sattva Reset.",
     # Pages: id, slug ("" is the home page; otherwise lowercase letters, digits, hyphens),
