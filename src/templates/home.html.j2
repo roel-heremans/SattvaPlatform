@@ -16,7 +16,7 @@
 {% for program in content.programs %}      <article class="card">
         <h3>{{ program.title }}</h3>
         <p>{{ program.intro }}</p>
-        <p><a href="{{ url(program.slug) }}">{{ home.program_link }}</a></p>
+        <p><a class="btn" href="{{ url(program.slug) }}">{{ home.program_link }}</a></p>
       </article>
 {% endfor %}    </div>
 {% else %}    <p>{{ home.no_programs }}</p>

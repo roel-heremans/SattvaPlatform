@@ -242,7 +242,8 @@ CONTENT = {
         "no_programs": "Our first program is being prepared. It will be by invitation to begin with.",
         "program_link": "See the program",
         "teachers_heading": "Who teaches",
-        # The texts are the ones on sattva-reset.com, one entry per paragraph.
+        # The texts come from sattva-reset.com, one entry per paragraph. Roel's leaves out the
+        # dynamic style and the inversions, which don't belong to a program like this one.
         "teachers": [
             {
                 "name": "Roel",
@@ -255,11 +256,9 @@ CONTENT = {
                     "Originally trained in Hong Kong and later completing his 500-hour Hatha Yoga teacher "
                     "training in Tibet. His path into yoga grew from a background in data science and "
                     "academia into a lifelong dedication to intelligent movement and conscious practice.",
-                    "His teaching style is dynamic, progressive, and precise. With a strong focus on "
-                    "alignment and intelligent sequencing, Roel guides students to deepen their asana "
-                    "practice safely and sustainably. Inversions are one of his specialties — always "
-                    "introduced with clarity and care — offering students the opportunity to shift "
-                    "perspective, both physically and mentally.",
+                    "His teaching style is progressive and precise. With a strong focus on alignment "
+                    "and intelligent sequencing, Roel guides students to deepen their asana practice "
+                    "safely and sustainably.",
                     "Breathwork and yogic philosophy are woven seamlessly into his structured and "
                     "thoughtfully designed classes. For Roel, every asana has a purpose. Every breath "
                     "counts.",
