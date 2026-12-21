@@ -7,7 +7,8 @@ import {
   saveAndShow, saveError, withinLimit,
 } from "./admin-logic.js";
 import {
-  deleteMember, isAdmin, listInvites, listMembers, listPrograms, listVideos, removeInvite, removeVideo,
+  deleteMember, giveCourse, isAdmin, listBuyers, listInvites, listMembers, listPrograms, listVideos, removeBuyer,
+  removeInvite, removeVideo,
   saveInvites, saveVideo, setAccess,
 } from "./firebase-admin-calls.js";
 import { isConfigured, onUser, signOut } from "./firebase.js";
@@ -16,7 +17,9 @@ import { act, clearMessages, copyText, onSubmit, reloadWhenOnline, say, show } f
 
 const $ = (id) => document.getElementById(id);
 const catalog = JSON.parse($("catalog").textContent);
-const programs = catalog.filter((row, i) => catalog.findIndex(({ program }) => program === row.program) === i);
+const allPrograms = catalog.filter((row, i) => catalog.findIndex(({ program }) => program === row.program) === i);
+const programs = allPrograms.filter(({ paid }) => !paid); // only their buyers can watch the others
+const courses = allPrograms.filter(({ paid }) => paid);
 
 let turns = 0; // goes up when the account is checked again; work for an earlier turn is then void
 let toolsShown = false; // whether an admin sees the lists
@@ -214,7 +217,7 @@ function drawInvites(invites) {
     const remove = button("Remove", `Remove ${email} from the invite list`);
     remove.addEventListener("click", () => ask(remove, [
       `Remove ${email} from the invite list?`,
-      "They can then only watch programs that are open to everyone.",
+      "They can then only watch programs that are open to everyone, and courses they have bought.",
     ], "Yes, remove", () => change($("invited-message"), () => saveAndShow({
       save: () => removeInvite(email), done: `${email} is no longer on the invite list.`,
       refresh: showInvites, unknown: unknownCount("invite-count"),
@@ -305,6 +308,55 @@ $("copy-button").addEventListener("click", async () => {
   }, { describe: (error) => (turn === turns ? `Nothing was copied. ${readError(error)}` : "") });
   copying = false;
 });
+
+// --- Buyers of a course. Without a course the page doesn't have this part. ---
+
+function drawBuyers(buyers) {
+  if (!courses.length) return;
+  const time = ({ addedAt }) => addedAt?.toMillis?.() ?? 0;
+  const newestFirst = [...buyers].sort((a, b) => time(b) - time(a));
+  $("buyer-count").textContent = buyers.length;
+  redraw($("buyers-list-heading"), () => $("buyer-list").replaceChildren(...newestFirst.map((buyer) => {
+    const title = courses.find(({ program }) => program === buyer.program)?.programTitle ?? buyer.program;
+    const row = document.createElement("li");
+    const remove = button("Remove access", `Remove the access of ${buyer.email} to ${title}`);
+    remove.addEventListener("click", () => ask(remove, [
+      `Remove the access of ${buyer.email} to ${title}?`,
+      "They can't watch it any more. This doesn't give any money back: do that in PayPal.",
+    ], "Yes, remove", () => change($("buyer-message"), () => saveAndShow({
+      save: () => removeBuyer(buyer.id), done: `${buyer.email} no longer has access.`,
+      refresh: showBuyers, unknown: unknownCount("buyer-count"),
+    }))));
+    row.append(
+      element("p", buyer.email, "record-name"),
+      element("p", title),
+      element("p", buyer.source === "paypal"
+        ? `Paid with PayPal on ${date(buyer.addedAt)}, order ${buyer.orderId}`
+        : `Given by hand on ${date(buyer.addedAt)}`),
+      remove,
+    );
+    return row;
+  })));
+}
+const readBuyers = () => (courses.length ? listBuyers() : []); // the database may not know them yet
+const showBuyers = reader(readBuyers, drawBuyers);
+
+if (courses.length) {
+  onChange($("buyer-form"), async () => {
+    const { valid: [email, second], invalid } = parseInvites($("buyer-email").value);
+    if (!email || second || invalid.length) throw explained("Please enter one valid email address.");
+    const program = $("buyer-program").value;
+    const { data } = await inTime(showBuyers);
+    // Also keeps the PayPal order of someone who paid.
+    if (data.some(({ id }) => id === `${program}_${email}`)) return `${email} already has access.`;
+    const text = await saveAndShow({
+      save: () => giveCourse(program, email), done: `${email} now has access.`,
+      refresh: showBuyers, unknown: unknownCount("buyer-count"),
+    });
+    $("buyer-email").value = "";
+    return text;
+  });
+}
 
 // --- Videos ---
 
@@ -418,20 +470,21 @@ const showAccess = reader(listPrograms, (settings) => accessRows.forEach((row) =
 
 /** Empties everything that came from the database or was typed, before someone else may see it. */
 function clearTools() {
-  for (const id of ["invite-list", "member-list", "video-list", "access-list"]) $(id).replaceChildren();
-  for (const id of ["invite-count", "member-count"]) $(id).textContent = "";
-  for (const id of ["invite-emails", "copy-emails"]) $(id).value = "";
+  for (const id of ["invite-list", "member-list", "buyer-list", "video-list", "access-list"]) $(id)?.replaceChildren();
+  for (const id of ["invite-count", "member-count", "buyer-count"]) if ($(id)) $(id).textContent = "";
+  for (const id of ["invite-emails", "copy-emails", "buyer-email"]) if ($(id)) $(id).value = "";
   $("copy-by-hand").hidden = true;
   clearMessages();
 }
 
-function drawTools([invites, members, videos, settings]) {
+function drawTools([invites, members, videos, settings, buyers]) {
   videoRows = catalog.map(videoRow);
   accessRows = programs.map(accessRow);
   $("video-list").replaceChildren(...videoRows.map(({ node }) => node));
   $("access-list").replaceChildren(...accessRows.map(({ node }) => node));
   drawInvites(invites);
   drawMembers(members);
+  drawBuyers(buyers);
   videoRows.forEach((row) => row.update(videos));
   accessRows.forEach((row) => row.update(settings));
 }
@@ -452,7 +505,7 @@ function showProblem(error) {
 /** Reads the lists, and again if the save of a row ended meanwhile: they could still be without it. */
 async function load() {
   const before = settled;
-  const lists = await Promise.all([listInvites(), listMembers(), listVideos(), listPrograms()]);
+  const lists = await Promise.all([listInvites(), listMembers(), listVideos(), listPrograms(), readBuyers()]);
   return before === settled ? lists : load();
 }
 

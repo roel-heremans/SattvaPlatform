@@ -11,6 +11,7 @@ Where things are:
 | Browser code (sign-in, admin, player) | `assets/js/` |
 | Firebase web settings | `assets/js/config.js` |
 | Who may read and write what | `firestore.rules` |
+| Courses for sale: text, prices, payment service | `src/blissbody.py`, `payments/prices.json`, `payments/` |
 | Tests | `tests/` (Python), `tests/js/` and `tests/rules/` (Node), `tests/e2e/` (in a browser) |
 | Publishing | `.github/workflows/deploy.yml` |
 
@@ -229,7 +230,53 @@ Tick all of these first.
 - [ ] Session 2 is added, and its practices have been medically reviewed too.
 - [ ] You have set `private` as you want it.
 
+## 8. Sell a course
+
+"Blissbody" is a paid course. Someone pays once with PayPal, a small service at Cloudflare (`payments/`) checks the payment with PayPal and notes the buyer in the database, and `firestore.rules` then lets that person watch. Being invited gives no access to a paid course, and a paid course can't be opened to everyone.
+
+It is listed under `"upcoming"` in `src/content.py`, so it is **not on the published site yet**. To see it on your own computer: `UPCOMING=1 ./build-output.sh`, then preview it as in section 1. The price is in `payments/prices.json`, for the page and the payment alike.
+
+**Before it is published**
+
+- [ ] Nina has checked the titles, the safety page and the English subtitles.
+- [ ] Every session in `src/blissbody.py` has its `steps`, and `reviewed` is `True`.
+- [ ] The videos are on YouTube as unlisted, with subtitles.
+- [ ] An accountant or lawyer has checked the sales tax, invoices, the cancellation text beside the pay button, the confirmation that a buyer must receive, and the seller details. The texts here are a proposal, not legal advice.
+
+**Set it up, in this order**
+
+1. **Rules.** Publish the new `firestore.rules` (section 4, part 1, step 4). Do this first: otherwise the admin page can't read the list of buyers.
+2. **PayPal.** Signed in as Nina on developer.paypal.com, under Apps & Credentials, make an app. It has a client ID and a secret, one pair for "Sandbox" (tests) and one for "Live".
+3. **Google.** In the Google Cloud console of the Firebase project, make a service account with only the role "Cloud Datastore User", and make a JSON key for it. This key can read and change the whole database: never commit it, and delete the file after step 4.
+4. **Cloudflare.** Make a free account; it should not need a card, and if it asks for one, stop. Put the sandbox client ID in `payments/wrangler.toml`. Then, in `payments/`:
+
+```
+npx wrangler deploy
+npx wrangler secret put PAYPAL_SECRET
+npx wrangler secret put GOOGLE_SERVICE_ACCOUNT
+```
+
+   The last one wants the whole content of the JSON file.
+
+5. **The site.** Fill in `service` (the address that `wrangler deploy` printed, without a slash at the end) and `paypalClientId` in `assets/js/config.js`. Move `BLISSBODY` from `"upcoming"` to `"programs"`, and change the links in `nav`, for example to `{"label": "Blissbody", "page": "blissbody"}`. Commit and push.
+6. **The videos.** Paste their links on the admin page.
+7. **Test** with a PayPal sandbox buyer: buy, watch, and see the buyer on the admin page. Then remove that buyer.
+8. **Go live.** In `payments/wrangler.toml` use `https://api-m.paypal.com` and the live client ID, deploy again, and set the live `PAYPAL_SECRET`. Put the live client ID in `config.js` and push. Buy it once yourself for real, and give the money back in PayPal.
+
+Until step 5 is done, the page of the course says that it can't be bought here yet.
+
+**Every day**
+
+- Someone paid by bank transfer, or bought the course on Nina's old site: **Course buyers** on the admin page, **Give access**. Write to them yourself.
+- Giving money back: do it in PayPal, and then press **Remove access**. PayPal doesn't do that by itself.
+- "We couldn't finish checking your payment": the person can press **Check my payment** or reload. If it stays, look in PayPal whether they paid and give access by hand.
+- Changing the price: change `payments/prices.json`, run `npx wrangler deploy` in `payments/` and push, right after each other. In between, buying fails without taking money.
+- If the site moves to its own address, change `ALLOWED_ORIGINS` in `payments/wrangler.toml` too.
+
 ## Known limits
+
+- Someone who bought a course can pass on its video links, like any unlisted YouTube link.
+- The titles and written steps of a paid course are readable by everyone. Only the videos are protected.
 
 - An unlisted YouTube link can be passed on by anyone who can watch. We accept this.
 - YouTube may show ads. We can't switch them off.

@@ -222,6 +222,11 @@ export async function getVideo(program, session) {
   return video && { youtubeId: video.youtubeId };
 }
 
+/** Whether this person has the course. Fails with permission-denied for an out-of-date token. */
+export async function hasCourse(program, email) {
+  return await read("buyers", `${program}_${email.toLowerCase()}`) !== null;
+}
+
 // --- Deleting an account ---
 
 /** True if this person signs in again with a password, false if with Google. */

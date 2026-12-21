@@ -31,6 +31,24 @@ service cloud.firestore {
       return exists(path) && get(path).data.access == 'open';
     }
 
+    // Courses for sale: only their buyers can watch, also if someone is invited or a setting is missing.
+    // The same programs as in payments/prices.json; tests/test_paid.py compares them.
+    function isPaid(program) {
+      return program in ['blissbody'];
+    }
+
+    function buyerId(program) {
+      return program + '_' + request.auth.token.email.lower();
+    }
+
+    function hasBought(program) {
+      return exists(/databases/$(database)/documents/buyers/$(buyerId(program)));
+    }
+
+    function mayWatch(program) {
+      return isPaid(program) ? hasBought(program) : (isInvited() || isOpen(program));
+    }
+
     // --- What may be stored ---
 
     function hasExactly(data, fields) {
@@ -56,14 +74,28 @@ service cloud.firestore {
         : data.contactOkAt == before.contactOkAt;
     }
 
+    function isEmail(text) {
+      return text.matches("^[a-z0-9.!#$%&'*+=?^_`{|}~-]+@[a-z0-9-]+([.][a-z0-9-]+)+$");
+    }
+
     function isValidInvite(email, data) {
-      return email.matches("^[a-z0-9.!#$%&'*+=?^_`{|}~-]+@[a-z0-9-]+([.][a-z0-9-]+)+$")
+      return isEmail(email)
         && hasExactly(data, ['addedAt'])
         && data.addedAt is timestamp;
     }
 
+    // Access that an admin gives by hand. The payment service writes "paypal" ones, past these rules.
+    function isValidGift(id, data) {
+      return hasExactly(data, ['program', 'email', 'source', 'addedAt'])
+        && data.program is string && isPaid(data.program)
+        && data.email is string && isEmail(data.email)
+        && id == data.program + '_' + data.email
+        && data.source == 'admin'
+        && data.addedAt == request.time;
+    }
+
     function isValidProgram(program, data) {
-      return program.matches('^[a-z0-9-]+$')
+      return program.matches('^[a-z0-9-]+$') && !isPaid(program)
         && hasExactly(data, ['access'])
         && data.access in ['invite', 'open'];
     }
@@ -109,9 +141,16 @@ service cloud.firestore {
     // the stored data, so that a missing video is "not found" rather than "denied".
     match /videos/{videoId} {
       allow get: if isAdmin()
-        || (hasConfirmedEmail() && (isInvited() || isOpen(videoId.split('_')[0])));
+        || (hasConfirmedEmail() && mayWatch(videoId.split('_')[0]));
       allow list, delete: if isAdmin();
       allow create, update: if isAdmin() && isValidVideo(videoId, request.resource.data);
+    }
+
+    // Who has a course: the document ID is {program}_{email in lowercase}. People can look up their own.
+    match /buyers/{id} {
+      allow get: if isAdmin() || (hasConfirmedEmail() && id == buyerId(id.split('_')[0]));
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin() && isValidGift(id, request.resource.data);
     }
 
     // Admins are added by hand in the Firebase console.

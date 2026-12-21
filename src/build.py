@@ -1,10 +1,14 @@
 """
 Generate output/ from src/content.py and src/templates/.
 Run from the project root: python src/build.py   (or ./build-output.sh)
+With UPCOMING=1 it also shows the programs that aren't published yet.
 """
+import json
+import os
 import re
 import shutil
 import sys
+from itertools import groupby
 from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
@@ -38,8 +42,19 @@ def _check_links(name, links, page_ids):
 RESERVED_PROGRAM_SLUGS = {"privacy", "sign-in", "account", "admin", "assets"}
 RESERVED_SESSION_SLUGS = {"safety"}
 SESSION_FIELDS = (("title", "title"), ("minutes", "length in minutes"), ("steps", "steps"))
-SAFETY_FIELDS = ("intro", "points", "short", "emergency_heading", "emergency_intro", "emergency_calls",
-                 "firstaid_heading", "firstaid", "emergency_source_note", "our_note")
+SAFETY_FIELDS = ("intro", "points", "short")
+# Seizure first aid. A free program can't do without it; a paid course may leave all of it out.
+EMERGENCY_FIELDS = ("emergency_heading", "emergency_intro", "emergency_calls",
+                    "firstaid_heading", "firstaid", "emergency_source_note", "our_note")
+# What a program and a session may have besides the fields that the build asks for.
+PROGRAM_EXTRAS = {
+    "price": None,  # the program's entry in payments/prices.json: people have to buy it
+    "eyebrow": "", "language_note": "", "includes": (),
+    "draft_notice": "",  # instead of the site's own, while "reviewed" is False
+    "video_shape": "upright",  # or "wide"
+}
+SESSION_EXTRAS = {"group": "", "about": ()}
+PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
 
 
 def _require_text(where: str, item: dict, key: str) -> None:
@@ -78,9 +93,18 @@ def check_programs(programs: list[dict]) -> list[str]:
         safety = program.get("safety")
         if not safety or not isinstance(safety, dict):
             raise ContentError(f"program {slug}: missing safety (the text of its safety page)")
-        for key in SAFETY_FIELDS:
+        needed = SAFETY_FIELDS
+        if not program.get("price") or any(safety.get(key) for key in EMERGENCY_FIELDS):
+            needed += EMERGENCY_FIELDS
+        for key in needed:
             if not safety.get(key):
                 raise ContentError(f"program {slug}: safety: missing {key}")
+        if program.get("price") and program["price"] not in PRICES:
+            raise ContentError(f"program {slug}: no price {program['price']!r} in payments/prices.json")
+        if program.get("price") and program["price"] != slug:
+            raise ContentError(f"program {slug}: its price must have the same name as its slug")
+        if program.get("video_shape", "upright") not in ("upright", "wide"):
+            raise ContentError(f"program {slug}: video_shape must be upright or wide")
         seen_sessions = set()
         for session_number, session in enumerate(program.get("sessions") or [], 1):
             _require_text(f"{slug}: session {session_number}", session, "slug")
@@ -99,13 +123,32 @@ def check_programs(programs: list[dict]) -> list[str]:
     return warnings
 
 
+def price_label(price: dict) -> str:
+    """For example "€65", or "€65.50"."""
+    if price["currency"] != "EUR":
+        raise ContentError(f"no way to write prices in {price['currency']!r}")
+    return "€" + price["amount"].removesuffix(".00")
+
+
 def complete_programs(programs: list[dict]) -> list[dict]:
     """The programs with every detail that may be left out filled in, so that the templates can rely on them."""
-    return [{**program, "reviewed": bool(program.get("reviewed")), "sessions": [
-        {"slug": session["slug"], "title": session.get("title") or session["slug"],
-         "minutes": session.get("minutes"), "day": session.get("day"),
-         "needs": session.get("needs") or [], "steps": session.get("steps") or []}
-        for session in program.get("sessions") or []]} for program in programs]
+    completed = []
+    for program in programs:
+        sessions = [{**SESSION_EXTRAS, **{key: session[key] for key in SESSION_EXTRAS if session.get(key)},
+                     "slug": session["slug"], "title": session.get("title") or session["slug"],
+                     "minutes": session.get("minutes"), "day": session.get("day"),
+                     "needs": session.get("needs") or [], "steps": session.get("steps") or []}
+                    for session in program.get("sessions") or []]
+        price = PRICES[program["price"]] if program.get("price") else None
+        completed.append({**PROGRAM_EXTRAS, **program, "reviewed": bool(program.get("reviewed")),
+                          "price": price and price_label(price), "sessions": sessions,
+                          "groups": [(name, list(group)) for name, group in groupby(sessions, lambda s: s["group"])]})
+    return completed
+
+
+def with_upcoming(content: dict) -> dict:
+    """The site with the programs that aren't published yet."""
+    return {**content, "programs": [*content["programs"], *content["upcoming"]]}
 
 
 def generated_pages(content: dict) -> list[dict]:
@@ -133,7 +176,7 @@ def generated_pages(content: dict) -> list[dict]:
 def catalog(programs: list[dict]) -> list[dict]:
     """Every session, for the admin page. It holds nothing that isn't on the public pages."""
     return [{"program": program["slug"], "programTitle": program["title"],
-             "reviewed": program["reviewed"],
+             "reviewed": program["reviewed"], "paid": bool(program["price"]),
              "session": session["slug"], "sessionTitle": session["title"]}
             for program in programs for session in program["sessions"]]
 
@@ -195,7 +238,14 @@ def build(out_dir: Path, content: dict) -> list[str]:
         target = page_path(pages[page_id]) + (f"#{anchor}" if anchor else "")
         return rel(ctx["path"], target)
 
+    def length(session):
+        text = content["program_text"]
+        if not session["minutes"]:
+            return text["length_unknown"]
+        return text["one_minute"] if session["minutes"] == 1 else text["minutes"].format(session["minutes"])
+
     env.globals["url"] = url
+    env.globals["length"] = length
     env.globals["catalog"] = catalog
 
     for page in all_pages:
@@ -209,7 +259,8 @@ def build(out_dir: Path, content: dict) -> list[str]:
 
 
 def main():
-    for warning in build(OUT_DIR, CONTENT):
+    content = with_upcoming(CONTENT) if os.environ.get("UPCOMING") == "1" else CONTENT
+    for warning in build(OUT_DIR, content):
         print(f"warning: {warning}")
     print(f"Done. Output is in {OUT_DIR}")
 

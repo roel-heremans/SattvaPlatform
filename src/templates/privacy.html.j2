@@ -5,7 +5,8 @@
   <div class="container narrow">
     <h1>{{ page.title }}</h1>
     <p class="session-meta">Last updated: {{ pv.updated }}</p>
-{% for sec in pv.sections %}    <h2>{{ loop.index }}. {{ sec.heading }}</h2>
+{% set buying = [content.privacy_buying] if content.programs | selectattr("price") | list else [] %}
+{% for sec in pv.sections[:4] + buying + pv.sections[4:] %}    <h2>{{ loop.index }}. {{ sec.heading }}</h2>
 {% for para in sec.get('paragraphs', []) %}    <p>{{ para }}{% if sec.get('cnpd') and loop.last %}<a href="https://www.cnpd.pt" rel="noopener">www.cnpd.pt</a>.{% endif %}</p>
 {% endfor %}{% if sec.get('controller') %}    <p><strong>{{ pv.controller }}</strong><br>Email: <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
 {% endif %}{% if sec.get('items') %}    <ul>

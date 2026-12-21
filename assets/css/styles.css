@@ -159,6 +159,12 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     #player::before { content: ""; display: block; padding-top: 177.78%; }
     #player iframe { position: absolute; top: 0; left: 0; height: 100%; }
 }
+/* A program whose videos are filmed widescreen. */
+#player.wide { max-width: none; }
+#player.wide iframe { aspect-ratio: 16 / 9; }
+@supports not (aspect-ratio: 16 / 9) {
+    #player.wide::before { padding-top: 56.25%; }
+}
 @media (scripting: none) { [data-view="loading"] { display: none; } }
 
 /* Sign-in and account pages */
@@ -188,7 +194,24 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     background: none; border: 0; text-decoration: underline; text-underline-offset: 3px;
 }
 
+/* Programs for sale */
+.card-eyebrow { color: var(--muted); margin-bottom: 8px; }
+.container.narrow .session-group { margin-top: 32px; }
+.buy { background: var(--off-white); border-top: 3px solid var(--gold); padding: 24px 28px; margin: 32px 0; }
+.container.narrow .buy h2 { font-size: 30px; margin: 0 0 12px; }
+.buy .price { font-size: 22px; font-weight: 500; margin-bottom: 12px; }
+.buy [data-view], .buy ul + div { margin-top: 24px; }
+.buy .message:not(:empty) { background: var(--white); }
+.container.narrow .buy .btn { margin: 16px 12px 0 0; }
+#paypal-buttons { max-width: 480px; }
+#paypal-buttons:not(:empty) { margin-top: 24px; }
+
 /* Admin page */
+.account select {
+    width: 100%; min-height: 52px; padding: 10px 14px; margin-top: 6px;
+    font: inherit; color: var(--text); background: var(--white);
+    border: 1px solid var(--muted); border-radius: 4px;
+}
 .btn:disabled { opacity: .5; cursor: default; }
 .account textarea { display: block; resize: vertical; }
 .container.narrow .records { list-style: none; padding-left: 0; }

@@ -8,6 +8,7 @@ import { act, clearMessages, say, show } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const { program, session } = $("video").dataset;
+const isPaid = "paid" in $("video").dataset;
 const here = location.pathname + location.search;
 
 let user = null;
@@ -38,10 +39,11 @@ async function check(current) {
   user = current;
   for (const place of document.querySelectorAll("[data-user-email]")) place.textContent = user?.email ?? "";
   showState("loading");
-  const { state, youtubeId, error } = await resolveAccess({
+  const { state: found, youtubeId, error } = await resolveAccess({
     user, getMember, getVideo: () => getVideo(program, session),
   });
   if (turn !== turns) return null;
+  const state = isPaid && found === "not-invited" ? "not-bought" : found;
   if (state === "error") {
     showProblem(error);
     return "problem";

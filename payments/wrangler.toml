@@ -1,0 +1,11 @@
+# Settings of the payment service. Nothing here is secret: see "Sell a course" in the README for the two that are.
+name = "sattva-payments"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FIREBASE_PROJECT = "sattva-platform"
+ALLOWED_ORIGINS = "https://roel-heremans.github.io"
+# PayPal's test environment. For real payments: https://api-m.paypal.com, with the live client ID and secret.
+PAYPAL_API = "https://api-m.sandbox.paypal.com"
+PAYPAL_CLIENT_ID = ""

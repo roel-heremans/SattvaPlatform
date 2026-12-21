@@ -19,19 +19,26 @@ const TYPES = {
 const BUILD = `
 import sys
 sys.path.insert(0, "src")
-from build import build
+from build import build, with_upcoming
 from content import CONTENT
-build(sys.argv[1], CONTENT)
+build(sys.argv[1], with_upcoming(CONTENT))
 `;
 
 /** The first session of the first program. Tests use these instead of fixed names and texts. */
 export const example = {};
+/** The first course that is for sale, published or not. */
+export const course = {};
 
 export async function buildSite() {
   const venv = path.join(REPO, ".venv/bin/python");
   await promisify(execFile)(existsSync(venv) ? venv : "python3", ["-c", BUILD, SITE], { cwd: REPO });
   const admin = await readFile(path.join(SITE, "admin/index.html"), "utf8");
   const [first] = JSON.parse(admin.match(/id="catalog">(.*?)<\/script>/s)[1]);
+  const forSale = JSON.parse(admin.match(/id="catalog">(.*?)<\/script>/s)[1]).find(({ paid }) => paid);
+  Object.assign(course, {
+    program: forSale.program, page: `${forSale.program}/`,
+    session: `${forSale.program}/${forSale.session}/`, video: `videos/${forSale.program}_${forSale.session}`,
+  });
   Object.assign(example, {
     program: first.program,
     page: `${first.program}/${first.session}/`, // of the session

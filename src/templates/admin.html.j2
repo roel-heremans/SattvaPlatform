@@ -24,7 +24,7 @@
       <section aria-labelledby="invites-heading">
         <h2 id="invites-heading">{{ a.invites_heading }}</h2>
         <p>{{ a.invites_text }}</p>
-{% if content.programs | rejectattr("reviewed") | list %}        <p class="draft-notice">{{ a.invites_unreviewed }}</p>
+{% if content.programs | rejectattr("price") | rejectattr("reviewed") | list %}        <p class="draft-notice">{{ a.invites_unreviewed }}</p>
 {% endif %}        <form id="invite-form" method="post">
           <label for="invite-emails">{{ a.invites_label }}</label>
           <textarea id="invite-emails" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="invite-hint" required></textarea>
@@ -50,7 +50,26 @@
         <ul class="records" id="member-list"></ul>
       </section>
 
-      <section aria-labelledby="videos-heading">
+{% set paid = content.programs | selectattr("price") | list %}
+{% if paid %}      <section aria-labelledby="buyers-heading">
+        <h2 id="buyers-heading">{{ a.buyers_heading }}</h2>
+        <p>{{ a.buyers_text }}</p>
+        <form id="buyer-form" method="post">
+          <label for="buyer-program">{{ a.buyers_program }}</label>
+          <select id="buyer-program">
+{% for program in paid %}            <option value="{{ program.slug }}">{{ program.title }}</option>
+{% endfor %}          </select>
+          <label for="buyer-email">{{ a.buyers_email }}</label>
+          <input id="buyer-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <p class="message" aria-live="polite"></p>
+          <button class="btn" type="submit">{{ a.buyers_button }}</button>
+        </form>
+        <h3 class="aside" id="buyers-list-heading" tabindex="-1">{{ a.buyers_list_heading }} (<span id="buyer-count"></span>)</h3>
+        <p class="message" id="buyer-message" aria-live="polite"></p>
+        <ul class="records" id="buyer-list"></ul>
+      </section>
+
+{% endif %}      <section aria-labelledby="videos-heading">
         <h2 id="videos-heading">{{ a.videos_heading }}</h2>
         <p>{{ a.videos_text }}</p>
         <div id="video-list"></div>

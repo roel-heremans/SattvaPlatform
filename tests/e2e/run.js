@@ -49,7 +49,7 @@ after(async () => {
 });
 
 for (const name of [
-  "public-pages", "sign-in", "google", "delete-account", "session-video", "session-connection",
+  "public-pages", "sign-in", "google", "delete-account", "session-video", "session-connection", "buy",
   "admin", "admin-connection", "layout", "keyboard",
 ]) {
   await import(`./${name}.test.js`);

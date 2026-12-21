@@ -42,3 +42,12 @@ export const removeVideo = (program, session) => remove("videos", videoId(progra
 export const listPrograms = () => list("programs");
 /** `access` is "invite" or "open". */
 export const setAccess = (program, access) => save("programs", program, { access });
+
+/** [{ id, program, email, source: "paypal" or "admin", orderId, addedAt }] of the courses for sale. */
+export const listBuyers = () => list("buyers");
+export const removeBuyer = (id) => remove("buyers", id);
+export function giveCourse(program, email) {
+  return firestore((store, db) => store.setDoc(store.doc(db, "buyers", `${program}_${email}`), {
+    program, email, source: "admin", addedAt: store.serverTimestamp(),
+  }));
+}

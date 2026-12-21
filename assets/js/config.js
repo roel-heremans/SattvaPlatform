@@ -13,3 +13,8 @@ export const useEmulators = ["localhost", "127.0.0.1"].includes(globalThis.locat
 export const emulatorConfig = { apiKey: "demo-key", authDomain: "demo-sattva.firebaseapp.com", projectId: "demo-sattva" };
 export const AUTH_EMULATOR = "http://127.0.0.1:9099";
 export const FIRESTORE_EMULATOR = { host: "127.0.0.1", port: 8080 };
+
+// Selling a course: the address of the payment service (payments/) and PayPal's client ID, which is public too.
+// Until both are filled in, the page of a course says that it can't be bought here yet.
+const livePayments = { service: "", paypalClientId: "" };
+export const payments = useEmulators ? { service: "http://127.0.0.1:8787", paypalClientId: "test" } : livePayments;

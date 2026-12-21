@@ -1,0 +1,55 @@
+{# Every state of buying (assets/js/buy-box.js). PayPal's code is only loaded after someone presses the button to pay. #}
+{% with b = content.buy_text, mail = content.contact_email, a = content.account_text %}
+<section id="buy" class="buy" data-program="{{ program.slug }}" aria-labelledby="buy-title">
+  <h2 id="buy-title">{{ b.heading }}</h2>
+  <p class="price">{{ b.once.format(program.price) }}</p>
+{% if program.includes %}  <ul>
+{% for item in program.includes %}    <li>{{ item }}</li>
+{% endfor %}  </ul>
+{% endif %}
+  <div aria-live="polite">
+{% with t = b %}{% include "partials/page_states.html.j2" %}{% endwith %}
+    <div data-view="signed-out" hidden>
+      <p>{{ b.sign_in_text }}</p>
+      <p><a class="btn" data-sign-in href="{{ url('sign-in') }}">{{ b.sign_in_button }}</a></p>
+    </div>
+    <div data-view="unconfirmed" hidden>
+      <p>{{ b.confirm_text }} <strong data-user-email></strong></p>
+      <p><a class="btn" data-sign-in href="{{ url('sign-in') }}">{{ b.confirm_button }}</a></p>
+    </div>
+    <div data-view="unfinished" hidden>
+      <p>{{ b.finish_text }}</p>
+      <p><a class="btn" data-sign-in href="{{ url('sign-in') }}">{{ b.finish_button }}</a></p>
+    </div>
+    <div data-view="checking" hidden><p>{{ b.checking }}</p></div>
+    <div data-view="soon" hidden><p>{{ b.soon }} <a href="mailto:{{ mail }}">{{ mail }}</a></p></div>
+    <div data-view="pending" hidden><p>{{ b.pending }} <a href="mailto:{{ mail }}">{{ mail }}</a></p></div>
+    <div data-view="unsure" hidden>
+      <p>{{ b.unsure_text }}</p>
+      <p>{{ b.unsure_help }} <a href="mailto:{{ mail }}">{{ mail }}</a></p>
+    </div>
+    <div data-view="bought" hidden>
+      <p>{{ b.bought_text }}</p>
+{% if program.sessions %}      <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ b.start_button }}</a></p>
+{% endif %}    </div>
+  </div>
+{% include "partials/problem.html.j2" %}
+  <div data-view="buy" hidden>
+    <p>{{ b.account_text }} <strong data-user-email></strong></p>
+    <p>{{ b.seller }}</p>
+    <div class="check">
+      <input type="checkbox" id="buy-consent">
+      <label for="buy-consent">{{ b.consent }}</label>
+    </div>
+    <p class="message" id="buy-message" aria-live="polite"></p>
+    <button class="btn" type="button" id="pay-button">{{ b.pay_button.format(program.price) }}</button>
+    <div id="paypal-buttons" tabindex="-1"></div>
+    <p class="hint">{{ b.pay_note }}</p>
+    <p>{{ b.transfer }} <a href="mailto:{{ mail }}">{{ mail }}</a></p>
+  </div>
+  <div data-view="unsure pending" hidden>
+    <p class="message" id="unsure-message" aria-live="polite"></p>
+    <button class="btn" type="button" id="unsure-button">{{ b.unsure_button }}</button>
+  </div>
+</section>
+{% endwith %}

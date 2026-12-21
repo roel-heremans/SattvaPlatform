@@ -1,13 +1,13 @@
 {# Every state of the video (assets/js/session-page.js). The player itself is only made after
    someone presses play. It is outside the live area, so that it isn't read out. So is everything
    with a message of its own, because live areas inside each other can be read out twice. #}
-<div id="video" data-program="{{ page.program.slug }}" data-session="{{ page.session.slug }}">
+<div id="video" data-program="{{ page.program.slug }}" data-session="{{ page.session.slug }}"{% if page.program.price %} data-paid{% endif %}>
   <div class="video-states" aria-live="polite">
 {% with t = content.video_text %}{% include "partials/page_states.html.j2" %}{% endwith %}
 {% with t = content.video_text, a = content.account_text %}
     <section data-view="signed-out" hidden>
-      <p>{{ t.sign_in_text }}</p>
-{% if content.invitation_note %}      <p>{{ content.invitation_note }}</p>
+      <p>{{ content.buy_text.sign_in_to_watch if page.program.price else t.sign_in_text }}</p>
+{% if content.invitation_note and not page.program.price %}      <p>{{ content.invitation_note }}</p>
 {% endif %}      <p><a class="btn" id="sign-in-link" href="{{ url('sign-in') }}">{{ t.sign_in_button }}</a></p>
     </section>
 
@@ -22,7 +22,14 @@
       <p>{{ t.not_invited_contact }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
     </section>
 
-    <section data-view="no-video" hidden><p>{{ t.no_video }}</p></section>
+{% if page.program.price %}{% with b = content.buy_text %}    <section data-view="not-bought" hidden>
+      <p>{{ b.not_bought }}</p>
+      <p><a class="btn" href="{{ url(page.program.slug) }}">{{ b.not_bought_button }}</a></p>
+      <p>{{ b.not_bought_help }} <a href="mailto:{{ content.contact_email }}">{{ content.contact_email }}</a></p>
+      <p>{{ a.signed_in_as }} <strong data-user-email></strong></p>
+    </section>
+
+{% endwith %}{% endif %}    <section data-view="no-video" hidden><p>{{ t.no_video }}</p></section>
 
     <section data-view="allowed" hidden>
       <button class="btn play-button" type="button" id="play-button"><span aria-hidden="true">▶</span> {{ t.play_button }}</button>
@@ -41,9 +48,9 @@
       <p class="message" id="check-again-message" aria-live="polite"></p>
       <button class="btn btn-secondary" type="button" id="check-again-button">{{ content.video_text.check_again }}</button>
     </section>
-    <section class="aside" data-view="unconfirmed not-invited" hidden>
+    <section class="aside" data-view="unconfirmed not-invited{% if page.program.price %} not-bought{% endif %}" hidden>
 {% include "partials/other_account.html.j2" %}
     </section>
 {% endwith %}
-  <div id="player" data-view="player" data-title="{{ content.video_text.player_title.format(page.title) }}" hidden></div>
+  <div id="player"{% if page.program.video_shape == "wide" %} class="wide"{% endif %} data-view="player" data-title="{{ content.video_text.player_title.format(page.title) }}" hidden></div>
 </div>

@@ -1,0 +1,130 @@
+"""Courses for sale, and programs that aren't published yet."""
+import copy
+import html as htmllib
+import re
+from pathlib import Path
+
+import pytest
+
+from build import PRICES, ContentError, build, check_programs, price_label, with_upcoming
+from conftest import EPILEPSY
+from content import CONTENT
+
+ROOT = Path(__file__).resolve().parent.parent
+COURSE = next(p for p in [*CONTENT["programs"], *CONTENT["upcoming"]] if p.get("price"))
+SLUG = COURSE["slug"]
+FIRST = f"{SLUG}/{COURSE['sessions'][0]['slug']}"
+
+
+@pytest.fixture(scope="module")
+def shop(tmp_path_factory):
+    out = tmp_path_factory.mktemp("shop") / "out"
+    content = {**CONTENT, "programs": [EPILEPSY], "upcoming": [COURSE]}
+    build(out, with_upcoming(content))
+    return out
+
+
+def text(out, path=""):
+    return htmllib.unescape((out / path / "index.html").read_text(encoding="utf-8"))
+
+
+def test_an_upcoming_program_is_nowhere_on_the_published_site(tmp_path):
+    build(tmp_path / "out", {**CONTENT, "programs": [EPILEPSY], "upcoming": [COURSE]})
+    assert not (tmp_path / "out" / SLUG).exists()
+    for f in (tmp_path / "out").rglob("index.html"):
+        html = f.read_text(encoding="utf-8")
+        assert COURSE["title"].split(":")[0] not in html and "buyer-form" not in html and "PayPal" not in html, f
+
+
+def test_the_rules_and_the_service_sell_the_same_programs():
+    rules = (ROOT / "firestore.rules").read_text()
+    listed = re.search(r"return program in \[(.*?)\];", rules)[1]
+    assert set(re.findall(r"'([^']+)'", listed)) == set(PRICES)
+    assert {p["slug"] for p in [*CONTENT["programs"], *CONTENT["upcoming"]] if p.get("price")} <= set(PRICES)
+
+
+def test_prices_are_written_as_paypal_wants_them():
+    for price in PRICES.values():
+        assert re.fullmatch(r"[1-9]\d*\.\d\d", price["amount"]) and price["currency"] == "EUR"
+        assert len(price["title"]) <= 127  # PayPal's limit for a description
+
+
+@pytest.mark.parametrize("amount,label", [("65.00", "€65"), ("65.50", "€65.50"), ("100.00", "€100")])
+def test_price_label(amount, label):
+    assert price_label({"amount": amount, "currency": "EUR"}) == label
+
+
+def test_price_and_language_are_said_on_the_card_and_beside_the_button(shop):
+    price = price_label(PRICES[SLUG])
+    card = next(c for c in re.findall(r'<article class="card">.*?</article>', text(shop), re.S) if COURSE["title"] in c)
+    page = text(shop, SLUG)
+    for part in (card, page):
+        assert price in part and COURSE["language_note"] in part
+    assert page.index(COURSE["language_note"]) < page.index('id="pay-button"')
+    assert re.search(rf'id="pay-button">Pay {price} with PayPal<', page)
+
+
+def test_the_box_is_not_ticked_and_paypal_is_not_loaded(shop):
+    page = text(shop, SLUG)
+    assert re.search(r'<input type="checkbox" id="buy-consent">', page)
+    assert "paypal.com" not in page
+
+
+def test_sessions_are_listed_in_their_groups_and_in_order(shop):
+    page = text(shop, SLUG)
+    groups = list(dict.fromkeys(s["group"] for s in COURSE["sessions"]))
+    assert re.findall(r'<h3 class="session-group">(.*?)</h3>', page) == groups
+    links = [page.index(f'href="{s["slug"]}/">{s["title"]}') for s in COURSE["sessions"]]
+    assert links == sorted(links)
+    assert "1 minutes" not in page
+
+
+def test_the_video_page_sends_people_to_the_course_and_not_to_an_invitation(shop):
+    page = text(shop, FIRST)
+    assert "data-paid" in page and 'data-view="not-bought"' in page
+    assert 'class="wide"' in page
+    free = text(shop, f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}")
+    assert "data-paid" not in free and "not-bought" not in free and 'class="wide"' not in free
+
+
+def test_the_course_is_kept_apart_from_the_epilepsy_program(shop):
+    for path in (f"{SLUG}/safety", FIRST):
+        assert "separate from our epilepsy program" in text(shop, path)
+        assert "has not been reviewed for people with epilepsy" in text(shop, path)
+    assert "When to call emergency services" not in text(shop, f"{SLUG}/safety")
+
+
+def test_admin_can_choose_the_course_and_the_warning_about_invites_is_not_for_it(shop):
+    admin = text(shop, "admin")
+    assert f'<option value="{SLUG}">' in admin
+    assert ("medically reviewed" in re.search(r'id="invites-heading".*?<form', admin, re.S)[0]) is (not EPILEPSY["reviewed"])
+
+
+def test_privacy_covers_buying_only_while_something_is_for_sale(shop, tmp_path):
+    for word in ("PayPal", "Cloudflare"):
+        assert word in text(shop, "privacy")
+    headings = re.findall(r"<h2>(\d+)\. ", text(shop, "privacy"))
+    assert headings == [str(i + 1) for i in range(len(headings))]
+
+
+@pytest.mark.parametrize("changes,message", [
+    ({"price": "nothing"}, "no price"),
+    ({"slug": "other"}, "same name as its slug"),
+    ({"video_shape": "round"}, "video_shape"),
+])
+def test_mistakes_are_named(changes, message):
+    with pytest.raises(ContentError, match=message):
+        check_programs([{**copy.deepcopy(COURSE), **changes}])
+
+
+def test_a_free_program_cannot_do_without_first_aid():
+    course = copy.deepcopy(COURSE)
+    del course["price"]
+    with pytest.raises(ContentError, match="missing emergency_heading"):
+        check_programs([course])
+
+
+def test_no_health_claims():
+    blob = repr(COURSE).lower()
+    for claim in ("cures?", "heal(s|ed|ing)?", "treat(s|ed|ment)?", "detox", "therap\\w*"):
+        assert not re.search(rf"\b{claim}\b", blob), claim

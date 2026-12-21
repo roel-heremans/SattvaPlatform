@@ -49,7 +49,10 @@ beforeEach(async () => {
     batch.set(doc(db, 'invites/ines@example.com'), { addedAt: LONG_AGO });
     batch.set(doc(db, 'programs/closed'), { access: 'invite' });
     batch.set(doc(db, 'programs/opened'), { access: 'open' });
-    for (const program of ['closed', 'opened', 'unset']) {
+    batch.set(doc(db, 'buyers/blissbody_bea@example.com'), {
+      program: 'blissbody', email: 'bea@example.com', source: 'paypal', orderId: 'ORDER1', addedAt: LONG_AGO,
+    });
+    for (const program of ['closed', 'opened', 'unset', 'blissbody']) {
       batch.set(doc(db, `videos/${program}_one`), { program, youtubeId: FAKE_VIDEO_ID });
     }
     await batch.commit();
@@ -377,6 +380,69 @@ describe('videos', () => {
   for (const [what, [id, data]] of Object.entries(refused)) {
     test(`a video with ${what} is refused`, () =>
       assertFails(setDoc(doc(asNamed('admin'), 'videos', id), data)));
+  }
+});
+
+describe('courses for sale', () => {
+  const bea = { uid: 'bea', email: 'Bea@Example.com', email_verified: true };
+  const video = (person) => getDoc(doc(as(person), 'videos/blissbody_one'));
+
+  eachPerson('read a video without buying the course', EVERYONE, ['admin'],
+    (db) => getDoc(doc(db, 'videos/blissbody_one')));
+  test('a buyer can read a video, whatever the capitals in their address', () => assertSucceeds(video(bea)));
+  test('a buyer who has not confirmed their address cannot', () => assertFails(video({ ...bea, email_verified: false })));
+  test('a confirmed sign-in without an address cannot', () => assertFails(video({ uid: 'x', email_verified: true })));
+  test('a buyer gets nothing else with it', () => assertFails(getDoc(doc(as(bea), 'videos/closed_one'))));
+  test('without the record, access ends', async () => {
+    await seed((db) => deleteDoc(doc(db, 'buyers/blissbody_bea@example.com')));
+    await assertFails(video(bea));
+  });
+  test('a setting typed in the console does not open a course', async () => {
+    await seed((db) => setDoc(doc(db, 'programs/blissbody'), { access: 'open' }));
+    await assertFails(video(PEOPLE['confirmed and invited']));
+  });
+  test('an address with slashes cannot point at another document', async () => {
+    await seed((db) => setDoc(doc(db, 'buyers/blissbody_x/y/ana@example.com'), {}));
+    await assertFails(video({ uid: 'ana', email: 'x/y/ana@example.com', email_verified: true }));
+  });
+  test('an admin cannot open a course to everyone', () =>
+    assertFails(setDoc(doc(asNamed('admin'), 'programs/blissbody'), { access: 'open' })));
+
+  eachPerson("read someone else's purchase", EVERYONE, ['admin'],
+    (db) => getDoc(doc(db, 'buyers/blissbody_bea@example.com')));
+  eachPerson('look up their own purchase, also if there is none', SIGNED_IN, CONFIRMED,
+    (db, { email }) => getDoc(doc(db, `buyers/blissbody_${email}`)));
+  test('a buyer can look up their own purchase', () =>
+    assertSucceeds(getDoc(doc(as(bea), 'buyers/blissbody_bea@example.com'))));
+  eachPerson('list the buyers', EVERYONE, ['admin'], (db) => getDocs(collection(db, 'buyers')));
+  eachPerson('take away a course', EVERYONE, ['admin'],
+    (db) => deleteDoc(doc(db, 'buyers/blissbody_bea@example.com')));
+  eachPerson('change a purchase', EVERYONE, [],
+    (db) => updateDoc(doc(db, 'buyers/blissbody_bea@example.com'), { orderId: 'ORDER2' }));
+
+  const gift = (changes = {}) => ({
+    program: 'blissbody', email: 'new@example.com', source: 'admin', addedAt: serverTimestamp(), ...changes,
+  });
+  eachPerson('give a course', EVERYONE, ['admin'],
+    (db) => setDoc(doc(db, 'buyers/blissbody_new@example.com'), gift()));
+  eachPerson('give themselves a course', SIGNED_IN, ['admin'],
+    (db, { email }) => setDoc(doc(db, `buyers/blissbody_${email}`), gift({ email })));
+
+  const refused = {
+    'another address than its ID': gift({ email: 'other@example.com' }),
+    'another program than its ID': gift({ program: 'opened' }),
+    'a made-up payment': gift({ source: 'paypal' }),
+    'an extra field': gift({ orderId: 'ORDER1' }),
+    'another date': gift({ addedAt: LONG_AGO }),
+  };
+  for (const [what, data] of Object.entries(refused)) {
+    test(`a gift with ${what} is refused`, () =>
+      assertFails(setDoc(doc(asNamed('admin'), 'buyers/blissbody_new@example.com'), data)));
+  }
+  for (const [what, program, email] of [['a program that is not for sale', 'opened', 'new@example.com'],
+    ['capitals in the address', 'blissbody', 'New@example.com'], ['no real address', 'blissbody', 'new']]) {
+    test(`a gift with ${what} is refused`, () =>
+      assertFails(setDoc(doc(asNamed('admin'), `buyers/${program}_${email}`), gift({ program, email }))));
   }
 });
 

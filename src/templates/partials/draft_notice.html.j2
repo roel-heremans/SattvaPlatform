@@ -1,2 +1,2 @@
-{% if not page.program.reviewed %}<p class="draft-notice" role="note">{{ content.draft_notice }}</p>
+{% if not page.program.reviewed %}<p class="draft-notice" role="note">{{ page.program.draft_notice or content.draft_notice }}</p>
 {% endif %}

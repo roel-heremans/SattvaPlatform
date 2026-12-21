@@ -176,6 +176,11 @@ export class Tab {
     this.#rule(`block ${pattern}`, pattern, (route) => route.abort("connectionrefused"));
   }
 
+  /** These requests get an answer from the test: respond(request) returns what route.fulfill() takes. */
+  answer(pattern, respond) {
+    this.#rule(`answer ${pattern}`, pattern, async (route) => route.fulfill(await respond(route.request())));
+  }
+
   /** The server does the work, but its answer never arrives. */
   loseAnswers(pattern) {
     this.#rule(`lose answers of ${pattern}`, pattern, async (route) => {

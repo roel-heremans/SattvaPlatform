@@ -3,19 +3,24 @@
 {% set program = page.program %}{% set t = content.program_text %}
 <section class="section">
   <div class="container narrow">
-{% include "partials/draft_notice.html.j2" %}    <h1>{{ program.title }}</h1>
+{% include "partials/draft_notice.html.j2" %}{% if program.eyebrow %}    <p class="eyebrow">{{ program.eyebrow }}</p>
+{% endif %}    <h1{% if program.price %} tabindex="-1"{% endif %}>{{ program.title }}</h1>
     <p class="lead">{{ program.intro }}</p>
     <p class="safety-link"><a href="{{ url(program.slug ~ '/safety') }}">{{ t.safety_link }}</a>. {{ t.safety_lead }}</p>
-{% if content.invitation_note %}    <p>{{ content.invitation_note }}</p>
+{% if program.language_note %}    <p>{{ program.language_note }}</p>
+{% endif %}{% if program.price %}{% include "partials/buy.html.j2" %}
+{% elif content.invitation_note %}    <p>{{ content.invitation_note }}</p>
 {% endif %}
     <h2>{{ t.sessions_heading }}</h2>
-    <ol class="session-list">
-{% for s in program.sessions %}      <li>
+{% for name, sessions in program.groups %}{% if name %}    <h3 class="session-group">{{ name }}</h3>
+{% endif %}    <ol class="session-list">
+{% for s in sessions %}      <li>
         <a href="{{ url(program.slug ~ '/' ~ s.slug) }}">{{ s.title }}</a>
-        <span class="session-meta">{% if s.minutes %}{{ t.minutes.format(s.minutes) }}{% else %}{{ t.length_unknown }}{% endif %}{% if s.day %} · {{ s.day }}{% endif %}</span>
+        <span class="session-meta">{{ length(s) }}{% if s.day %} · {{ s.day }}{% endif %}</span>
       </li>
 {% endfor %}    </ol>
-{% if program.sessions %}    <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ t.start }}</a></p>
+{% endfor %}{% if program.sessions and not program.price %}    <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ t.start }}</a></p>
 {% endif %}  </div>
 </section>
 {% endblock %}
+{% block scripts %}{% if page.program.price %}<script type="module" src="{{ root }}assets/js/buy-box.js"></script>{% endif %}{% endblock %}

@@ -1,5 +1,6 @@
 """All site text and settings. A program and its sessions are listed in "programs"; the program,
 safety and session pages are generated from it, so a new program needs no template change."""
+from blissbody import BLISSBODY, BUY_TEXT, PRIVACY
 
 DRAFT_NOTICE = "Draft, not yet medically reviewed. Please don't practise from this page yet."
 
@@ -162,7 +163,7 @@ CONTENT = {
         "not_admin_hint": "If you are one, use the account that was set up for this, and make sure that "
                           "its email address is confirmed.",
         "invites_heading": "Invites",
-        "invites_text": "People on this list can watch every program. Adding someone doesn't send them an email, "
+        "invites_text": "People on this list can watch every program, except courses that are for sale. Adding someone doesn't send them an email, "
                         "so please write to them yourself. They need to sign in with the address you add here.",
         "invites_unreviewed": "Until every program is medically reviewed, please invite only testers and reviewers.",
         "invites_label": "Email addresses to invite",
@@ -173,6 +174,14 @@ CONTENT = {
         "members_text": "People who finished their account. Only write to those who gave permission.",
         "copy_button": "Copy the addresses with permission",
         "copy_label": "Addresses with permission",
+        "buyers_heading": "Course buyers",
+        "buyers_text": "People who pay with PayPal appear here by themselves. Give access yourself to someone who "
+                       "paid in another way, or who bought the course before. No email is sent, so please write to "
+                       "them. They need to sign in with the address you enter here.",
+        "buyers_email": "Email address",
+        "buyers_program": "Course",
+        "buyers_button": "Give access",
+        "buyers_list_heading": "Has access",
         "videos_heading": "Videos",
         "videos_text": "Upload each video to YouTube as unlisted, then paste its link here.",
         "video_label": "YouTube link",
@@ -189,8 +198,14 @@ CONTENT = {
         "reminder": "Practising safely",
         "full_page": "Read the full safety page",
     },
+    "buy_text": BUY_TEXT,
+    "privacy_buying": PRIVACY,
+    # Programs that aren't on the published site yet. `UPCOMING=1 ./build-output.sh` shows them on your own
+    # computer. To publish one, move it to "programs".
+    "upcoming": [BLISSBODY],
     # Programs: slug, title, intro, reviewed (Roel switches it on after the medical review),
     # safety, sessions. Each session: slug, title, minutes, day, needs, steps.
+    # What else a program and a session may have is in PROGRAM_EXTRAS and SESSION_EXTRAS in build.py.
     "programs": [
         {
             "slug": "yoga-pranayama-epilepsy",
@@ -328,6 +343,7 @@ CONTENT = {
         "sessions_heading": "Sessions",
         "start": "Start with session 1",
         "minutes": "{} minutes",
+        "one_minute": "1 minute",
         "length_unknown": "Length to be confirmed",
         "needs_heading": "What you need",
         "steps_heading": "Steps",

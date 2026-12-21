@@ -31,7 +31,7 @@ def view(page, name):
 
 def test_catalog_lists_every_session(built):
     assert catalog(built) == [
-        {"program": p["slug"], "programTitle": p["title"], "reviewed": bool(p.get("reviewed")),
+        {"program": p["slug"], "programTitle": p["title"], "reviewed": bool(p.get("reviewed")), "paid": bool(p.get("price")),
          "session": s["slug"], "sessionTitle": s.get("title") or s["slug"]}
         for p in CONTENT["programs"] for s in p.get("sessions") or []]
     assert catalog(built)

@@ -3,14 +3,15 @@
 {% set program = page.program %}{% set s = page.session %}{% set t = content.program_text %}
 <section class="section">
   <div class="container narrow">
-{% include "partials/draft_notice.html.j2" %}    <p class="eyebrow"><a href="{{ url(program.slug) }}">{{ program.title }}</a> · Session {{ page.number }}</p>
+{% include "partials/draft_notice.html.j2" %}    <p class="eyebrow"><a href="{{ url(program.slug) }}">{{ program.title }}</a> · {{ s.group or "Session " ~ page.number }}</p>
     <h1 tabindex="-1">{{ page.title }}</h1>
-    <p class="session-meta">{% if s.minutes %}{{ t.minutes.format(s.minutes) }}{% else %}{{ t.length_unknown }}{% endif %}{% if s.day %} · {{ s.day }}{% endif %}</p>
+    <p class="session-meta">{{ length(s) }}{% if s.day %} · {{ s.day }}{% endif %}</p>
 
 {% include "partials/video.html.j2" %}
 
 {% include "partials/safety_short.html.j2" %}
-{% if s.needs %}    <h2>{{ t.needs_heading }}</h2>
+{% for paragraph in s.about %}    <p>{{ paragraph }}</p>
+{% endfor %}{% if s.needs %}    <h2>{{ t.needs_heading }}</h2>
     <ul>
 {% for item in s.needs %}      <li>{{ item }}</li>
 {% endfor %}    </ul>

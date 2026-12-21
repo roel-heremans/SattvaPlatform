@@ -8,7 +8,7 @@
     <ul class="safety-points">
 {% for point in s.points %}      <li>{{ point }}</li>
 {% endfor %}    </ul>
-
+{% if s.get("emergency_heading") %}
     <h2>{{ s.emergency_heading }}</h2>
     <p>{{ s.emergency_intro }}</p>
     <ul class="safety-points">
@@ -20,7 +20,7 @@
 {% endfor %}    </ul>
     <p>{{ s.emergency_source_note }} <a href="{{ content.emergency_source.href }}" rel="noopener">{{ content.emergency_source.label }}</a>.</p>
     <p class="our-note">{{ s.our_note }}</p>
-
+{% endif %}
     <p><a class="btn" href="{{ url(program.slug) }}">{{ t.back }}</a></p>
   </div>
 </section>
