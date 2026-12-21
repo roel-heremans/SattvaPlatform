@@ -31,6 +31,11 @@ BLISSBODY = {
     ],
     "price": "blissbody",  # its entry in payments/prices.json
     "video_shape": "wide",
+    "nav": [  # its own menu, so that its pages don't send people to the epilepsy program
+        {"label": "Course", "page": "blissbody"},
+        {"label": "Safety", "page": "blissbody/safety"},
+        {"label": "Privacy", "page": "privacy"},
+    ],
     "reviewed": False,  # True once Nina has checked the texts, the subtitles and the safety page
     "draft_notice": "Draft. Nina is still checking this course. Please don't practise from this page yet.",
     "safety": {

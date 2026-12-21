@@ -90,8 +90,7 @@ def test_the_video_page_sends_people_to_the_course_and_not_to_an_invitation(shop
 
 def test_the_course_is_for_its_own_group_and_does_not_talk_about_epilepsy(shop):
     for path in (f"{SLUG}/safety", FIRST):
-        words = re.sub(r'href="[^"]*"', "", text(shop, path)).lower()  # the site menu links to that program
-        assert "epilep" not in words
+        assert "epilep" not in text(shop, path).lower()
     assert "When to call emergency services" not in text(shop, f"{SLUG}/safety")
 
 
@@ -145,3 +144,14 @@ def test_the_course_steps_promise_no_healing():
     from blissbody_steps import STEPS
     words = re.compile(r"\b(heal\w*|cure\w*|cleans\w*|detox\w*|hormon\w*|gland\w*|organs?)\b", re.I)
     assert not [x for steps in STEPS.values() for x in steps if words.search(x)]
+
+
+def test_the_course_pages_have_their_own_menu_and_the_other_pages_keep_the_site_menu(shop):
+    for path in (SLUG, f"{SLUG}/safety", FIRST):
+        page = text(shop, path)
+        header, footer = page.split("</header>")[0], page.split('class="site-footer"')[1]
+        for part in (header, footer):
+            assert ">Course</a>" in part and ">Safety</a>" in part and ">Privacy</a>" in part
+            assert EPILEPSY["slug"] not in part
+    free = text(shop, f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}")
+    assert ">Course</a>" not in free and ">Program</a>" in free.split("</header>")[0]

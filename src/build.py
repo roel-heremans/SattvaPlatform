@@ -52,6 +52,7 @@ PROGRAM_EXTRAS = {
     "eyebrow": "", "language_note": "", "includes": (),
     "draft_notice": "",  # instead of the site's own, while "reviewed" is False
     "video_shape": "upright",  # or "wide"
+    "nav": None,  # its own links for the menu and the footer on its pages, instead of the site's
 }
 SESSION_EXTRAS = {"group": "", "about": ()}
 PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
@@ -195,6 +196,9 @@ def validate(content: dict) -> tuple[dict, list[str]]:
             raise ContentError(f"invalid page slug {page['slug']!r}")
     _check_links("nav", content["nav"], page_ids)
     _check_links("footer_links", content["footer_links"], page_ids)
+    for program in content["programs"]:
+        if program["nav"]:
+            _check_links(f"{program['slug']} nav", program["nav"], page_ids)
     return content, warnings
 
 

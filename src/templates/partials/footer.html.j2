@@ -3,7 +3,7 @@
     <p class="footer-brand">{{ content.site_name }}</p>
     <ul class="footer-links">
       <li><a href="mailto:{{ content.contact_email }}">Contact</a></li>
-{% for link in content.footer_links %}      <li><a href="{{ url(link.page) if link.get('page') else link.href }}"{% if link.get('href') %} rel="noopener"{% endif %}>{{ link.label }}</a></li>
+{% for link in (page.get('program') or {}).get('nav') or content.footer_links %}      <li><a href="{{ url(link.page) if link.get('page') else link.href }}"{% if link.get('href') %} rel="noopener"{% endif %}>{{ link.label }}</a></li>
 {% endfor %}    </ul>
   </div>
 </footer>
