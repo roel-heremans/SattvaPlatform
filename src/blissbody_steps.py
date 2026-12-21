@@ -35,7 +35,8 @@ STEPS = {
         "breath in, hold it briefly, and let go.",
         "Cat-cow (4:34–6:22): on hands and knees, breathe in as your belly sinks and your head lifts, and breathe "
         "out as you round your back. Slowly speed up until your spine feels warm.",
-        "Child's pose (6:22–7:05): sit back on your heels, forehead on the floor, and rest.",
+        "Child's pose (6:22–7:05): sit back on your heels, place your palms together, forehead on the floor, "
+        "and rest.",
     ],
     "warm-up-long": [
         "Arriving (0:00–0:30): rub your palms together, close your eyes and settle.",
@@ -54,7 +55,8 @@ STEPS = {
         "Aura Strengthener (9:30–13:50): arms up at 60 degrees, hands in fists with the thumbs pointing up, eyes "
         "closed, and Breath of Fire. Finish with a deep breath in, hold it with the root lock, and lower your "
         "arms as you breathe out.",
-        "Life nerve stretch (13:50–16:14): sit with your legs straight in front of you and hold your big toes. "
+        "Life nerve stretch (13:50–16:14): sit with your legs straight in front of you and wrap your first three "
+        "fingers around your big toes. "
         "Breathe in to lengthen your spine and breathe out to fold forward, in a steady rhythm.",
         "Wide-leg stretch and butterfly (16:14–21:25): legs wide, twist and fold over one leg as you breathe out, "
         "come back to the centre as you breathe in, then the other leg. Then bring the soles of your feet "
@@ -73,7 +75,7 @@ STEPS = {
     ],
     "radiance-kriya": [
         "Tuning in (0:00–2:31): rub your palms warm, hands together in front of your heart, eyes closed and spine "
-        "long. Chant Ong Namo Guru Dev Namo.",
+        "long. Chant Ong Namo Guru Dev Namo three times.",
         "Cat stretch (2:31–5:25): lie on your back with your arms out to the sides. Bend your left leg, foot on "
         "your right knee, and as you breathe out let the knee drop to the right while you look left. Change sides.",
         "Stretch pose (5:25–8:13): lift your legs and head a little off the floor, look at your toes and do "
@@ -100,7 +102,7 @@ STEPS = {
     "radiance-meditation": [
         "Arriving (0:00–1:03): rub your palms warm, place your hands in front of your heart, close your eyes and "
         "breathe deeply.",
-        "Tuning in (1:03–1:50): chant Ong Namo Guru Dev Namo, then take a deep breath in.",
+        "Tuning in (1:03–1:50): chant Ong Namo Guru Dev Namo three times, then take a deep breath in.",
         "Posture (2:12–2:25): interlace your fingers and hold your arms in an arc above your head. Straighten "
         "your spine and draw your chin in a little.",
         "Mantra (2:25–12:15): chant Ajai Alai with Nina, keeping your arms up. If you need a break, rest your "
@@ -123,7 +125,7 @@ STEPS = {
         "La, La, La (5:50–8:26): say \"La\" as fast as you can, with the tip of your tongue. Finish with a held "
         "breath.",
         "Heart circles (8:26–10:58): make fists with the thumbs inside and circle them quickly in front of your "
-        "heart. Finish with a deep breath in and hold it.",
+        "heart, away from your heart. Finish with a deep breath in, hold your arms still and firm your back.",
         "Arms up and down (10:58–12:56): arms straight out in front of you, move them up and down, firm from "
         "shoulders to fingertips.",
         "Open and close the hands (12:56–15:52): arms forward and up at 60 degrees, palms down. Open and close "
@@ -142,8 +144,9 @@ STEPS = {
     "calm-meditation": [
         "Tuning in (0:00–1:10): hands together in front of your heart, eyes closed. Chant Ong Namo Guru Dev Namo, "
         "then sit with a straight spine and a light neck lock.",
-        "How it works (1:10–1:45): chant Sa Ta Na Ma. With each sound, press the next fingertip against your "
-        "thumb. Imagine the sound coming in at the crown of your head and going out between your eyebrows.",
+        "How it works (1:10–1:45): chant Sa Ta Na Ma. With each sound, press a fingertip against your thumb: "
+        "the index finger on Sa, the middle finger on Ta, the ring finger on Na and the little finger on Ma. "
+        "Imagine the sound coming in at the crown of your head and going out between your eyebrows.",
         "Meditation (1:45–13:15): chant Sa Ta Na Ma with Nina, eyes closed, moving your fingers with the sounds.",
         "Closing (13:15–14:40): breathe in deeply and hold the breath as long as is comfortable. Breathe out "
         "gently, sit in stillness, and close with Sat Nam.",
@@ -162,7 +165,7 @@ STEPS = {
         "Exercise 2 (10:41–15:02): cross your hands over your heart, left over right, close your eyes and "
         "breathe very slowly and deeply.",
         "Exercise 3 (15:02–22:38): place your hands on your forehead and listen to the music.",
-        "Exercise 4 (22:38–29:55): place one hand on top of the other, press them together firmly and breathe "
+        "Exercise 4 (22:38–29:55): place both hands on your navel point, press them in firmly and breathe "
         "slowly. Finish with a breath in and hold it.",
         "Exercise 5 (29:55–33:06): hands at shoulder height, fingers spread, turn your wrists back and forth. "
         "Finish by stretching your arms up and shaking them out.",
@@ -175,7 +178,7 @@ STEPS = {
     ],
     "grace-meditation": [
         "Arriving (0:00–0:52): rub your palms warm, close your eyes and breathe deeply.",
-        "Tuning in (0:52–1:41): chant Ong Namo Guru Dev Namo.",
+        "Tuning in (0:52–1:41): chant Ong Namo Guru Dev Namo three times.",
         "Part 1, hands (2:10–2:34): index and middle fingers straight up, ring and little fingers held down by "
         "your thumbs. Bend your elbows and rest them against your sides.",
         "Part 1, movement (2:34–12:57): open your arms out to the sides and bring them back in front of your "
@@ -190,7 +193,8 @@ STEPS = {
     "trinity-breath": [
         "What it is (0:00–1:13): a breathing exercise to make your mind clear and focused.",
         "The breath (1:13–3:31): round your lips and breathe in deeply through your mouth in two parts, then "
-        "breathe out in one long breath through your nose. Keep going with Nina.",
+        "breathe out in one long breath through your nose: the out-breath is the third part. Keep going with "
+        "Nina for up to 3 minutes.",
         "Closing (3:31–4:24): breathe in deeply and hold, hands together in front of your heart, elbows lifted. "
         "Breathe out slowly. Do it once more, then let go and feel.",
     ],
@@ -208,10 +212,11 @@ STEPS = {
     ],
     "sat-kriya": [
         "Posture (0:13–0:32): sit on your heels and stretch your arms up beside your ears, elbows straight. "
-        "Interlace your fingers, women with the left thumb on top.",
+        "Interlace your fingers with the index fingers pointing up, women with the left thumb on top.",
         "The mantra (0:32–0:52): chant \"Sat Nam\". With every \"Sat\" pull your navel in towards your spine; "
         "with \"Nam\" let your belly relax.",
-        "Kriya (0:52–3:17): eyes closed, focus between your eyebrows, and keep a steady rhythm with Nina.",
+        "Kriya (0:52–3:17): eyes closed, focus between your eyebrows, and keep a steady rhythm with Nina for "
+        "up to 3 minutes.",
         "Closing (3:17–4:46): breathe in fully, hold the breath with the root lock and stretch up, then breathe "
         "out. Do this three times, then lower your arms.",
         "Rest (4:46–5:00): hands on your thighs. Sit still and feel.",
