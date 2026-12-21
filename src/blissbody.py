@@ -3,17 +3,17 @@ yet: see "Sell a course" in the README. The price is in payments/prices.json, fo
 
 ADS = ("YouTube may show an ad before or during the video. We can't check ads for flashing images. "
        "Look away or stop if that could affect you.")
-NOT_EPILEPSY = ("This course is separate from our epilepsy program and has not been reviewed for people with "
-                "epilepsy. It includes fast breathing. If you have epilepsy, please don't practise it unless your "
-                "doctor has agreed.")
+
+from blissbody_steps import STEPS
 
 START, RADIANCE, CALM, GRACE, EXTRAS = (
     "Start here", "Module 1: Radiance", "Module 2: Calm", "Module 3: Grace", "Extras")
 
 
 def practice(slug, group, title, minutes, about=()):
-    # "steps" is still to be written from the videos and checked by Nina. Until then the build warns.
-    return {"slug": slug, "group": group, "title": title, "minutes": minutes, "about": list(about), "steps": []}
+    # The steps are drafts from Nina's subtitles until she has checked them (see "reviewed").
+    return {"slug": slug, "group": group, "title": title, "minutes": minutes, "about": list(about),
+            "steps": list(STEPS[slug])}
 
 
 BLISSBODY = {
@@ -36,7 +36,6 @@ BLISSBODY = {
     "safety": {
         "intro": "Please read this before your first practice, also if you have done yoga for years.",
         "points": [
-            NOT_EPILEPSY,
             "Talk to your doctor first if you are pregnant or have recently given birth, or if you have high blood "
             "pressure, a heart condition, breathing problems, a recent operation or any other health concern.",
             "Leave out the fast breathing (Breath of Fire) and the strong belly exercises, such as Sat Kriya, "
@@ -49,7 +48,6 @@ BLISSBODY = {
             "This is general guidance, not medical advice, and may not suit everyone.",
         ],
         "short": [
-            NOT_EPILEPSY,
             "Talk to your doctor first if you are pregnant or have a health concern.",
             "Stop if you feel dizzy, faint, short of breath or unwell, or if something hurts.",
             ADS,

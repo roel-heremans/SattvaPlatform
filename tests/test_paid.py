@@ -8,6 +8,7 @@ import pytest
 
 from build import PRICES, ContentError, build, check_programs, price_label, with_upcoming
 from conftest import EPILEPSY
+from blissbody import BLISSBODY
 from content import CONTENT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,10 +88,10 @@ def test_the_video_page_sends_people_to_the_course_and_not_to_an_invitation(shop
     assert "data-paid" not in free and "not-bought" not in free and 'class="wide"' not in free
 
 
-def test_the_course_is_kept_apart_from_the_epilepsy_program(shop):
+def test_the_course_is_for_its_own_group_and_does_not_talk_about_epilepsy(shop):
     for path in (f"{SLUG}/safety", FIRST):
-        assert "separate from our epilepsy program" in text(shop, path)
-        assert "has not been reviewed for people with epilepsy" in text(shop, path)
+        words = re.sub(r'href="[^"]*"', "", text(shop, path)).lower()  # the site menu links to that program
+        assert "epilep" not in words
     assert "When to call emergency services" not in text(shop, f"{SLUG}/safety")
 
 
@@ -128,3 +129,19 @@ def test_no_health_claims():
     blob = repr(COURSE).lower()
     for claim in ("cures?", "heal(s|ed|ing)?", "treat(s|ed|ment)?", "detox", "therap\\w*"):
         assert not re.search(rf"\b{claim}\b", blob), claim
+
+
+def test_every_course_video_has_written_steps_and_no_steps_are_left_over():
+    from blissbody_steps import STEPS
+    slugs = [s["slug"] for s in BLISSBODY["sessions"]]
+    assert sorted(STEPS) == sorted(slugs)
+    for slug in slugs:
+        steps = next(s for s in BLISSBODY["sessions"] if s["slug"] == slug)["steps"]
+        assert steps and all(isinstance(x, str) and x.strip() for x in steps), slug
+        assert not any("check" in x.lower() for x in steps), slug  # the review notes stay out of the page
+
+
+def test_the_course_steps_promise_no_healing():
+    from blissbody_steps import STEPS
+    words = re.compile(r"\b(heal\w*|cure\w*|cleans\w*|detox\w*|hormon\w*|gland\w*|organs?)\b", re.I)
+    assert not [x for steps in STEPS.values() for x in steps if words.search(x)]
