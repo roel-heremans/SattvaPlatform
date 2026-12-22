@@ -346,3 +346,9 @@ def test_the_kit_step_shows_doterras_screen(shop):
     order = text(shop, f"{SLUG}/order-oils")
     step = re.search(r"<li>Choose Kit:.*?</li>", order, re.S)[0]
     assert "150 PV" in step and 'assets/images/blissbody/doterra-kit.jpg"' in step
+
+
+def test_the_account_step_shows_doterras_screen(shop):
+    order = text(shop, f"{SLUG}/order-oils")
+    step = re.search(r"<li>Account Setup:.*?</li>", order, re.S)[0]
+    assert "Wholesale Customer" in step and 'assets/images/blissbody/doterra-account.png"' in step

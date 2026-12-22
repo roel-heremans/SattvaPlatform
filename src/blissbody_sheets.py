@@ -254,7 +254,14 @@ ORDER_OILS = {
               "image": "doterra-kit.jpg",
               "alt": "doTERRA's Choose Kit screen: Free membership with a Select Products button, then three kits "
                      "with their wholesale prices and Select buttons, and the Order Summary with a Next button."},
-             "Account Setup: fill in your details.",
+             {"text": "Account Setup: fill in your name, your mobile number, your email address and a password "
+                      "(8 to 15 characters, with a capital letter, a small letter and a number). Check that it says "
+                      "you are signing up as a Wholesale Customer. Tick that you are over 18 and that you agree to "
+                      "the terms, then click Next.",
+              "image": "doterra-account.png",
+              "alt": "doTERRA's Account Setup screen: fields for first name, last name, mobile, email address and "
+                     "password, the line You are signing up as a Wholesale Customer, two tick boxes and a Next "
+                     "button."},
              {"text": "Referral: under “Find your Wellness Advocate”, enter Nina's ID, 7112080. Nina Suza Reiss "
                       "appears: click Select, then Next Step.",
               "image": "doterra-referral.png",
