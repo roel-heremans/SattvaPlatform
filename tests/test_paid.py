@@ -286,7 +286,6 @@ def test_each_mantra_shows_its_name_and_folds_away_its_words(shop):
         for words, meaning in item.get("pairs", ()):
             assert f"<dt>{words}</dt>" in folded[2]
         assert "sheet-download" not in folded[2]  # the downloads stay visible
-    assert "<details" not in text(shop, f"{SLUG}/oils")
 
 
 def test_the_order_page_has_ninas_three_kits_with_her_prices(shop):
@@ -303,3 +302,13 @@ def test_a_kit_link_that_is_not_https_stops_the_build():
     next(i for i in order["items"] if i.get("links"))["links"][0]["href"] = "http://example.com/kits.pdf"
     with pytest.raises(ContentError, match="https"):
         check_programs([{**COURSE, "sheets": sheets}])
+
+
+def test_each_oil_folds_its_text_under_its_module(shop):
+    oils = text(shop, f"{SLUG}/oils")
+    for name, module in (("Balance", "Module 1: Radiance"), ("Clary Sage", "Module 2: Calm"), ("Geranium", "Module 3: Grace")):
+        article = oils[oils.index(f">{name} <"):]
+        article = article[:article.index("</article>")]
+        assert article.index(f'class="sheet-group">{module}<') < article.index('<details class="sheet-fold">')
+        assert "<summary>What it does and how to use it</summary>" in article
+        assert article.index("</details>") < article.index("sheet-download")

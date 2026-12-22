@@ -71,6 +71,7 @@ OILS = {
     "slug": "oils",
     "title": "Essential oils",
     "label": "Oil",
+    "fold": "What it does and how to use it",
     # The German ones are Nina's own. The English ones are made from hers by
     # ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
     "downloads": {"en": "oils-en.pdf", "de": "oils.pdf"},
