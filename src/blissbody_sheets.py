@@ -242,7 +242,11 @@ ORDER_OILS = {
               "image": "doterra-enrol.jpg",
               "alt": "Nina's doTERRA shop: the menu with Shop, Registrieren & Sparen, Ätherische Öle für "
                      "Anfänger and Einschreibung, with Einschreibung circled, and Nina's photo below it."},
-             "At the top right, choose the country the oils go to and your language.",
+             {"text": "Choose your region, the country the oils go to, and your language (“Was ist Ihre "
+                      "bevorzugte Sprache?”), then click Weiter (next).",
+              "image": "doterra-country.png",
+              "alt": "doTERRA's screen with three menus: Region (Europe), Choose Country and Eine Sprache wählen, "
+                     "and the Weiter button below."},
              "Choose Kit: click Select next to a kit, or click Select Products to choose single oils. The oils of "
              "this course are Balance, Clary Sage and Geranium. With single products, the membership fee is "
              "waived when your order reaches 150 PV. The shop shows the current prices for your country, which "

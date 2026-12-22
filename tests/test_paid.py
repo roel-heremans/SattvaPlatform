@@ -334,3 +334,9 @@ def test_the_enrol_step_shows_ninas_shop_menu(shop):
     order = text(shop, f"{SLUG}/order-oils")
     step = re.search(r"<li>In Nina&#39;s shop, click .*?</li>|<li>In Nina's shop, click .*?</li>", order, re.S)[0]
     assert "Einschreibung" in step and 'assets/images/blissbody/doterra-enrol.jpg"' in step
+
+
+def test_the_country_step_shows_doterras_screen(shop):
+    order = text(shop, f"{SLUG}/order-oils")
+    step = re.search(r"<li>Choose your region.*?</li>", order, re.S)[0]
+    assert "Weiter" in step and 'assets/images/blissbody/doterra-country.png"' in step
