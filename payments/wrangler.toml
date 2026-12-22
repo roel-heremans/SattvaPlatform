@@ -8,4 +8,4 @@ FIREBASE_PROJECT = "sattva-platform"
 ALLOWED_ORIGINS = "https://roel-heremans.github.io"
 # PayPal's test environment. For real payments: https://api-m.paypal.com, with the live client ID and secret.
 PAYPAL_API = "https://api-m.sandbox.paypal.com"
-PAYPAL_CLIENT_ID = ""
+PAYPAL_CLIENT_ID = "BAAhmcopoR45rCS_651pyLpo1nHaBI6EGUVK_UhwtsQOC-4DlOJV53w0Dzp2lpJiKKCJQapwrzyD-ICTsc"  # sandbox app "SattvaPlatform payments"
