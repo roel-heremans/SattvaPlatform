@@ -246,15 +246,15 @@ def test_a_missing_download_stops_the_build():
         check_programs([course])
 
 
-def test_the_oil_sheets_can_be_downloaded_in_english_and_german_all_together_and_one_by_one(shop):
+def test_the_oil_booklet_can_be_downloaded_in_english_and_german_and_the_oils_have_no_single_sheets(shop):
     oils = next(s for s in COURSE["sheets"] if s["slug"] == "oils")
     page = text(shop, f"{SLUG}/oils")
-    for files in [oils["downloads"]] + [item["downloads"] for item in oils["items"]]:
-        assert sorted(files) == ["de", "en"]
-        for language, name in files.items():
-            assert (ROOT / "assets" / "downloads" / SLUG / name).is_file()
-            assert f'assets/downloads/{SLUG}/{name}" download type="application/pdf" hreflang="{language}"' in page
-    assert 'aria-label="The Geranium sheet in German (PDF)">German</a> (PDF)' in page
+    assert sorted(oils["downloads"]) == ["de", "en"]
+    for language, name in oils["downloads"].items():
+        assert (ROOT / "assets" / "downloads" / SLUG / name).is_file()
+        assert f'assets/downloads/{SLUG}/{name}" download type="application/pdf" hreflang="{language}"' in page
+    assert not any(item.get("downloads") for item in oils["items"])
+    assert page.count('class="sheet-download"') == 1
 
 
 def test_the_oils_page_links_to_our_own_english_order_page(shop):
@@ -311,4 +311,4 @@ def test_each_oil_folds_its_text_under_its_module(shop):
         article = article[:article.index("</article>")]
         assert article.index(f'class="sheet-group">{module}<') < article.index('<details class="sheet-fold">')
         assert "<summary>What it does and how to use it</summary>" in article
-        assert article.index("</details>") < article.index("sheet-download")
+        assert article.rstrip().endswith("</details>")

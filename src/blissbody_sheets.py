@@ -72,11 +72,10 @@ OILS = {
     "title": "Essential oils",
     "label": "Oil",
     "fold": "What it does and how to use it",
-    # The German ones are Nina's own. The English ones are made from hers by
+    # One booklet with the three oils: the German is Nina's own, the English is made from hers by
     # ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
     "downloads": {"en": "oils-en.pdf", "de": "oils.pdf"},
     "download_label": "All the oils",
-    "item_download_label": "The {} sheet",
     "intro": "Each module has an essential oil that Nina chose for it. Print this page if you like to have it "
              "on paper.",
     "note": "Essential oils are strong. Dilute them before they touch your skin, try a little on your arm first, "
@@ -85,7 +84,7 @@ OILS = {
             "mouth.",
     "link": {"label": "How to order the oils", "page": "blissbody/order-oils"},
     "items": [
-        {"id": "balance", "downloads": {"en": "balance-en.pdf", "de": "balance.pdf"}, "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
+        {"id": "balance", "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
             ("What it does", [
                 "This grounding blend is mostly made from trees and roots. It gives you connection and inner "
                 "stability. When you feel scattered, unsteady or cut off from your power as a woman, it can help "
@@ -103,7 +102,7 @@ OILS = {
                 "Pine, ho wood, frankincense, blue tansy, blue chamomile and osmanthus.",
             ]),
         ]},
-        {"id": "clary-sage", "downloads": {"en": "clary-sage-en.pdf", "de": "clary-sage.pdf"}, "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
+        {"id": "clary-sage", "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
             ("What it does", [
                 "This delicate oil supports a woman's intuition. It helps her trust what she perceives, and gives "
                 "her the courage to see the truth. It is an excellent oil for the brow chakra, and encourages you "
@@ -118,7 +117,7 @@ OILS = {
                 "a restful sleep.",
             ]),
         ]},
-        {"id": "geranium", "downloads": {"en": "geranium-en.pdf", "de": "geranium.pdf"}, "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
+        {"id": "geranium", "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
             ("What it does", [
                 "Geranium encourages emotional honesty, love and forgiveness. It leads you back to trust, "
                 "especially when hard times in your life have taken it away. Geranium helps to heal a broken "
