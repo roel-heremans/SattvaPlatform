@@ -55,7 +55,7 @@ BLISSBODY = {
             "while you are pregnant.",
             "Warm up first, and practise on an empty stomach.",
             "The essential oils are strong. Dilute them, keep them away from your eyes and from children, and "
-            "don't swallow them. Ask your doctor first if you are pregnant or breastfeeding.",
+            "ask your doctor first if you are pregnant or breastfeeding, or before you take any by mouth.",
             "Go at your own pace. Rest, shorten an exercise or leave it out whenever you like.",
             "Stop if you feel dizzy, faint, short of breath or unwell, or if something hurts. Breathe normally and "
             "rest. In an emergency call 112 in the EU, or your local emergency number.",

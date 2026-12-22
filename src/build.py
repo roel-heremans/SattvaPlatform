@@ -132,8 +132,10 @@ def check_programs(programs: list[dict]) -> list[str]:
                     if not (downloads / file).is_file():
                         raise ContentError(f"{slug}/{sheet['slug']}: no file {file} in assets/downloads/{slug}/")
             for item in sheet.get("items") or []:
-                if item.get("link") and not str(item["link"].get("href", "")).startswith("https://"):
-                    raise ContentError(f"{slug}/{sheet['slug']}: the link of {item.get('name')} must be https")
+                for link in ([item["link"]] if item.get("link") else []) + list(item.get("links", ())):
+                    if not str(link.get("href", "")).startswith("https://") or not link.get("label"):
+                        raise ContentError(f"{slug}/{sheet['slug']}: each link of {item.get('name')} needs a label "
+                                           "and an https address")
                 for key in ("id", "name"):
                     _require_text(f"{slug}/{sheet['slug']}", item, key)
                 if item.get("group") and item["group"] not in groups:

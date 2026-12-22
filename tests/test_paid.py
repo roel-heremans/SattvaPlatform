@@ -151,7 +151,8 @@ def test_a_free_program_cannot_do_without_first_aid():
 
 
 def test_no_health_claims():
-    blob = repr(COURSE).lower()
+    # Nina's oil texts and doTERRA's kits keep her health promises: she asked for them (review, decisions 10, 12).
+    blob = repr({**COURSE, "sheets": [s for s in COURSE["sheets"] if s["slug"] not in ("oils", "order-oils")]}).lower()
     for claim in ("cures?", "heal(s|ed|ing)?", "treat(s|ed|ment)?", "detox", "therap\\w*"):
         assert not re.search(rf"\b{claim}\b", blob), claim
 
@@ -286,3 +287,19 @@ def test_each_mantra_shows_its_name_and_folds_away_its_words(shop):
             assert f"<dt>{words}</dt>" in folded[2]
         assert "sheet-download" not in folded[2]  # the downloads stay visible
     assert "<details" not in text(shop, f"{SLUG}/oils")
+
+
+def test_the_order_page_has_ninas_three_kits_with_her_prices(shop):
+    order = text(shop, f"{SLUG}/order-oils")
+    for kit, price in (("AromaTouch Diffused Kit", "€155"), ("Home Essentials Kit", "€290"), ("Intro Kit", "€30")):
+        assert kit in order and f"Wholesale price: {price}." in order
+    assert "not medical advice" in order
+    assert order.index("Intro Kit") < order.index('<ol class="sheet-steps">')
+
+
+def test_a_kit_link_that_is_not_https_stops_the_build():
+    sheets = copy.deepcopy(COURSE["sheets"])
+    order = next(s for s in sheets if s["slug"] == "order-oils")
+    next(i for i in order["items"] if i.get("links"))["links"][0]["href"] = "http://example.com/kits.pdf"
+    with pytest.raises(ContentError, match="https"):
+        check_programs([{**COURSE, "sheets": sheets}])

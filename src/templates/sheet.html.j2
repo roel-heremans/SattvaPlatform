@@ -28,6 +28,9 @@
 {% else %}      <p>{{ lines[0] }}</p>
 {% endif %}{% endfor %}{% if sheet.get("fold") %}      </details>
 {% endif %}{% if item.get("link") %}      <p><a class="btn" href="{{ item.link.href }}" rel="noopener">{{ item.link.label }}</a></p>
+{% endif %}{% if item.get("links") %}      <ul class="sheet-links-out">
+{% for link in item.links %}        <li><a href="{{ link.href }}" rel="noopener">{{ link.label }}</a></li>
+{% endfor %}      </ul>
 {% endif %}{% if item.get("steps") %}      <ol class="sheet-steps">
 {% for step in item.steps %}        <li>{{ step }}</li>
 {% endfor %}      </ol>

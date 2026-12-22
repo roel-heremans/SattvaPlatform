@@ -3,9 +3,8 @@
 Each module has a mantra and an oil, as on her own course page. The mantra booklet adds the two mantras that
 are not tied to one module. "group" is the module the sheet belongs to, as in blissbody.py.
 
-Left out or changed from Nina's German, until she agrees (the course makes no health claims, see the tests):
-taking Clary Sage under the tongue or in water for sleep, and the promises about cramps, hormones, skin, nerves
-and stress, and a "broken heart" that Geranium heals.
+The oil texts and the doTERRA kits keep Nina's health promises: she asked for them in her review (decisions 10
+and 12). The rest of the course makes none (decision 1, see the tests).
 """
 RADIANCE, CALM, GRACE = "Module 1: Radiance", "Module 2: Calm", "Module 3: Grace"
 
@@ -72,8 +71,8 @@ OILS = {
     "slug": "oils",
     "title": "Essential oils",
     "label": "Oil",
-    # The German ones are Nina's own, with the health promises that the English texts leave out (see above). The
-    # English ones are made from hers by ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
+    # The German ones are Nina's own. The English ones are made from hers by
+    # ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
     "downloads": {"en": "oils-en.pdf", "de": "oils.pdf"},
     "download_label": "All the oils",
     "item_download_label": "The {} sheet",
@@ -81,7 +80,8 @@ OILS = {
              "on paper.",
     "note": "Essential oils are strong. Dilute them before they touch your skin, try a little on your arm first, "
             "and keep them away from your eyes and from children. If you are pregnant or breastfeeding, have a "
-            "health condition or take medicine, ask your doctor before you use them. Don't swallow them.",
+            "health condition or take medicine, ask your doctor before you use them, and before you take any by "
+            "mouth.",
     "link": {"label": "How to order the oils", "page": "blissbody/order-oils"},
     "items": [
         {"id": "balance", "downloads": {"en": "balance-en.pdf", "de": "balance.pdf"}, "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
@@ -112,32 +112,41 @@ OILS = {
             ]),
             ("How to use it", [
                 "Put 1 to 2 drops on your forehead or behind your ears.",
-                "During your period, rub 1 to 3 drops, diluted, on your lower belly.",
+                "During your period, rub 1 to 3 drops on your lower belly, to help ease tension and cramps.",
+                "In the evening, put 1 to 2 drops under your tongue, in a vegetable capsule or in your water, for "
+                "a restful sleep.",
             ]),
         ]},
         {"id": "geranium", "downloads": {"en": "geranium-en.pdf", "de": "geranium.pdf"}, "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
             ("What it does", [
                 "Geranium encourages emotional honesty, love and forgiveness. It leads you back to trust, "
-                "especially when hard times in your life have taken it away. It supports you while you work "
-                "through pain, grief and anger that were held back, and helps to open the feminine heart again, "
-                "so that love can flow without conditions. A woman whose heart is open and creative radiates "
-                "grace and beauty.",
+                "especially when hard times in your life have taken it away. Geranium helps to heal a broken "
+                "heart, and to work through pain, grief and anger that were held back. It is an emotional healer: "
+                "it helps to open the feminine heart again, so that love can flow without conditions. A woman "
+                "whose heart is open and creative radiates grace and beauty.",
             ]),
             ("How to use it", [
                 "Put 1 to 2 drops, diluted, over your heart chakra.",
-                "Add 1 drop to your face care.",
+                "Add 1 drop to your face care. It helps against blemishes and evens out your skin.",
                 "It is a wonderful, caring oil for a breast massage.",
-                "During your period, rub 1 to 3 drops, diluted, on your lower belly.",
-                "Diffuse a few drops in the room, for a calm atmosphere.",
+                "During your period, rub 1 to 3 drops on your lower belly. It balances the hormones and releases "
+                "tension.",
+                "Diffuse a few drops in the room. It calms the nerves and relieves stress.",
                 "Add 1 to 2 drops to your shampoo, for full and shiny hair.",
             ]),
         ]},
     ],
 }
 
-# From the ordering steps on Nina's doTERRA page (ninasuza.com/doterra-de/, in German). Her page also describes
-# doTERRA's kits, with health promises; those are left out here, as on the rest of the course.
+# From Nina's doTERRA page (ninasuza.com/doterra-de/, in German): why doTERRA, her three kits and her ordering
+# steps. The prices are those on her page.
 SHOP = "https://www.mydoterra.com/ninareiss/#/"
+ON_GUARD = ("The protective blend. It can support the immune system very well, by fighting bacteria, viruses and "
+            "fungi effectively. It strengthens your own defences and helps us set healthy boundaries. A blend of "
+            "clove, eucalyptus, orange, cinnamon and rosemary.")
+LAVENDER = ("A wonderfully calming oil. It encourages clear communication and calm, gives us inner peace and helps "
+            "us let go of all tension, stress and fears. Especially lovely to prepare for a restful night's sleep. "
+            "A valuable part of natural skin care for irritated skin, and a very suitable oil for children too.")
 ORDER_OILS = {
     "slug": "order-oils",
     "title": "How to order the oils",
@@ -145,13 +154,82 @@ ORDER_OILS = {
     "intro": "Nina orders her oils from doTERRA, and you can order them through her. The oils are a gift to the "
              "course, not a part of it: you can follow every video without them.",
     "note": "Nina is a doTERRA Wellness Advocate. When you order with her ID, she earns a commission from "
-            "doTERRA. Your order is between you and doTERRA: Sattva Platform has no part in it.",
+            "doTERRA. Your order is between you and doTERRA: Sattva Platform has no part in it. What the oils do is "
+            "Nina's own experience, not medical advice.",
     "items": [
         {"id": "why", "name": "Why doTERRA", "paragraphs": [
             "Nina and her family love doTERRA's oils. She finds them especially pure and of high quality, and uses "
             "them every day at home.",
             "The company's ethical vision and mission inspired her to become a doTERRA Wellness Advocate, and to "
             "start her own team of people who bring essential oils into the homes and lives of many families.",
+        ]},
+        {"id": "aromatouch-kit", "name": "AromaTouch Diffused Kit",
+         "tagline": "8 oils of 5 ml, a diffuser, a carrier oil and a booklet",
+         "paragraphs": ["Wholesale price: €155."], "sections": [
+            ("AromaTouch", ["A clean, fresh and lightly minty scent that encourages relaxation. Lovely for a "
+                            "soothing massage of the neck, shoulders and hands."]),
+            ("Wild Orange", ["This mood maker brings optimism. Delicious in water, or to flavour sauces and dips. "
+                             "It strengthens the immune system and puts a spring in your day."]),
+            ("Peppermint", ["Brings freshness, wakes you up, clears the mind, and cools wonderfully in summer."]),
+            ("Balance", ["Stand firmly rooted, like a tree! Great for grounding yourself and feeling centred. It is "
+                         "slightly bluish: put it on the soles of your feet first thing in the morning, for a "
+                         "harmonious start to the day."]),
+            ("Lavender", [LAVENDER]),
+            ("Tea Tree", ["An all-rounder. Especially effective for setting healthy boundaries and letting go of "
+                          "old, unwanted habits."]),
+            ("On Guard", ["A blend that strengthens the immune system, and belongs in every home medicine "
+                          "cabinet. " + ON_GUARD]),
+            ("Deep Blue", ["A pain-relieving blend for joints and muscles."]),
+        ]},
+        {"id": "home-essentials-kit", "name": "Home Essentials Kit",
+         "tagline": "The top 10 essential oils: 10 oils of 15 ml, a diffuser and a booklet",
+         "paragraphs": ["Wholesale price: €290."], "sections": [
+            ("Lemon", ["Brings focus and mental clarity. Wonderfully refreshing with 1 to 2 drops in water in the "
+                       "morning, which can support your metabolism and immune system. Its fresh citrus scent lifts "
+                       "the mood and is known as an effective mood booster. It is also especially good as a "
+                       "natural, low-tox household cleaner."]),
+            ("Frankincense", ["The king of oils, a very precious and spiritual oil. Excellent for yoga and "
+                              "meditation, because it calms the nervous system and activates the higher glands. It "
+                              "opens us to the light and the truth of the soul. It can regenerate cells, so it is "
+                              "also very good for anti-ageing skin care."]),
+            ("On Guard", [ON_GUARD]),
+            ("Lavender", [LAVENDER]),
+            ("Deep Blue", ["The pain-relieving blend. The perfect oil for a massage after yoga, a workout or simply "
+                           "a long day. It relaxes sore muscles and joints, and is very soothing and "
+                           "pain-relieving."]),
+            ("Tea Tree", ["Tea tree oil is an all-rounder! It cleanses, so it is mainly used for skin care, to "
+                          "disinfect and to clean. Energetically, it helps to set healthy boundaries and to let go "
+                          "of old, unwanted habits."]),
+            ("ZenGest", ["A soothing blend that helps digestion. It strengthens the stomach and gut, and helps with "
+                         "digestive complaints, feeling unwell, nausea, and a loss of appetite for food or for "
+                         "life. With anise, ginger, fennel, tarragon, peppermint and coriander."]),
+            ("Peppermint", ["Nina's personal favourite! Its high menthol content wakes you up, clears the mind and "
+                            "is very refreshing. When your mind is tired, rub 1 to 2 drops between your palms and "
+                            "breathe them in. It cools wonderfully in summer."]),
+            ("Oregano", ["A so-called “hot” essential oil: very powerful, and good for many things, from massage "
+                         "to seasoning food. Always dilute it with a carrier oil on your skin, or it can irritate "
+                         "the skin."]),
+            ("Air", ["The blend for clear, open breathing. It frees the airways wonderfully when you have a cold. "
+                     "A unique blend of cardamom, tea tree, lemon, laurel leaf, ravintsara, eucalyptus and "
+                     "peppermint. Put it on your chest, your back and the soles of your feet, to calm the airways. "
+                     "Also ideal before your yoga practice, or right before pranayama, to open the lungs."]),
+        ]},
+        {"id": "intro-kit", "name": "Intro Kit", "tagline": "Lavender, Peppermint and Lemon: 3 oils of 5 ml",
+         "paragraphs": [
+             "The small Intro Kit comes in an elegant box, with 5 ml of each oil to get to know them. It is ideal "
+             "if you are new to essential oils, or as a gift.",
+             "Using essential oils is simple, but at first the choice of oils and how to use them can be a little "
+             "confusing. To start your journey of discovery, this small starter set is simply beautiful. It is also "
+             "very popular with people who have allergies, and in the hay fever season.",
+             "To get doTERRA's products at the wholesale price from the start, Nina recommends paying the yearly fee "
+             "of €23 plus VAT, and then putting this set in your cart.",
+             "Wholesale price: €30.",
+         ]},
+        {"id": "more", "name": "All the kits", "links": [
+            {"label": "All of doTERRA's enrollment kits (PDF, in German)",
+             "href": "https://media.doterra.com/de/de/flyers/enrolment-kits.pdf"},
+            {"label": "doTERRA's catalogue (PDF, in German)",
+             "href": "https://media.doterra.com/eu/de/brochures/product-guide.pdf"},
         ]},
         {"id": "steps", "name": "Step by step", "link": {"label": "Open Nina's doTERRA shop", "href": SHOP},
          "paragraphs": [
