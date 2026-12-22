@@ -265,7 +265,7 @@ def test_the_oils_page_links_to_our_own_english_order_page(shop):
     assert "<h1>How to order the oils</h1>" in order and 'lang="en"' in order
     assert '<a class="btn" href="https://www.mydoterra.com/ninareiss/#/" rel="noopener">' in order
     assert "7112080" in order and "earns a commission" in order  # people should know that Nina earns from it
-    assert len(re.findall(r"<li>", re.search(r'<ol class="sheet-steps">.*?</ol>', order, re.S)[0])) == 8
+    assert len(re.findall(r"<li>", re.search(r'<ol class="sheet-steps">.*?</ol>', order, re.S)[0])) == 9
 
 
 def test_a_sheet_link_to_a_page_that_does_not_exist_stops_the_build(tmp_path):

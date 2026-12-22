@@ -238,20 +238,18 @@ ORDER_OILS = {
          ],
          "steps": [
              "Open Nina's doTERRA shop, with the button above.",
-             "Choose to enrol (on the German site the button says “Einschreibung”).",
-             "Choose your language and the country the oils go to.",
-             "Choose wholesale customer (“Vorteilskunde” in German), for 25% off every product.",
-             "Fill in your details. If the fields Enroller ID and Sponsor ID aren't filled in already, enter "
-             "Nina's ID: 7112080.",
-             "Choose a kit, or the oils you would like. The oils of this course are Balance, Clary Sage and "
-             "Geranium. On your first order you can choose a starter set (an enrollment kit) or single products. "
-             "With an enrollment kit there is no enrollment fee. For single products, first put the welcome pack "
-             "(the doTERRA Essentials booklet with the enrollment fee) in your cart, then search for the products "
-             "by name.",
-             "Choose how you want to pay. With a credit card the oils reach you fastest. First click to send your "
-             "order, then fill in your card details.",
-             "When your order is done, doTERRA sends you an email to confirm it. You now have your own doTERRA "
-             "account, and can order with it from then on.",
+             "Click “Einschreibung” (enrol).",
+             "At the top right, choose the country the oils go to and your language.",
+             "Choose Kit: click Select next to a kit, or click Select Products to choose single oils. The oils of "
+             "this course are Balance, Clary Sage and Geranium. With single products, the membership fee is "
+             "waived when your order reaches 150 PV. The shop shows the current prices for your country, which "
+             "can differ from the prices above. Then click Next.",
+             "Account Setup: fill in your details.",
+             "Referral: check that Nina's ID, 7112080, is filled in. If it isn't, enter it.",
+             "Shipping: enter where the oils should go.",
+             "Final Check, then Payment. With a credit card the oils reach you fastest.",
+             "doTERRA sends you an email to confirm your order. You now have your own doTERRA account, and can "
+             "order with it from then on.",
          ]},
     ],
 }
