@@ -202,7 +202,7 @@ CONTENT = {
     "privacy_buying": PRIVACY,
     # Programs that aren't on the published site yet. `UPCOMING=1 ./build-output.sh` shows them on your own
     # computer. To publish one, move it to "programs".
-    "upcoming": [BLISSBODY],
+    "upcoming": [],
     # Programs: slug, title, intro, reviewed (Roel switches it on after the medical review),
     # safety, sessions. Each session: slug, title, minutes, day, needs, steps.
     # What else a program and a session may have is in PROGRAM_EXTRAS and SESSION_EXTRAS in build.py.
@@ -280,6 +280,7 @@ CONTENT = {
                 },
             ],
         },
+        BLISSBODY,  # a paid course; test payments until PayPal is switched to live
     ],
     "home": {
         "eyebrow": "Sattva Reset",

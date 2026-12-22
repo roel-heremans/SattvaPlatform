@@ -108,7 +108,7 @@ def test_at_most_one_main_button_per_section(page):
 
 def test_every_form_has_a_live_message_area(page):
     forms = re.findall(r"<form.*?</form>", page, re.S)
-    assert len(forms) == 2
+    assert len(forms) == 3  # invites, a course buyer (there is a paid course), and one video link
     for form in forms:
         assert 'aria-live="polite"' in form and 'method="post"' in form
 

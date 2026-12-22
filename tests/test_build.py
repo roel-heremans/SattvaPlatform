@@ -1,4 +1,5 @@
 import re
+import shutil
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -86,7 +87,9 @@ def test_internal_links_resolve(built):
 
 
 # With the site's own address, which the canonical link has once "private" is False.
-ALLOWED_EXTERNAL_HOSTS = {"sattva-reset.com", "www.epilepsy.org.uk", "www.cnpd.pt", urlsplit(CONTENT["base_url"]).hostname}
+ALLOWED_EXTERNAL_HOSTS = {"sattva-reset.com", "www.epilepsy.org.uk", "www.cnpd.pt",
+                          "www.mydoterra.com", "media.doterra.com",  # Nina's oil shop and doTERRA's kit flyers
+                          urlsplit(CONTENT["base_url"]).hostname}
 
 
 @pytest.mark.parametrize("private", [True, False])
@@ -156,6 +159,9 @@ def copied_repo(tmp_path, monkeypatch):
     for folder in ("src", "src/templates", "assets", ".git", "tests", "docs", "test-results", "../sibling"):
         (root / folder).mkdir(parents=True, exist_ok=True)
         (root / folder / "precious").write_text("keep me")
+    # The build checks that a course's pictures and downloads are there.
+    for folder in ("images", "downloads"):
+        shutil.copytree(build_module.ROOT / "assets" / folder, root / "assets" / folder)
     monkeypatch.setattr(build_module, "ROOT", root)
     monkeypatch.setattr(build_module, "SRC_DIR", root / "src")
     return root
