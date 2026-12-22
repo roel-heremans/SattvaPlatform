@@ -238,7 +238,7 @@ ORDER_OILS = {
          ],
          "steps": [
              "Open Nina's doTERRA shop, with the button above.",
-             "Choose to register and save (on the German site the button says “Registrieren & Sparen”).",
+             "Choose to enrol (on the German site the button says “Einschreibung”).",
              "Choose your language and the country the oils go to.",
              "Choose wholesale customer (“Vorteilskunde” in German), for 25% off every product.",
              "Fill in your details. If the fields Enroller ID and Sponsor ID aren't filled in already, enter "
