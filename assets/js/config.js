@@ -16,5 +16,8 @@ export const FIRESTORE_EMULATOR = { host: "127.0.0.1", port: 8080 };
 
 // Selling a course: the address of the payment service (payments/) and PayPal's client ID, which is public too.
 // Until both are filled in, the page of a course says that it can't be bought here yet.
-const livePayments = { service: "", paypalClientId: "" };
+const livePayments = {
+    service: "https://sattva-payments.sattva-platform.workers.dev",
+    paypalClientId: "BAAhmcopoR45rCS_651pyLpo1nHaBI6EGUVK_UhwtsQOC-4DlOJV53w0Dzp2lpJiKKCJQapwrzyD-ICTsc",  // sandbox: test payments only
+};
 export const payments = useEmulators ? { service: "http://127.0.0.1:8787", paypalClientId: "test" } : livePayments;
