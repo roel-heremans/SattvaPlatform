@@ -6,6 +6,9 @@ Fonts in this folder (self-hosted, unmodified variable WOFF2 files):
   inter.woff2 - Inter, Version 4.001
   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
+  abel.woff2 - Abel (Latin subset from Google Fonts)
+  Copyright (c) 2011 Matthew Desmond (http://www.madtype.com), with Reserved Font Name "Abel"
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org

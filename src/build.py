@@ -53,6 +53,9 @@ PROGRAM_EXTRAS = {
     "draft_notice": "",  # instead of the site's own, while "reviewed" is False
     "video_shape": "upright",  # or "wide"
     "nav": None,  # its own links for the menu and the footer on its pages, instead of the site's
+    # Its own look: a class on its pages, and a picture for each session in assets/images/<slug>/<session>.jpg.
+    "look": "",
+    "banners": {},  # a picture above a group of sessions: {group: file in assets/images/<slug>/}
 }
 SESSION_EXTRAS = {"group": "", "about": ()}
 PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
@@ -106,6 +109,15 @@ def check_programs(programs: list[dict]) -> list[str]:
             raise ContentError(f"program {slug}: its price must have the same name as its slug")
         if program.get("video_shape", "upright") not in ("upright", "wide"):
             raise ContentError(f"program {slug}: video_shape must be upright or wide")
+        if program.get("look") and not SLUG.match(program["look"]):
+            raise ContentError(f"program {slug}: invalid look {program['look']!r}")
+        pictures = ROOT / "assets" / "images" / slug
+        groups = {session.get("group", "") for session in program.get("sessions") or []}
+        for group, banner in (program.get("banners") or {}).items():
+            if group not in groups:
+                raise ContentError(f"program {slug}: a banner for {group!r}, which has no sessions")
+            if not (pictures / banner).is_file():
+                raise ContentError(f"program {slug}: no picture {banner} in assets/images/{slug}/")
         seen_sessions = set()
         for session_number, session in enumerate(program.get("sessions") or [], 1):
             _require_text(f"{slug}: session {session_number}", session, "slug")
@@ -115,6 +127,8 @@ def check_programs(programs: list[dict]) -> list[str]:
             if sslug in seen_sessions:
                 raise ContentError(f"{slug}: duplicate session slug {sslug!r}")
             seen_sessions.add(sslug)
+            if program.get("look") and not (pictures / f"{sslug}.jpg").is_file():
+                raise ContentError(f"{slug}/{sslug}: no picture {sslug}.jpg in assets/images/{slug}/")
             for key, label in SESSION_FIELDS:
                 if not session.get(key):
                     message = f"{slug}/{sslug}: missing {label}"

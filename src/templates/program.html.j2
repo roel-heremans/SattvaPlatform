@@ -2,7 +2,7 @@
 {% block content %}
 {% set program = page.program %}{% set t = content.program_text %}
 <section class="section">
-  <div class="container narrow">
+  <div class="container narrow{% if program.look %} course{% endif %}">
 {% include "partials/draft_notice.html.j2" %}{% if program.eyebrow %}    <p class="eyebrow">{{ program.eyebrow }}</p>
 {% endif %}    <h1{% if program.price %} tabindex="-1"{% endif %}>{{ program.title }}</h1>
     <p class="lead">{{ program.intro }}</p>
@@ -12,14 +12,28 @@
 {% elif content.invitation_note %}    <p>{{ content.invitation_note }}</p>
 {% endif %}
     <h2>{{ t.sessions_heading }}</h2>
-{% for name, sessions in program.groups %}{% if name %}    <h3 class="session-group">{{ name }}</h3>
+{% if program.look %}{% set pictures = root ~ 'assets/images/' ~ program.slug ~ '/' %}
+{% for name, sessions in program.groups %}    <div class="tile-group group-{{ loop.index }}">
+{% if program.banners.get(name) %}      <img class="banner" src="{{ pictures }}{{ program.banners[name] }}" alt="">
+{% endif %}{% if name %}      <h3 class="session-group">{{ name }}</h3>
+{% endif %}      <ol class="tiles">
+{% for s in sessions %}        <li>
+          <a class="tile" href="{{ url(program.slug ~ '/' ~ s.slug) }}">
+            <img src="{{ pictures }}{{ s.slug }}.jpg" alt="" width="480" height="360" loading="lazy">
+            <span class="tile-title">{{ s.title }}</span>
+          </a>
+          <span class="session-meta">{{ length(s) }}{% if s.day %} · {{ s.day }}{% endif %}</span>
+        </li>
+{% endfor %}      </ol>
+    </div>
+{% endfor %}{% else %}{% for name, sessions in program.groups %}{% if name %}    <h3 class="session-group">{{ name }}</h3>
 {% endif %}    <ol class="session-list">
 {% for s in sessions %}      <li>
         <a href="{{ url(program.slug ~ '/' ~ s.slug) }}">{{ s.title }}</a>
         <span class="session-meta">{{ length(s) }}{% if s.day %} · {{ s.day }}{% endif %}</span>
       </li>
 {% endfor %}    </ol>
-{% endfor %}{% if program.sessions and not program.price %}    <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ t.start }}</a></p>
+{% endfor %}{% endif %}{% if program.sessions and not program.price %}    <p><a class="btn" href="{{ url(program.slug ~ '/' ~ program.sessions[0].slug) }}">{{ t.start }}</a></p>
 {% endif %}  </div>
 </section>
 {% endblock %}

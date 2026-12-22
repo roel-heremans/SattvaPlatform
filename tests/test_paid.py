@@ -75,9 +75,35 @@ def test_sessions_are_listed_in_their_groups_and_in_order(shop):
     page = text(shop, SLUG)
     groups = list(dict.fromkeys(s["group"] for s in COURSE["sessions"]))
     assert re.findall(r'<h3 class="session-group">(.*?)</h3>', page) == groups
-    links = [page.index(f'href="{s["slug"]}/">{s["title"]}') for s in COURSE["sessions"]]
+    links = [page.index(f'<span class="tile-title">{s["title"]}</span>') for s in COURSE["sessions"]]
     assert links == sorted(links)
     assert "1 minutes" not in page
+
+
+def test_the_course_page_shows_a_picture_for_every_video_and_a_banner_for_every_module(shop):
+    page = text(shop, SLUG)
+    assert 'class="page-program look-blissbody"' in page
+    for s in COURSE["sessions"]:
+        assert re.search(rf'<a class="tile" href="{s["slug"]}/">\s*<img src="[./]*assets/images/{SLUG}/{s["slug"]}.jpg" alt=""', page)
+    for group, banner in COURSE["banners"].items():
+        assert re.search(rf'<img class="banner" src="[./]*assets/images/{SLUG}/{banner}" alt="">\s*<h3 class="session-group">{group}</h3>', page)
+    assert 'class="look-' not in text(shop, EPILEPSY["slug"]) and "tile" not in text(shop, EPILEPSY["slug"])
+
+
+def test_the_session_pages_of_the_course_have_its_look(shop):
+    assert 'class="page-session look-blissbody"' in text(shop, FIRST)
+    assert 'class="page-safety look-blissbody"' in text(shop, f"{SLUG}/safety")
+
+
+@pytest.mark.parametrize("change", ["no picture", "no banner"])
+def test_a_missing_picture_stops_the_build(change):
+    course = copy.deepcopy(BLISSBODY)
+    if change == "no picture":
+        course["sessions"][0]["slug"] = "no-such-video"
+    else:
+        course["banners"] = {**course["banners"], "Extras": "no-such-banner.jpg"}
+    with pytest.raises(ContentError, match="no-such"):
+        check_programs([course])
 
 
 def test_the_video_page_sends_people_to_the_course_and_not_to_an_invitation(shop):

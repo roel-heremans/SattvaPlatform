@@ -31,6 +31,10 @@ BLISSBODY = {
     ],
     "price": "blissbody",  # its entry in payments/prices.json
     "video_shape": "wide",
+    # The look of Nina's own course page: her colours and font, a picture for every video and her artwork for
+    # the modules. The pictures are in assets/images/blissbody/, named after the session slugs.
+    "look": "blissbody",
+    "banners": {RADIANCE: "banner-radiance.jpg", CALM: "banner-calm.jpg", GRACE: "banner-grace.jpg"},
     "nav": [  # its own menu, so that its pages don't send people to the epilepsy program
         {"label": "Course", "page": "blissbody"},
         {"label": "Safety", "page": "blissbody/safety"},

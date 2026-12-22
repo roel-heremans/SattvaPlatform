@@ -12,6 +12,11 @@
     src: url('../fonts/cormorant-garamond-italic.woff2') format('woff2');
 }
 @font-face {
+    font-family: 'Abel';  /* only for Nina's course, see "Blissbody" below */
+    font-style: normal; font-weight: 400; font-display: swap;
+    src: url('../fonts/abel.woff2') format('woff2');
+}
+@font-face {
     font-family: 'Inter';
     font-style: normal; font-weight: 300 500; font-display: swap;
     src: url('../fonts/inter.woff2') format('woff2');
@@ -223,6 +228,52 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .admin-item { border-bottom: 1px solid var(--stone); padding: 24px 0; }
 .admin-item .eyebrow { letter-spacing: 0; text-transform: none; color: var(--muted); }
 .confirm { background: var(--off-white); border-left: 4px solid var(--gold); padding: 20px; margin-top: 16px; }
+
+/* Blissbody: the look of Nina's own course page, with her soft peach, her dusty rose headings and her font.
+   The colours are darkened where needed, so that all text keeps a contrast of at least 4.5 to 1. */
+.look-blissbody {
+    --bliss-bg: #FFF3ED; --bliss-rose: #9B8885; --bliss-text: #5C4F4C; --bliss-accent: #8F5A49;
+    --forest: var(--bliss-accent);  /* links, focus rings and buttons */
+    font-family: 'Abel', var(--sans); color: var(--bliss-text);
+}
+.look-blissbody main { background: var(--bliss-bg); font-size: 20px; }  /* Abel is narrow: a size up reads as easily as the site's 18px */
+.look-blissbody h1, .look-blissbody h2, .look-blissbody h3 { font-family: 'Abel', var(--sans); color: var(--bliss-rose); }
+.look-blissbody .container.narrow h1 { font-size: clamp(40px, 6vw, 56px); letter-spacing: .06em; text-transform: uppercase; }
+.look-blissbody .eyebrow, .look-blissbody .session-meta { color: var(--bliss-text); }
+.look-blissbody .site-header nav a { color: var(--bliss-accent); text-transform: uppercase; letter-spacing: .08em; }
+.look-blissbody .site-header nav a:hover { border-bottom-color: var(--bliss-rose); }
+.look-blissbody .btn:hover { background: var(--bliss-text); border-color: var(--bliss-text); color: var(--white); }
+.look-blissbody .btn-secondary { background: var(--white); color: var(--bliss-accent); }
+.look-blissbody .buy, .look-blissbody .safety-short, .look-blissbody .draft-notice, .look-blissbody #video {
+    background: var(--white); border-color: #D9947F;
+}
+
+/* The course page: wider, centred, with a picture for every video */
+.container.narrow.course { max-width: 1080px; }
+.course > h1, .course > .eyebrow, .course > .lead, .course > p, .course > h2 { text-align: center; }
+.course > .lead, .course > p, .course .buy { max-width: 680px; margin-left: auto; margin-right: auto; }
+.course > h2 { margin-top: 72px; }
+.tile-group { margin-top: 56px; }
+.banner { width: 100%; aspect-ratio: 16 / 5; object-fit: cover; border-radius: 6px; }
+.container.narrow .tile-group .session-group {
+    margin: 24px 0 28px; text-align: center; font-size: clamp(28px, 4vw, 36px); letter-spacing: .12em; text-transform: uppercase;
+}
+.look-blissbody .group-2 .session-group { color: #8C6508; }  /* the gold of Nina's "Strahlkraft" */
+.look-blissbody .group-3 .session-group { color: #1D4FA8; }  /* the blue of "Ruhe & Intuition" */
+.look-blissbody .group-4 .session-group { color: #A01E6A; }  /* the pink of "Anmut" */
+.container.narrow ol.tiles {
+    list-style: none; padding: 0; display: grid; gap: 40px 32px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.container.narrow .tiles li + li { margin-top: 0; }
+.tiles li { text-align: center; }
+.tile { display: block; color: var(--bliss-text); text-decoration: none; }
+.tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; box-shadow: 0 6px 18px rgba(155, 136, 133, .25); transition: transform .2s; }
+.tile:hover img { transform: translateY(-3px); }
+.tile-title { display: block; margin-top: 14px; font-size: 21px; line-height: 1.3; }
+.tile:hover .tile-title { text-decoration: underline; }
+.tiles .session-meta { display: block; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .tile img { transition: none; } .tile:hover img { transform: none; } }
 
 /* Footer */
 .site-footer { background: var(--white); border-top: 1px solid var(--stone); padding: 48px 0; }
