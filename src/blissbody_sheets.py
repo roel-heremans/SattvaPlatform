@@ -238,7 +238,10 @@ ORDER_OILS = {
          ],
          "steps": [
              "Open Nina's doTERRA shop, with the button above.",
-             "Click “Einschreibung” (enrol).",
+             {"text": "In Nina's shop, click “Einschreibung” (enrol), at the right of the menu.",
+              "image": "doterra-enrol.jpg",
+              "alt": "Nina's doTERRA shop: the menu with Shop, Registrieren & Sparen, Ätherische Öle für "
+                     "Anfänger and Einschreibung, with Einschreibung circled, and Nina's photo below it."},
              "At the top right, choose the country the oils go to and your language.",
              "Choose Kit: click Select next to a kit, or click Select Products to choose single oils. The oils of "
              "this course are Balance, Clary Sage and Geranium. With single products, the membership fee is "

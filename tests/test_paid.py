@@ -328,3 +328,9 @@ def test_a_step_picture_that_is_missing_stops_the_build():
     next(s for s in steps if isinstance(s, dict))["image"] = "no-such.png"
     with pytest.raises(ContentError, match="no-such.png"):
         check_programs([course])
+
+
+def test_the_enrol_step_shows_ninas_shop_menu(shop):
+    order = text(shop, f"{SLUG}/order-oils")
+    step = re.search(r"<li>In Nina&#39;s shop, click .*?</li>|<li>In Nina's shop, click .*?</li>", order, re.S)[0]
+    assert "Einschreibung" in step and 'assets/images/blissbody/doterra-enrol.jpg"' in step
