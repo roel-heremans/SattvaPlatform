@@ -25,7 +25,10 @@
           <span class="session-meta">{{ length(s) }}{% if s.day %} · {{ s.day }}{% endif %}</span>
         </li>
 {% endfor %}      </ol>
-    </div>
+{% set extras = [] %}{% for sheet in program.sheets %}{% for item in sheet["items"] if name and item.get("group") == name %}{% set _ = extras.append((sheet, item)) %}{% endfor %}{% endfor %}{% if extras %}      <ul class="sheet-links">
+{% for sheet, item in extras %}        <li><a href="{{ url(program.slug ~ '/' ~ sheet.slug, item.id) }}">{{ sheet.label }}: {{ item.name }}</a></li>
+{% endfor %}      </ul>
+{% endif %}    </div>
 {% endfor %}{% else %}{% for name, sessions in program.groups %}{% if name %}    <h3 class="session-group">{{ name }}</h3>
 {% endif %}    <ol class="session-list">
 {% for s in sessions %}      <li>

@@ -181,3 +181,65 @@ def test_the_course_pages_have_their_own_menu_and_the_other_pages_keep_the_site_
             assert EPILEPSY["slug"] not in part
     free = text(shop, f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}")
     assert ">Course</a>" not in free and ">Program</a>" in free.split("</header>")[0]
+
+
+def test_the_mantras_and_the_oils_have_their_own_pages(shop):
+    for sheet in COURSE["sheets"]:
+        page = text(shop, f"{SLUG}/{sheet['slug']}")
+        assert f"<h1>{sheet['title']}</h1>" in page and 'class="page-sheet look-blissbody"' in page
+        for item in sheet["items"]:
+            assert re.search(rf'<h2 id="{item["id"]}"[^>]*>{item["name"]}', page)
+        if sheet.get("note"):
+            assert sheet["note"] in page
+        if sheet.get("link"):
+            assert f'<a href="{sheet["link"]["href"]}" rel="noopener">{sheet["link"]["label"]}</a>' in page
+    assert "Dilute them" in text(shop, f"{SLUG}/oils")
+
+
+def test_each_module_links_to_its_mantra_and_its_oil(shop):
+    page = text(shop, SLUG)
+    for name in ("Module 1: Radiance", "Module 2: Calm", "Module 3: Grace"):
+        group = re.search(rf'<h3 class="session-group">{name}</h3>.*?</div>', page, re.S)[0]
+        links = re.findall(r'<a href="(mantras|oils)/#([a-z-]+)">(Mantra|Oil): ', group)
+        assert [link[0] for link in links] == ["mantras", "oils"], name
+    assert '<a href="mantras/#ajai-alai">Mantra: Ajai Alai</a>' in page
+    assert '<a href="oils/#balance">Oil: Balance</a>' in page
+
+
+def test_the_menu_of_the_course_has_the_mantras_and_the_oils(shop):
+    header = re.search(r"<header.*?</header>", text(shop, SLUG), re.S)[0]
+    assert ">Mantras</a>" in header and ">Oils</a>" in header
+
+
+@pytest.mark.parametrize("change", ["unknown group", "taken slug"])
+def test_a_wrong_sheet_stops_the_build(change):
+    course = copy.deepcopy(BLISSBODY)
+    if change == "unknown group":
+        course["sheets"][0]["items"][0]["group"] = "Module 9"
+        message = "Module 9"
+    else:
+        course["sheets"][0]["slug"] = course["sessions"][0]["slug"]
+        message = "taken"
+    with pytest.raises(ContentError, match=message):
+        check_programs([course])
+
+
+def test_the_mantra_sheets_can_be_downloaded_in_english_and_german_all_together_and_one_by_one(shop):
+    mantras = next(s for s in COURSE["sheets"] if s["slug"] == "mantras")
+    page = text(shop, f"{SLUG}/mantras")
+    sets = [mantras["downloads"]] + [item["downloads"] for item in mantras["items"]]
+    assert len(sets) == len(mantras["items"]) + 1
+    for files in sets:
+        assert sorted(files) == ["de", "en"]
+        for language, name in files.items():
+            assert (ROOT / "assets" / "downloads" / SLUG / name).is_file()
+            assert re.search(rf'<a href="[./]*assets/downloads/{SLUG}/{name}" download type="application/pdf" '
+                             rf'hreflang="{language}" aria-label="[^"]+ in (English|German) \(PDF\)">', page)
+    assert 'aria-label="The Ajai Alai sheet in English (PDF)">English</a>' in page
+
+
+def test_a_missing_download_stops_the_build():
+    course = copy.deepcopy(BLISSBODY)
+    course["sheets"][0]["items"][0]["downloads"] = {"en": "no-such-sheet.pdf"}
+    with pytest.raises(ContentError, match="no-such-sheet"):
+        check_programs([course])

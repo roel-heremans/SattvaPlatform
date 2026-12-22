@@ -56,6 +56,7 @@ PROGRAM_EXTRAS = {
     # Its own look: a class on its pages, and a picture for each session in assets/images/<slug>/<session>.jpg.
     "look": "",
     "banners": {},  # a picture above a group of sessions: {group: file in assets/images/<slug>/}
+    "sheets": (),  # pages of texts that go with the sessions, such as mantras: see blissbody_sheets.py
 }
 SESSION_EXTRAS = {"group": "", "about": ()}
 PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
@@ -118,6 +119,24 @@ def check_programs(programs: list[dict]) -> list[str]:
                 raise ContentError(f"program {slug}: a banner for {group!r}, which has no sessions")
             if not (pictures / banner).is_file():
                 raise ContentError(f"program {slug}: no picture {banner} in assets/images/{slug}/")
+        taken = {session.get("slug") for session in program.get("sessions") or []} | RESERVED_SESSION_SLUGS
+        for sheet in program.get("sheets") or ():
+            for key in ("slug", "title", "label"):
+                _require_text(f"program {slug}: a sheet", sheet, key)
+            if not SLUG.match(sheet["slug"]) or sheet["slug"] in taken:
+                raise ContentError(f"program {slug}: the sheet slug {sheet['slug']!r} is invalid or taken")
+            taken.add(sheet["slug"])
+            downloads = ROOT / "assets" / "downloads" / slug
+            for item in [sheet, *(sheet.get("items") or [])]:
+                for file in (item.get("downloads") or {}).values():
+                    if not (downloads / file).is_file():
+                        raise ContentError(f"{slug}/{sheet['slug']}: no file {file} in assets/downloads/{slug}/")
+            for item in sheet.get("items") or []:
+                for key in ("id", "name"):
+                    _require_text(f"{slug}/{sheet['slug']}", item, key)
+                if item.get("group") and item["group"] not in groups:
+                    raise ContentError(f"{slug}/{sheet['slug']}: {item['name']} is for {item['group']!r}, "
+                                       "which has no sessions")
         seen_sessions = set()
         for session_number, session in enumerate(program.get("sessions") or [], 1):
             _require_text(f"{slug}: session {session_number}", session, "slug")
@@ -176,6 +195,10 @@ def generated_pages(content: dict) -> list[dict]:
                       "title": program["title"], "css": "program", "program": program})
         pages.append({"id": f"{slug}/safety", "slug": f"{slug}/safety", "template": "safety.html.j2",
                       "title": "Practising safely", "css": "safety", "program": program})
+        for sheet in program["sheets"]:
+            pages.append({"id": f"{slug}/{sheet['slug']}", "slug": f"{slug}/{sheet['slug']}",
+                          "template": "sheet.html.j2", "title": sheet["title"], "css": "sheet",
+                          "program": program, "sheet": sheet})
         for i, session in enumerate(sessions):
             following = sessions[i + 1] if i + 1 < len(sessions) else None
             pages.append({

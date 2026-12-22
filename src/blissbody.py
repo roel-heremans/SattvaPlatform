@@ -4,6 +4,7 @@ yet: see "Sell a course" in the README. The price is in payments/prices.json, fo
 ADS = ("YouTube may show an ad before or during the video. We can't check ads for flashing images. "
        "Look away or stop if that could affect you.")
 
+from blissbody_sheets import SHEETS
 from blissbody_steps import STEPS
 
 START, RADIANCE, CALM, GRACE, EXTRAS = (
@@ -34,9 +35,12 @@ BLISSBODY = {
     # The look of Nina's own course page: her colours and font, a picture for every video and her artwork for
     # the modules. The pictures are in assets/images/blissbody/, named after the session slugs.
     "look": "blissbody",
+    "sheets": SHEETS,  # Nina's mantra and oil sheets, each on a page of its own
     "banners": {RADIANCE: "banner-radiance.jpg", CALM: "banner-calm.jpg", GRACE: "banner-grace.jpg"},
     "nav": [  # its own menu, so that its pages don't send people to the epilepsy program
         {"label": "Course", "page": "blissbody"},
+        {"label": "Mantras", "page": "blissbody/mantras"},
+        {"label": "Oils", "page": "blissbody/oils"},
         {"label": "Safety", "page": "blissbody/safety"},
         {"label": "Privacy", "page": "privacy"},
     ],
@@ -50,6 +54,8 @@ BLISSBODY = {
             "Leave out the fast breathing (Breath of Fire) and the strong belly exercises, such as Sat Kriya, "
             "while you are pregnant.",
             "Warm up first, and practise on an empty stomach.",
+            "The essential oils are strong. Dilute them, keep them away from your eyes and from children, and "
+            "don't swallow them. Ask your doctor first if you are pregnant or breastfeeding.",
             "Go at your own pace. Rest, shorten an exercise or leave it out whenever you like.",
             "Stop if you feel dizzy, faint, short of breath or unwell, or if something hurts. Breathe normally and "
             "rest. In an emergency call 112 in the EU, or your local emergency number.",

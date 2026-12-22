@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set program = page.program %}{% set sheet = page.sheet %}{% set t = content.program_text %}
+{% set downloads = root ~ 'assets/downloads/' ~ program.slug ~ '/' %}
+{% set languages = {"en": "English", "de": "German"} %}
+{% macro download(files, label) %}{{ label }}: {% for language, file in files.items() %}<a href="{{ downloads }}{{ file }}" download type="application/pdf" hreflang="{{ language }}" aria-label="{{ label }} in {{ languages[language] }} (PDF)">{{ languages[language] }}</a>{% if not loop.last %} · {% endif %}{% endfor %} (PDF){% endmacro %}
+<section class="section">
+  <div class="container narrow">
+{% include "partials/draft_notice.html.j2" %}    <p class="eyebrow"><a href="{{ url(program.slug) }}">{{ program.title }}</a></p>
+    <h1>{{ page.title }}</h1>
+    <p class="lead">{{ sheet.intro }}</p>
+{% if sheet.get("downloads") %}    <p class="sheet-download">{{ download(sheet.downloads, sheet.download_label) }}</p>
+{% endif %}{% if sheet.get("note") %}    <p class="sheet-note">{{ sheet.note }}</p>
+{% endif %}{% for item in sheet["items"] %}
+    <article class="sheet">
+      <h2 id="{{ item.id }}" tabindex="-1">{{ item.name }}{% if item.get("tagline", ()) %} <span class="sheet-tagline">{{ item.tagline }}</span>{% endif %}</h2>
+{% if item.get("group", ()) %}      <p class="sheet-group">{{ item.group }}</p>
+{% endif %}{% if item.get("pairs", ()) %}      <dl class="mantra">
+{% for words, meaning in item.get("pairs", ()) %}        <div><dt>{{ words }}</dt><dd>{{ meaning }}</dd></div>
+{% endfor %}      </dl>
+{% endif %}{% for paragraph in item.get("paragraphs", ()) %}      <p>{{ paragraph }}</p>
+{% endfor %}{% for heading, lines in item.get("sections", ()) %}      <h3>{{ heading }}</h3>
+{% if lines|length > 1 %}      <ul>
+{% for line in lines %}        <li>{{ line }}</li>
+{% endfor %}      </ul>
+{% else %}      <p>{{ lines[0] }}</p>
+{% endif %}{% endfor %}{% if item.get("downloads") %}      <p class="sheet-download">{{ download(item.downloads, sheet.item_download_label.format(item.name)) }}</p>
+{% endif %}    </article>
+{% endfor %}{% if sheet.get("link") %}    <p><a href="{{ sheet.link.href }}" rel="noopener">{{ sheet.link.label }}</a></p>
+{% endif %}    <p><a class="btn" href="{{ url(program.slug) }}">{{ t.back }}</a></p>
+  </div>
+</section>
+{% endblock %}
