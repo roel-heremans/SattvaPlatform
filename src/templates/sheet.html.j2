@@ -33,7 +33,7 @@
 {% endfor %}      </ul>
 {% endif %}{% if item.get("steps") %}      <ol class="sheet-steps">
 {% for step in item.steps %}{% if step is mapping %}        <li>{{ step.text }}
-          <img class="sheet-step-image" src="{{ root }}assets/images/{{ program.slug }}/{{ step.image }}" alt="{{ step.alt }}" loading="lazy"></li>
+          {% set picture = root ~ 'assets/images/' ~ program.slug ~ '/' ~ step.image %}<a href="{{ picture }}" title="Open the picture full size"><img class="sheet-step-image" src="{{ picture }}" alt="{{ step.alt }}" loading="lazy"></a></li>
 {% else %}        <li>{{ step }}</li>
 {% endif %}
 {% endfor %}      </ol>

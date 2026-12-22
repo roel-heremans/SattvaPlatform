@@ -247,10 +247,13 @@ ORDER_OILS = {
               "image": "doterra-country.png",
               "alt": "doTERRA's screen with three menus: Region (Europe), Choose Country and Eine Sprache wählen, "
                      "and the Weiter button below."},
-             "Choose Kit: click Select next to a kit, or click Select Products to choose single oils. The oils of "
-             "this course are Balance, Clary Sage and Geranium. With single products, the membership fee is "
-             "waived when your order reaches 150 PV. The shop shows the current prices for your country, which "
-             "can differ from the prices above. Then click Next.",
+             {"text": "Choose Kit: click Select next to a kit, or click Select Products to choose single oils. "
+                      "The oils of this course are Balance, Clary Sage and Geranium. With single products, the "
+                      "membership fee is waived when your order reaches 150 PV. The shop shows the current prices "
+                      "for your country, which can differ from the prices above. Then click Next.",
+              "image": "doterra-kit.jpg",
+              "alt": "doTERRA's Choose Kit screen: Free membership with a Select Products button, then three kits "
+                     "with their wholesale prices and Select buttons, and the Order Summary with a Next button."},
              "Account Setup: fill in your details.",
              {"text": "Referral: under “Find your Wellness Advocate”, enter Nina's ID, 7112080. Nina Suza Reiss "
                       "appears: click Select, then Next Step.",

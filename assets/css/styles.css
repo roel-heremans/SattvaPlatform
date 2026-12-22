@@ -288,7 +288,7 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 /* The mantra and oil pages */
 .container.narrow .sheet-steps { margin-top: 24px; padding-left: 1.6em; }
 .sheet-steps li::marker { color: var(--bliss-accent); }
-.sheet-step-image { display: block; width: 100%; max-width: 360px; height: auto; margin: 12px 0 8px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; }
+.sheet-step-image { display: block; width: 100%; max-width: 520px; height: auto; margin: 12px 0 8px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; }
 .container.narrow .sheet .btn { margin-top: 20px; }
 .sheet-more { margin-top: 32px; font-size: 22px; }
 .sheet-fold { margin-top: 8px; }
