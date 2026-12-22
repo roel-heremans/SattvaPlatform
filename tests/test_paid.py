@@ -243,3 +243,13 @@ def test_a_missing_download_stops_the_build():
     course["sheets"][0]["items"][0]["downloads"] = {"en": "no-such-sheet.pdf"}
     with pytest.raises(ContentError, match="no-such-sheet"):
         check_programs([course])
+
+
+def test_the_oil_sheets_can_be_downloaded_in_english_all_together_and_one_by_one(shop):
+    oils = next(s for s in COURSE["sheets"] if s["slug"] == "oils")
+    page = text(shop, f"{SLUG}/oils")
+    for files in [oils["downloads"]] + [item["downloads"] for item in oils["items"]]:
+        assert list(files) == ["en"]  # her German sheets promise health effects that the course leaves out
+        assert (ROOT / "assets" / "downloads" / SLUG / files["en"]).is_file()
+        assert f'assets/downloads/{SLUG}/{files["en"]}" download type="application/pdf" hreflang="en"' in page
+    assert 'aria-label="The Geranium sheet in English (PDF)">English</a> (PDF)' in page

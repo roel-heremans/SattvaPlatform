@@ -71,6 +71,11 @@ OILS = {
     "slug": "oils",
     "title": "Essential oils",
     "label": "Oil",
+    # English only: Nina's German oil sheets promise health effects that this course leaves out (see above). The
+    # English ones are made from hers by ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
+    "downloads": {"en": "oils-en.pdf"},
+    "download_label": "All the oils",
+    "item_download_label": "The {} sheet",
     "intro": "Each module has an essential oil that Nina chose for it. Print this page if you like to have it "
              "on paper.",
     "note": "Essential oils are strong. Dilute them before they touch your skin, try a little on your arm first, "
@@ -79,7 +84,7 @@ OILS = {
     "link": {"label": "How to order the oils, on Nina's website (in German)",
              "href": "https://ninasuza.com/doterra-de/#%C3%B6lebestellen"},
     "items": [
-        {"id": "balance", "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
+        {"id": "balance", "downloads": {"en": "balance-en.pdf"}, "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
             ("What it does", [
                 "This grounding blend is mostly made from trees and roots. It gives you connection and inner "
                 "stability. When you feel scattered, unsteady or cut off from your power as a woman, it can help "
@@ -97,7 +102,7 @@ OILS = {
                 "Pine, ho wood, frankincense, blue tansy, blue chamomile and osmanthus.",
             ]),
         ]},
-        {"id": "clary-sage", "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
+        {"id": "clary-sage", "downloads": {"en": "clary-sage-en.pdf"}, "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
             ("What it does", [
                 "This delicate oil supports a woman's intuition. It helps her trust what she perceives, and gives "
                 "her the courage to see the truth. It is an excellent oil for the brow chakra, and encourages you "
@@ -110,7 +115,7 @@ OILS = {
                 "During your period, rub 1 to 3 drops, diluted, on your lower belly.",
             ]),
         ]},
-        {"id": "geranium", "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
+        {"id": "geranium", "downloads": {"en": "geranium-en.pdf"}, "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
             ("What it does", [
                 "Geranium encourages emotional honesty, love and forgiveness. It leads you back to trust, "
                 "especially when hard times in your life have taken it away. It supports you while you work "
