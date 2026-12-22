@@ -32,7 +32,10 @@
 {% for link in item.links %}        <li><a href="{{ link.href }}" rel="noopener">{{ link.label }}</a></li>
 {% endfor %}      </ul>
 {% endif %}{% if item.get("steps") %}      <ol class="sheet-steps">
-{% for step in item.steps %}        <li>{{ step }}</li>
+{% for step in item.steps %}{% if step is mapping %}        <li>{{ step.text }}
+          <img class="sheet-step-image" src="{{ root }}assets/images/{{ program.slug }}/{{ step.image }}" alt="{{ step.alt }}" loading="lazy"></li>
+{% else %}        <li>{{ step }}</li>
+{% endif %}
 {% endfor %}      </ol>
 {% endif %}{% if item.get("downloads") %}      <p class="sheet-download">{{ download(item.downloads, sheet.item_download_label.format(item.name)) }}</p>
 {% endif %}    </article>

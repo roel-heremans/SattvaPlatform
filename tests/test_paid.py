@@ -312,3 +312,19 @@ def test_each_oil_folds_its_text_under_its_module(shop):
         assert article.index(f'class="sheet-group">{module}<') < article.index('<details class="sheet-fold">')
         assert "<summary>What it does and how to use it</summary>" in article
         assert article.rstrip().endswith("</details>")
+
+
+def test_the_referral_step_shows_doterras_screen(shop):
+    order = text(shop, f"{SLUG}/order-oils")
+    step = re.search(r"<li>Referral:.*?</li>", order, re.S)[0]
+    assert "7112080" in step and 'src="../../assets/images/blissbody/doterra-referral.png"' in step
+    assert 'alt="doTERRA' in step
+
+
+def test_a_step_picture_that_is_missing_stops_the_build():
+    course = copy.deepcopy(COURSE)
+    order = next(s for s in course["sheets"] if s["slug"] == "order-oils")
+    steps = next(i for i in order["items"] if i.get("steps"))["steps"]
+    next(s for s in steps if isinstance(s, dict))["image"] = "no-such.png"
+    with pytest.raises(ContentError, match="no-such.png"):
+        check_programs([course])

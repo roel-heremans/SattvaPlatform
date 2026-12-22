@@ -138,6 +138,14 @@ def check_programs(programs: list[dict]) -> list[str]:
                                            "and an https address")
                 for key in ("id", "name"):
                     _require_text(f"{slug}/{sheet['slug']}", item, key)
+                for step in item.get("steps") or ():
+                    # A step is its text, or {"text", "image", "alt"}: a picture of that step in assets/images/<slug>/
+                    if isinstance(step, dict):
+                        for key in ("text", "image", "alt"):
+                            _require_text(f"{slug}/{sheet['slug']}: a step of {item['name']}", step, key)
+                        if not (pictures / step["image"]).is_file():
+                            raise ContentError(f"{slug}/{sheet['slug']}: no picture {step['image']} in "
+                                               f"assets/images/{slug}/")
                 if item.get("group") and item["group"] not in groups:
                     raise ContentError(f"{slug}/{sheet['slug']}: {item['name']} is for {item['group']!r}, "
                                        "which has no sessions")

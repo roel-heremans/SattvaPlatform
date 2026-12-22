@@ -245,7 +245,11 @@ ORDER_OILS = {
              "waived when your order reaches 150 PV. The shop shows the current prices for your country, which "
              "can differ from the prices above. Then click Next.",
              "Account Setup: fill in your details.",
-             "Referral: check that Nina's ID, 7112080, is filled in. If it isn't, enter it.",
+             {"text": "Referral: under “Find your Wellness Advocate”, enter Nina's ID, 7112080. Nina Suza Reiss "
+                      "appears: click Select, then Next Step.",
+              "image": "doterra-referral.png",
+              "alt": "doTERRA's Referral screen: 7112080 in the search field, one result, Nina Suza Reiss, with "
+                     "a Select button, and the Next Step button below."},
              "Shipping: enter where the oils should go.",
              "Final Check, then Payment. With a credit card the oils reach you fastest.",
              "doTERRA sends you an email to confirm your order. You now have your own doTERRA account, and can "
