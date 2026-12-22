@@ -286,6 +286,21 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .sheet-links a:hover { background: var(--bliss-bg); text-decoration: underline; }
 
 /* The mantra and oil pages */
+.container.narrow .sheet-steps { margin-top: 24px; padding-left: 1.6em; }
+.sheet-steps li::marker { color: var(--bliss-accent); }
+.container.narrow .sheet .btn { margin-top: 20px; }
+.sheet-more { margin-top: 32px; font-size: 22px; }
+.sheet-fold { margin-top: 8px; }
+.sheet-fold summary {
+    display: inline-block; min-height: 48px; padding: 10px 0; cursor: pointer; color: var(--bliss-accent);
+    text-decoration: underline; text-underline-offset: 3px; list-style: none;
+}
+.sheet-fold summary::-webkit-details-marker { display: none; }
+.sheet-fold summary::before { content: "▸"; content: "▸" / ""; display: inline-block; width: 1.2em; transition: transform .2s; }
+.sheet-fold[open] summary::before { transform: rotate(90deg); }
+.sheet-fold[open] summary { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .sheet-fold summary::before { transition: none; } }
+@media print { .sheet-fold::details-content { content-visibility: visible; display: block; } .sheet-fold summary { display: none; } }
 .sheet-download { margin-top: 16px; }
 .sheet-download a { display: inline-block; padding: 10px 4px; }
 .sheet-download::before { content: "↓"; content: "↓" / ""; display: inline-block; margin-right: 6px; }

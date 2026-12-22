@@ -132,6 +132,8 @@ def check_programs(programs: list[dict]) -> list[str]:
                     if not (downloads / file).is_file():
                         raise ContentError(f"{slug}/{sheet['slug']}: no file {file} in assets/downloads/{slug}/")
             for item in sheet.get("items") or []:
+                if item.get("link") and not str(item["link"].get("href", "")).startswith("https://"):
+                    raise ContentError(f"{slug}/{sheet['slug']}: the link of {item.get('name')} must be https")
                 for key in ("id", "name"):
                     _require_text(f"{slug}/{sheet['slug']}", item, key)
                 if item.get("group") and item["group"] not in groups:
@@ -236,6 +238,9 @@ def validate(content: dict) -> tuple[dict, list[str]]:
     for program in content["programs"]:
         if program["nav"]:
             _check_links(f"{program['slug']} nav", program["nav"], page_ids)
+        for sheet in program["sheets"]:
+            if sheet.get("link"):
+                _check_links(f"{program['slug']}/{sheet['slug']} link", [sheet["link"]], page_ids)
     return content, warnings
 
 

@@ -15,6 +15,8 @@
     <article class="sheet">
       <h2 id="{{ item.id }}" tabindex="-1">{{ item.name }}{% if item.get("tagline", ()) %} <span class="sheet-tagline">{{ item.tagline }}</span>{% endif %}</h2>
 {% if item.get("group", ()) %}      <p class="sheet-group">{{ item.group }}</p>
+{% endif %}{% if sheet.get("fold") %}      <details class="sheet-fold">
+        <summary>{{ sheet.fold }}</summary>
 {% endif %}{% if item.get("pairs", ()) %}      <dl class="mantra">
 {% for words, meaning in item.get("pairs", ()) %}        <div><dt>{{ words }}</dt><dd>{{ meaning }}</dd></div>
 {% endfor %}      </dl>
@@ -24,9 +26,14 @@
 {% for line in lines %}        <li>{{ line }}</li>
 {% endfor %}      </ul>
 {% else %}      <p>{{ lines[0] }}</p>
-{% endif %}{% endfor %}{% if item.get("downloads") %}      <p class="sheet-download">{{ download(item.downloads, sheet.item_download_label.format(item.name)) }}</p>
+{% endif %}{% endfor %}{% if sheet.get("fold") %}      </details>
+{% endif %}{% if item.get("link") %}      <p><a class="btn" href="{{ item.link.href }}" rel="noopener">{{ item.link.label }}</a></p>
+{% endif %}{% if item.get("steps") %}      <ol class="sheet-steps">
+{% for step in item.steps %}        <li>{{ step }}</li>
+{% endfor %}      </ol>
+{% endif %}{% if item.get("downloads") %}      <p class="sheet-download">{{ download(item.downloads, sheet.item_download_label.format(item.name)) }}</p>
 {% endif %}    </article>
-{% endfor %}{% if sheet.get("link") %}    <p><a href="{{ sheet.link.href }}" rel="noopener">{{ sheet.link.label }}</a></p>
+{% endfor %}{% if sheet.get("link") %}    <p class="sheet-more">{% if sheet.link.get("page") %}<a href="{{ url(sheet.link.page) }}">{% else %}<a href="{{ sheet.link.href }}" rel="noopener">{% endif %}{{ sheet.link.label }}</a></p>
 {% endif %}    <p><a class="btn" href="{{ url(program.slug) }}">{{ t.back }}</a></p>
   </div>
 </section>

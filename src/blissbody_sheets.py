@@ -13,13 +13,14 @@ MANTRAS = {
     "slug": "mantras",
     "title": "Mantras",
     "label": "Mantra",  # before the mantra's name, in the links on the course page
+    "fold": "The words and what they mean",  # each mantra's words are folded away under this, until opened
     # Nina's own sheets in assets/downloads/blissbody/: her whole booklet, and one per mantra. The German ones
     # are hers; the English ones are made from them by ~/Videos/Blissbody/tools/sheets-en/make_sheets.py.
     "downloads": {"en": "mantras-en.pdf", "de": "mantras.pdf"},
     "download_label": "All the mantras",
     "item_download_label": "The {} sheet",
-    "intro": "The mantras of the course, with what their words mean. Print this page if you like to have them "
-             "on paper while you practise.",
+    "intro": "The mantras of the course, with what their words mean. Open a mantra to read its words, or "
+             "download Nina's sheets to have them on paper while you practise.",
     "items": [
         {"id": "ajai-alai", "downloads": {"en": "ajai-alai-en.pdf", "de": "ajai-alai.pdf"}, "name": "Ajai Alai", "group": RADIANCE, "pairs": [
             ("Ajai Alai", "invincible, indestructible"),
@@ -71,9 +72,9 @@ OILS = {
     "slug": "oils",
     "title": "Essential oils",
     "label": "Oil",
-    # English only: Nina's German oil sheets promise health effects that this course leaves out (see above). The
+    # The German ones are Nina's own, with the health promises that the English texts leave out (see above). The
     # English ones are made from hers by ~/Videos/Blissbody/tools/sheets-en/make_oil_sheets.py, with these texts.
-    "downloads": {"en": "oils-en.pdf"},
+    "downloads": {"en": "oils-en.pdf", "de": "oils.pdf"},
     "download_label": "All the oils",
     "item_download_label": "The {} sheet",
     "intro": "Each module has an essential oil that Nina chose for it. Print this page if you like to have it "
@@ -81,10 +82,9 @@ OILS = {
     "note": "Essential oils are strong. Dilute them before they touch your skin, try a little on your arm first, "
             "and keep them away from your eyes and from children. If you are pregnant or breastfeeding, have a "
             "health condition or take medicine, ask your doctor before you use them. Don't swallow them.",
-    "link": {"label": "How to order the oils, on Nina's website (in German)",
-             "href": "https://ninasuza.com/doterra-de/#%C3%B6lebestellen"},
+    "link": {"label": "How to order the oils", "page": "blissbody/order-oils"},
     "items": [
-        {"id": "balance", "downloads": {"en": "balance-en.pdf"}, "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
+        {"id": "balance", "downloads": {"en": "balance-en.pdf", "de": "balance.pdf"}, "name": "Balance", "tagline": "Grounding", "group": RADIANCE, "sections": [
             ("What it does", [
                 "This grounding blend is mostly made from trees and roots. It gives you connection and inner "
                 "stability. When you feel scattered, unsteady or cut off from your power as a woman, it can help "
@@ -102,7 +102,7 @@ OILS = {
                 "Pine, ho wood, frankincense, blue tansy, blue chamomile and osmanthus.",
             ]),
         ]},
-        {"id": "clary-sage", "downloads": {"en": "clary-sage-en.pdf"}, "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
+        {"id": "clary-sage", "downloads": {"en": "clary-sage-en.pdf", "de": "clary-sage.pdf"}, "name": "Clary Sage", "tagline": "Clarity and vision", "group": CALM, "sections": [
             ("What it does", [
                 "This delicate oil supports a woman's intuition. It helps her trust what she perceives, and gives "
                 "her the courage to see the truth. It is an excellent oil for the brow chakra, and encourages you "
@@ -115,7 +115,7 @@ OILS = {
                 "During your period, rub 1 to 3 drops, diluted, on your lower belly.",
             ]),
         ]},
-        {"id": "geranium", "downloads": {"en": "geranium-en.pdf"}, "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
+        {"id": "geranium", "downloads": {"en": "geranium-en.pdf", "de": "geranium.pdf"}, "name": "Geranium", "tagline": "Love and trust", "group": GRACE, "sections": [
             ("What it does", [
                 "Geranium encourages emotional honesty, love and forgiveness. It leads you back to trust, "
                 "especially when hard times in your life have taken it away. It supports you while you work "
@@ -135,4 +135,47 @@ OILS = {
     ],
 }
 
-SHEETS = [MANTRAS, OILS]
+# From the ordering steps on Nina's doTERRA page (ninasuza.com/doterra-de/, in German). Her page also describes
+# doTERRA's kits, with health promises; those are left out here, as on the rest of the course.
+SHOP = "https://www.mydoterra.com/ninareiss/#/"
+ORDER_OILS = {
+    "slug": "order-oils",
+    "title": "How to order the oils",
+    "label": "Order",
+    "intro": "Nina orders her oils from doTERRA, and you can order them through her. The oils are a gift to the "
+             "course, not a part of it: you can follow every video without them.",
+    "note": "Nina is a doTERRA Wellness Advocate. When you order with her ID, she earns a commission from "
+            "doTERRA. Your order is between you and doTERRA: Sattva Platform has no part in it.",
+    "items": [
+        {"id": "why", "name": "Why doTERRA", "paragraphs": [
+            "Nina and her family love doTERRA's oils. She finds them especially pure and of high quality, and uses "
+            "them every day at home.",
+            "The company's ethical vision and mission inspired her to become a doTERRA Wellness Advocate, and to "
+            "start her own team of people who bring essential oils into the homes and lives of many families.",
+        ]},
+        {"id": "steps", "name": "Step by step", "link": {"label": "Open Nina's doTERRA shop", "href": SHOP},
+         "paragraphs": [
+             "Register as a wholesale customer. For a year, you then get 25% off every doTERRA product, with no "
+             "obligation and no minimum order.",
+         ],
+         "steps": [
+             "Open Nina's doTERRA shop, with the button above.",
+             "Choose to register and save (on the German site the button says “Registrieren & Sparen”).",
+             "Choose your language and the country the oils go to.",
+             "Choose wholesale customer (“Vorteilskunde” in German), for 25% off every product.",
+             "Fill in your details. If the fields Enroller ID and Sponsor ID aren't filled in already, enter "
+             "Nina's ID: 7112080.",
+             "Choose a kit, or the oils you would like. The oils of this course are Balance, Clary Sage and "
+             "Geranium. On your first order you can choose a starter set (an enrollment kit) or single products. "
+             "With an enrollment kit there is no enrollment fee. For single products, first put the welcome pack "
+             "(the doTERRA Essentials booklet with the enrollment fee) in your cart, then search for the products "
+             "by name.",
+             "Choose how you want to pay. With a credit card the oils reach you fastest. First click to send your "
+             "order, then fill in your card details.",
+             "When your order is done, doTERRA sends you an email to confirm it. You now have your own doTERRA "
+             "account, and can order with it from then on.",
+         ]},
+    ],
+}
+
+SHEETS = [MANTRAS, OILS, ORDER_OILS]

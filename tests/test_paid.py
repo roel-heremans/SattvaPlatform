@@ -192,7 +192,7 @@ def test_the_mantras_and_the_oils_have_their_own_pages(shop):
         if sheet.get("note"):
             assert sheet["note"] in page
         if sheet.get("link"):
-            assert f'<a href="{sheet["link"]["href"]}" rel="noopener">{sheet["link"]["label"]}</a>' in page
+            assert f'>{sheet["link"]["label"]}</a>' in page
     assert "Dilute them" in text(shop, f"{SLUG}/oils")
 
 
@@ -245,11 +245,44 @@ def test_a_missing_download_stops_the_build():
         check_programs([course])
 
 
-def test_the_oil_sheets_can_be_downloaded_in_english_all_together_and_one_by_one(shop):
+def test_the_oil_sheets_can_be_downloaded_in_english_and_german_all_together_and_one_by_one(shop):
     oils = next(s for s in COURSE["sheets"] if s["slug"] == "oils")
     page = text(shop, f"{SLUG}/oils")
     for files in [oils["downloads"]] + [item["downloads"] for item in oils["items"]]:
-        assert list(files) == ["en"]  # her German sheets promise health effects that the course leaves out
-        assert (ROOT / "assets" / "downloads" / SLUG / files["en"]).is_file()
-        assert f'assets/downloads/{SLUG}/{files["en"]}" download type="application/pdf" hreflang="en"' in page
-    assert 'aria-label="The Geranium sheet in English (PDF)">English</a> (PDF)' in page
+        assert sorted(files) == ["de", "en"]
+        for language, name in files.items():
+            assert (ROOT / "assets" / "downloads" / SLUG / name).is_file()
+            assert f'assets/downloads/{SLUG}/{name}" download type="application/pdf" hreflang="{language}"' in page
+    assert 'aria-label="The Geranium sheet in German (PDF)">German</a> (PDF)' in page
+
+
+def test_the_oils_page_links_to_our_own_english_order_page(shop):
+    oils = text(shop, f"{SLUG}/oils")
+    assert '<a href="../order-oils/">How to order the oils</a>' in oils
+    assert "ninasuza.com/doterra" not in oils
+    order = text(shop, f"{SLUG}/order-oils")
+    assert "<h1>How to order the oils</h1>" in order and 'lang="en"' in order
+    assert '<a class="btn" href="https://www.mydoterra.com/ninareiss/#/" rel="noopener">' in order
+    assert "7112080" in order and "earns a commission" in order  # people should know that Nina earns from it
+    assert len(re.findall(r"<li>", re.search(r'<ol class="sheet-steps">.*?</ol>', order, re.S)[0])) == 8
+
+
+def test_a_sheet_link_to_a_page_that_does_not_exist_stops_the_build(tmp_path):
+    course = copy.deepcopy(BLISSBODY)
+    course["sheets"][1]["link"] = {"label": "Order", "page": "blissbody/no-such-page"}
+    with pytest.raises(ContentError, match="no-such-page"):
+        build(tmp_path / "out", with_upcoming({**CONTENT, "programs": [EPILEPSY], "upcoming": [course]}))
+
+
+def test_each_mantra_shows_its_name_and_folds_away_its_words(shop):
+    mantras = next(s for s in COURSE["sheets"] if s["slug"] == "mantras")
+    page = text(shop, f"{SLUG}/mantras")
+    for item in mantras["items"]:
+        article = re.search(rf'<h2 id="{item["id"]}".*?</article>', page, re.S)[0]
+        folded = re.search(r'<details class="sheet-fold">\s*<summary>(.*?)</summary>(.*?)</details>', article, re.S)
+        assert folded and folded[1] == mantras["fold"], item["id"]
+        assert "<details " not in article.split("<details")[0]  # the name and module stay visible above it
+        for words, meaning in item.get("pairs", ()):
+            assert f"<dt>{words}</dt>" in folded[2]
+        assert "sheet-download" not in folded[2]  # the downloads stay visible
+    assert "<details" not in text(shop, f"{SLUG}/oils")
