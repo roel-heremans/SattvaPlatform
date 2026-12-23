@@ -41,7 +41,7 @@ def test_catalog_with_awkward_titles_and_a_second_program(tmp_path):
     first = {**EPILEPSY, "reviewed": False, "sessions": [{"slug": "session-1"}]}
     second = {**first, "slug": "second", "title": "</script><b>\"Second\" & more",
               "sessions": [{"slug": "one", "title": None}, {"slug": "two", "title": "Two"}]}
-    build(tmp_path / "out", {**CONTENT, "programs": [first, second]})
+    build(tmp_path / "out", {**CONTENT, "programs": [first, second], "nav": [], "footer_links": []})
     rows = catalog(tmp_path / "out")
     assert [(r["program"], r["session"]) for r in rows] == [
         (first["slug"], "session-1"), ("second", "one"), ("second", "two")]
@@ -52,7 +52,7 @@ def test_catalog_with_awkward_titles_and_a_second_program(tmp_path):
 def test_catalog_says_whether_a_program_is_reviewed(tmp_path):
     session = {"slug": "one", "title": "One", "minutes": 20, "steps": ["Breathe."]}
     programs = [{**EPILEPSY, "reviewed": True, "sessions": [session]},
-                {**EPILEPSY, "slug": "second", "reviewed": False, "sessions": [session]}]
+                {**EPILEPSY, "nav": None, "slug": "second", "reviewed": False, "sessions": [session]}]
     build(tmp_path / "out", {**CONTENT, "programs": programs, "nav": [], "footer_links": []})
     assert [r["reviewed"] for r in catalog(tmp_path / "out")] == [True, False]
 
@@ -86,7 +86,7 @@ def test_wording_of_the_views(page):
 @pytest.mark.parametrize("reviewed", [(False, False), (True, False), (True, True)])
 def test_inviting_warns_while_a_program_is_unreviewed(tmp_path, reviewed):
     session = {"slug": "one", "title": "One", "minutes": 20, "steps": ["Breathe."]}
-    programs = [{**EPILEPSY, "slug": f"p{i}", "reviewed": yes, "sessions": [session]} for i, yes in enumerate(reviewed)]
+    programs = [{**EPILEPSY, "nav": None, "slug": f"p{i}", "reviewed": yes, "sessions": [session]} for i, yes in enumerate(reviewed)]
     build(tmp_path / "out", {**CONTENT, "programs": programs, "nav": [], "footer_links": []})
     invites = re.search(r'<h2 id="invites-heading">.*?<form', read(tmp_path / "out"), re.S).group(0)
     assert ("medically reviewed" in invites) is (not all(reviewed))

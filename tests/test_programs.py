@@ -19,6 +19,7 @@ def session(slug="one", **over):
 
 def program(slug="p", reviewed=False, sessions=None, **over):
     p = copy.deepcopy(P)
+    p.pop("nav", None)  # its menu links to the real program's pages
     p.update(slug=slug, reviewed=reviewed, sessions=sessions if sessions is not None else [session()])
     p.update(over)
     return p

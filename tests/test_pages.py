@@ -12,9 +12,15 @@ def text(out, path):
     return (out / path / "index.html").read_text(encoding="utf-8")
 
 
-def test_nav_and_footer_link_program_safety_and_privacy(built):
+def test_the_site_menu_links_every_program_and_privacy(built):
     html = text(built, "")
-    for target in ("yoga-pranayama-epilepsy/", "yoga-pranayama-epilepsy/safety/", "privacy/"):
+    for target in ("yoga-pranayama-epilepsy/", "blissbody/", "privacy/"):
+        assert html.count(f'href="{target}"') >= 2, target  # in the menu and the footer
+
+
+def test_the_epilepsy_pages_link_their_program_safety_and_privacy(built):
+    html = text(built, "yoga-pranayama-epilepsy/session-1")
+    for target in ("../", "../safety/", "../../privacy/"):
         assert f'href="{target}"' in html, target
 
 

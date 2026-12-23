@@ -82,14 +82,16 @@ CONTENT = {
         {"id": "admin", "slug": "admin", "template": "admin.html.j2", "title": "Admin", "noindex": True},
     ],
     # Header and footer links: {"label": ..., "page": <page id>} or {"label": ..., "href": <url>}.
+    # The site's menu, on the home page and the shared pages: one link per program. A program's own pages
+    # use its "nav".
     "nav": [
-        {"label": "Program", "page": "yoga-pranayama-epilepsy"},
-        {"label": "Safety", "page": "yoga-pranayama-epilepsy/safety"},
+        {"label": "Epilepsy", "page": "yoga-pranayama-epilepsy"},
+        {"label": "Blissbody", "page": "blissbody"},
         {"label": "Privacy", "page": "privacy"},
     ],
     "footer_links": [
-        {"label": "Program", "page": "yoga-pranayama-epilepsy"},
-        {"label": "Safety", "page": "yoga-pranayama-epilepsy/safety"},
+        {"label": "Epilepsy", "page": "yoga-pranayama-epilepsy"},
+        {"label": "Blissbody", "page": "blissbody"},
         {"label": "Privacy", "page": "privacy"},
         {"label": "sattva-reset.com", "href": "https://sattva-reset.com"},
     ],
@@ -210,6 +212,11 @@ CONTENT = {
         {
             "slug": "yoga-pranayama-epilepsy",
             "title": "Yoga and pranayama for people with epilepsy",
+            "nav": [
+                {"label": "Program", "page": "yoga-pranayama-epilepsy"},
+                {"label": "Safety", "page": "yoga-pranayama-epilepsy/safety"},
+                {"label": "Privacy", "page": "privacy"},
+            ],
             "intro": "A short series of gentle yoga and breathing practices to follow at home, "
                      "at your own pace, made with people with epilepsy in mind. Each session has "
                      "clear steps and plenty of time.",
