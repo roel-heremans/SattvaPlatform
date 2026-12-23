@@ -6,6 +6,6 @@ compatibility_date = "2026-12-01"
 [vars]
 FIREBASE_PROJECT = "sattva-platform"
 ALLOWED_ORIGINS = "https://roel-heremans.github.io"
-# PayPal's test environment. For real payments: https://api-m.paypal.com, with the live client ID and secret.
-PAYPAL_API = "https://api-m.sandbox.paypal.com"
-PAYPAL_CLIENT_ID = "BAAhmcopoR45rCS_651pyLpo1nHaBI6EGUVK_UhwtsQOC-4DlOJV53w0Dzp2lpJiKKCJQapwrzyD-ICTsc"  # sandbox app "SattvaPlatform payments"
+# Real payments. For PayPal's test environment: https://api-m.sandbox.paypal.com, with the sandbox client ID and secret.
+PAYPAL_API = "https://api-m.paypal.com"
+PAYPAL_CLIENT_ID = "BAAEuOBhm9wyfiqkOvoc05f1PdJ9xpUA-HbtYla_-Tp9RVNAespl037JkWPcNZF7BiqURaBkVgmKA-p70k"  # live app "SattvaPlatform Payments" on Nina's PayPal

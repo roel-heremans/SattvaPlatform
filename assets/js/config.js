@@ -18,6 +18,6 @@ export const FIRESTORE_EMULATOR = { host: "127.0.0.1", port: 8080 };
 // Until both are filled in, the page of a course says that it can't be bought here yet.
 const livePayments = {
     service: "https://sattva-payments.sattva-platform.workers.dev",
-    paypalClientId: "BAAhmcopoR45rCS_651pyLpo1nHaBI6EGUVK_UhwtsQOC-4DlOJV53w0Dzp2lpJiKKCJQapwrzyD-ICTsc",  // sandbox: test payments only
+    paypalClientId: "BAAEuOBhm9wyfiqkOvoc05f1PdJ9xpUA-HbtYla_-Tp9RVNAespl037JkWPcNZF7BiqURaBkVgmKA-p70k",  // live: real payments
 };
 export const payments = useEmulators ? { service: "http://127.0.0.1:8787", paypalClientId: "test" } : livePayments;
