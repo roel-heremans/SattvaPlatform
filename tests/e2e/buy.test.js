@@ -93,6 +93,10 @@ scenario("buy: from a visitor to a buyer who watches", async (tab) => {
   await tab.view("player");
   const shape = await tab.run(() => { const { width, height } = document.querySelector("#player iframe").getBoundingClientRect(); return width / height; });
   assert.ok(Math.abs(shape - 16 / 9) < 0.02, `shape ${shape}`);
+  // A time in the steps plays the video from there, also while it is already playing.
+  const seek = await tab.run(() => document.querySelectorAll("button.seek")[1].dataset.seek);
+  await tab.click("button.seek >> nth=1");
+  await tab.waitFor(`#player iframe[src*="start=${seek}"]`);
 }, { limit: 120000 });
 
 scenario("buy: leaving PayPal, a refused card and a service that is away cost nothing", async (tab) => {

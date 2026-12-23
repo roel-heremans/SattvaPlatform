@@ -19,7 +19,7 @@
     <div class="session-steps">
       <h2>{{ t.steps_heading }}</h2>
       <ol class="steps">
-{% for step in s.steps %}        <li>{{ step }}</li>
+{% for step in s.steps %}{% set part = timed(step) %}        <li>{% if part %}<button type="button" class="seek" data-seek="{{ part.start }}" aria-label="{{ t.play_from.format(part.label) }}">{{ part.label }}</button>: {{ part.rest }}{% else %}{{ step }}{% endif %}</li>
 {% endfor %}      </ol>
     </div>
 {% endif %}

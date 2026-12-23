@@ -2,7 +2,7 @@ import { resolveAccess } from "./access.js";
 import { friendlyAuthError, signInPath, siteRootPath } from "./account-logic.js";
 import { setUpConfirmView } from "./confirm-view.js";
 import { getMember, getVideo, isConfigured, onUser, signOut } from "./firebase.js";
-import { createPlayer, embedUrl } from "./player.js";
+import { createPlayer, embedUrl, startingAt } from "./player.js";
 import { sayProblem, setUpProblemView } from "./problem-view.js";
 import { act, clearMessages, say, show } from "./ui.js";
 
@@ -66,14 +66,27 @@ $("check-again-button").addEventListener("click", async () => {
   $("check-again-button").focus(); // it was gone for a moment
 });
 
-$("play-button").addEventListener("click", () => {
-  if (!playerUrl) return;
-  const frame = createPlayer(playerUrl, $("player").dataset.title);
+/** Puts the player in the page, playing from a number of seconds. */
+function play(seconds = 0) {
+  const frame = createPlayer(startingAt(playerUrl, seconds), $("player").dataset.title);
   $("player").replaceChildren(frame);
   $("player").hidden = false;
   frame.focus(); // before the button goes, so that focus moves straight to the player
   show("player");
+}
+
+$("play-button").addEventListener("click", () => {
+  if (playerUrl) play();
 });
+
+// The times in the steps: play the video from there. Someone who can't watch is taken to the video,
+// where the page says why (sign in, buy).
+for (const button of document.querySelectorAll("button.seek")) {
+  button.addEventListener("click", () => {
+    if (playerUrl) play(Number(button.dataset.seek));
+    $("video").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 
 $("sign-in-link").href = $("finish-link").href = signInPath(siteRootPath(document.body.dataset.root, location.href), here);
 setUpProblemView(showProblem);

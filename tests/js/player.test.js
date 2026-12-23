@@ -31,3 +31,14 @@ test("the player has a title, allows full screen and lets YouTube see which site
   assert.equal(frame.allowfullscreen, "");
   assert.equal(frame.referrerpolicy, "strict-origin-when-cross-origin");
 });
+
+test("a step's time starts the player there; no time or a bad one starts at the beginning", async () => {
+  const { startingAt } = await import("../../assets/js/player.js");
+  const url = embedUrl(ID);
+  assert.equal(new URL(startingAt(url, 132)).searchParams.get("start"), "132");
+  assert.equal(new URL(startingAt(url, 132)).searchParams.get("autoplay"), "1");
+  for (const none of [0, -5, 1.5, NaN, undefined]) {
+    assert.equal(new URL(startingAt(url, none)).searchParams.get("start"), null, String(none));
+  }
+  assert.equal(new URL(startingAt(startingAt(url, 60), 0)).searchParams.get("start"), null);
+});

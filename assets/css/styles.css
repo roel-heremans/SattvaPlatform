@@ -252,6 +252,15 @@ h3 { font-size: 30px; margin-bottom: 8px; }
     background: var(--white); border-color: #D9947F;
 }
 
+/* A step's time: plays the video from there. Looks like a link, with a full-size target. */
+button.seek {
+    display: inline-flex; align-items: center; min-height: 48px; padding: 0 2px; margin: 0;
+    background: none; border: 0; font: inherit; color: var(--forest); cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; text-align: left;
+}
+button.seek::before { content: "▶ "; content: "▶ " / ""; font-size: .75em; margin-right: .3em; }
+button.seek:hover { text-decoration-thickness: 2px; }
+
 /* The course page: wider, centred, with a picture for every video */
 .container.narrow.course { max-width: 1080px; }
 .course > h1, .course > .eyebrow, .course > .lead, .course > p, .course > h2 { text-align: center; }

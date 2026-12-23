@@ -365,3 +365,19 @@ def test_the_account_step_shows_doterras_screen(shop):
     order = text(shop, f"{SLUG}/order-oils")
     step = re.search(r"<li>Account Setup:.*?</li>", order, re.S)[0]
     assert "Wholesale Customer" in step and 'assets/images/blissbody/doterra-account.png"' in step
+
+
+def test_a_step_with_a_time_starts_the_video_there():
+    from build import timed_step
+    part = timed_step("Posture (2:12–2:25): interlace your fingers.")
+    assert part == {"label": "Posture (2:12–2:25)", "start": 132, "rest": "interlace your fingers."}
+    assert timed_step("Arriving (0:00): sit down.")["start"] == 0
+    assert timed_step("Warm-up (33:05–34:00): rest.")["start"] == 33 * 60 + 5
+    for plain in ("Breathe in (slowly): then out.", "Sit down.", "Rest (1:75): no."):
+        assert timed_step(plain) is None, plain
+
+
+def test_the_times_in_the_steps_are_buttons(built):
+    page = (built / SLUG / "radiance-meditation" / "index.html").read_text()
+    assert ('<button type="button" class="seek" data-seek="132" aria-label="Play the video from Posture (2:12–2:25)">'
+            'Posture (2:12–2:25)</button>: interlace') in page

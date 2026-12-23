@@ -11,6 +11,15 @@ export function embedUrl(youtubeId) {
   return `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&autoplay=1`;
 }
 
+/** The same player address, starting at a number of whole seconds (a step's time). */
+export function startingAt(url, seconds) {
+  const start = Number.isInteger(seconds) && seconds > 0 ? seconds : 0;
+  const address = new URL(url);
+  if (start) address.searchParams.set("start", String(start));
+  else address.searchParams.delete("start");
+  return address.href;
+}
+
 export function createPlayer(url, title) {
   const frame = document.createElement("iframe");
   frame.title = title;

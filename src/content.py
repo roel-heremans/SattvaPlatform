@@ -355,6 +355,7 @@ CONTENT = {
         "length_unknown": "Length to be confirmed",
         "needs_heading": "What you need",
         "steps_heading": "Steps",
+        "play_from": "Play the video from {}",  # a step's label with its times, e.g. "Posture (2:12–2:25)"
         "next": "Next session",
         "back": "Back to the program",
     },

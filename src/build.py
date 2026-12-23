@@ -197,6 +197,19 @@ def complete_programs(programs: list[dict]) -> list[dict]:
     return completed
 
 
+TIMED_STEP = re.compile(r"^(?P<label>[^()]+?) \((?P<min>\d+):(?P<sec>[0-5]\d)(?:[–-]\d+:[0-5]\d)?\): (?P<rest>.+)$", re.S)
+
+
+def timed_step(step: str):
+    """Splits "Posture (2:12–2:25): text" into its label with the times, the start in seconds and the text.
+    None for a step without a time."""
+    found = TIMED_STEP.match(step)
+    if not found:
+        return None
+    label = step[:step.index("): ") + 1]
+    return {"label": label, "start": int(found["min"]) * 60 + int(found["sec"]), "rest": found["rest"]}
+
+
 def with_upcoming(content: dict) -> dict:
     """The site with the programs that aren't published yet."""
     return {**content, "programs": [*content["programs"], *content["upcoming"]]}
@@ -307,6 +320,7 @@ def build(out_dir: Path, content: dict) -> list[str]:
 
     env.globals["url"] = url
     env.globals["length"] = length
+    env.globals["timed"] = timed_step
     env.globals["catalog"] = catalog
 
     for page in all_pages:
