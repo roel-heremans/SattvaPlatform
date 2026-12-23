@@ -9,17 +9,19 @@
 
 {% include "partials/video.html.j2" %}
 
-{% include "partials/safety_short.html.j2" %}
-{% for paragraph in s.about %}    <p>{{ paragraph }}</p>
+{% if program.safety.get("short") %}{% include "partials/safety_short.html.j2" %}
+{% endif %}{% for paragraph in s.about %}    <p>{{ paragraph }}</p>
 {% endfor %}{% if s.needs %}    <h2>{{ t.needs_heading }}</h2>
     <ul>
 {% for item in s.needs %}      <li>{{ item }}</li>
 {% endfor %}    </ul>
 {% endif %}{% if s.steps %}
-    <h2>{{ t.steps_heading }}</h2>
-    <ol class="steps">
-{% for step in s.steps %}      <li>{{ step }}</li>
-{% endfor %}    </ol>
+    <div class="session-steps">
+      <h2>{{ t.steps_heading }}</h2>
+      <ol class="steps">
+{% for step in s.steps %}        <li>{{ step }}</li>
+{% endfor %}      </ol>
+    </div>
 {% endif %}
 {% if page.next %}
     <p><a class="btn btn-secondary next-session" href="{{ url(page.next_id) }}">{{ t.next }}: {{ page.next.title }}</a></p>

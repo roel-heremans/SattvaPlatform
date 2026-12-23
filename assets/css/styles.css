@@ -244,6 +244,10 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .look-blissbody .site-header nav a:hover { border-bottom-color: var(--bliss-rose); }
 .look-blissbody .btn:hover { background: var(--bliss-text); border-color: var(--bliss-text); color: var(--white); }
 .look-blissbody .btn-secondary { background: var(--white); color: var(--bliss-accent); }
+.look-blissbody .session-steps {
+    background: var(--white); border-top: 3px solid #D9947F; padding: 24px 28px; margin: 32px 0;
+}
+.container.narrow .look-blissbody .session-steps h2, .look-blissbody .session-steps h2 { margin-top: 0; }
 .look-blissbody .buy, .look-blissbody .safety-short, .look-blissbody .draft-notice, .look-blissbody #video {
     background: var(--white); border-color: #D9947F;
 }

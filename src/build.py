@@ -42,7 +42,10 @@ def _check_links(name, links, page_ids):
 RESERVED_PROGRAM_SLUGS = {"privacy", "sign-in", "account", "admin", "assets"}
 RESERVED_SESSION_SLUGS = {"safety"}
 SESSION_FIELDS = (("title", "title"), ("minutes", "length in minutes"), ("steps", "steps"))
-SAFETY_FIELDS = ("intro", "points", "short")
+SAFETY_FIELDS = ("intro", "points")
+# The safety points beside each video. A free program can't do without them; a paid course may leave them out
+# and point to its safety page from the course page and the menu only.
+SHORT_SAFETY = ("short",)
 # Seizure first aid. A free program can't do without it; a paid course may leave all of it out.
 EMERGENCY_FIELDS = ("emergency_heading", "emergency_intro", "emergency_calls",
                     "firstaid_heading", "firstaid", "emergency_source_note", "our_note")
@@ -101,6 +104,8 @@ def check_programs(programs: list[dict]) -> list[str]:
         needed = SAFETY_FIELDS
         if not program.get("price") or any(safety.get(key) for key in EMERGENCY_FIELDS):
             needed += EMERGENCY_FIELDS
+        if not program.get("price"):
+            needed += SHORT_SAFETY
         for key in needed:
             if not safety.get(key):
                 raise ContentError(f"program {slug}: safety: missing {key}")

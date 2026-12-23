@@ -12,7 +12,7 @@ START, RADIANCE, CALM, GRACE, EXTRAS = (
 
 
 def practice(slug, group, title, minutes, about=()):
-    # The steps are drafts from Nina's subtitles until she has checked them (see "reviewed").
+    # Nina checked the steps, which came from her subtitles, on 23 December 2026 (see "reviewed").
     return {"slug": slug, "group": group, "title": title, "minutes": minutes, "about": list(about),
             "steps": list(STEPS[slug])}
 
@@ -44,7 +44,7 @@ BLISSBODY = {
         {"label": "Safety", "page": "blissbody/safety"},
         {"label": "Privacy", "page": "privacy"},
     ],
-    "reviewed": False,  # True once Nina has checked the texts, the subtitles and the safety page
+    "reviewed": True,  # Nina checked the texts, the subtitles and the safety page (23 December 2026)
     "draft_notice": "Draft. Nina is still checking this course. Please don't practise from this page yet.",
     "safety": {
         "intro": "Please read this before your first practice, also if you have done yoga for years.",
@@ -62,11 +62,8 @@ BLISSBODY = {
             ADS,
             "This is general guidance, not medical advice, and may not suit everyone.",
         ],
-        "short": [
-            "Talk to your doctor first if you are pregnant or have a health concern.",
-            "Stop if you feel dizzy, faint, short of breath or unwell, or if something hurts.",
-            ADS,
-        ],
+        # No "short": the video pages show the steps in that place. The safety page is in the menu, and the
+        # course page asks to read it before the first session (Roel's choice, 23 December 2026).
     },
     "sessions": [
         practice("bandhas", START, "Bandhas: the body locks", 5),

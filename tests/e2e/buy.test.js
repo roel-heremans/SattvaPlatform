@@ -61,7 +61,7 @@ scenario("buy: from a visitor to a buyer who watches", async (tab) => {
 
   await enterAs(tab, email, course.session);
   await tab.view("not-bought");
-  await tab.waitFor(".safety-short");
+  await tab.waitFor(".session-steps");
   await checkLayout(tab, "course-not-bought");
   await tab.click('[data-view="not-bought"] a.btn');
   await tab.view("buy");

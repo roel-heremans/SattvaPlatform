@@ -150,6 +150,19 @@ def test_a_free_program_cannot_do_without_first_aid():
         check_programs([course])
 
 
+def test_a_free_program_cannot_do_without_the_safety_points_beside_the_video():
+    course = {**copy.deepcopy(CONTENT["programs"][0])}
+    del course["safety"]["short"]
+    with pytest.raises(ContentError, match="missing short"):
+        check_programs([course])
+
+
+def test_the_course_shows_its_steps_where_a_free_program_shows_safety(built):
+    page = (built / SLUG / COURSE["sessions"][0]["slug"] / "index.html").read_text()
+    assert "safety-short" not in page and 'class="session-steps"' in page
+    assert 'href="safety/"' in (built / SLUG / "index.html").read_text()
+
+
 def test_no_health_claims():
     # Nina's oil texts and doTERRA's kits keep her health promises: she asked for them (review, decisions 10, 12).
     blob = repr({**COURSE, "sheets": [s for s in COURSE["sheets"] if s["slug"] not in ("oils", "order-oils")]}).lower()
