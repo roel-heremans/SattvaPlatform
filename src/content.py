@@ -299,6 +299,14 @@ CONTENT = {
         "eyebrow": "Sattva Reset",
         "headline": "Yoga to follow at home",
         "lead": "Short videos to practise at your own pace, with clear steps and plenty of time.",
+        # A short notice between the hero and the programs. Leave it out to show none.
+        "announcement": {
+            "eyebrow": "New · free",
+            "heading": "Breathe with us",
+            "text": "Two breathing practices to follow on your phone, with handpan sound: "
+                    "4-\u20607-\u20608 Breathing and the 7 Candle Breath. Free, and no account needed.",  # \u2060 keeps 4-7-8 on one line
+            "link": {"label": "Try Breathe", "page": "breathe"},
+        },
         "programs_heading": "Programs",
         "no_programs": "Our first program is being prepared. It will be by invitation to begin with.",
         "program_link": "See the program",

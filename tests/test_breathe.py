@@ -109,3 +109,20 @@ def test_the_privacy_page_says_what_breathe_keeps_on_the_device(built):
 def test_breathe_loads_nothing_from_outside_the_site(built):
     html = (built / "breathe" / "index.html").read_text()
     assert not re.search(r'<(?:script|link|img|iframe|audio|video|source)\b[^>]+(?:src|href)="(?:https?:)?//', html)
+
+
+def test_the_home_page_announces_breathe_above_the_programs(built):
+    html = (built / "index.html").read_text(encoding="utf-8")
+    news = re.search(r'<section class="announcement"[^>]*>(.*?)</section>', html, re.S)
+    assert news, "no announcement on the home page"
+    assert 'href="breathe/"' in news.group(1)
+    assert "Breathe" in htmllib.unescape(news.group(1))
+    assert html.index('class="announcement"') < html.index('id="programs"')
+
+
+def test_an_announcement_to_a_page_that_does_not_exist_stops_the_build(tmp_path):
+    from build import build
+    content = copy.deepcopy(CONTENT)
+    content["home"]["announcement"]["link"] = {"label": "Try it", "page": "nowhere"}
+    with pytest.raises(ContentError, match="announcement"):
+        build(tmp_path / "out", content)

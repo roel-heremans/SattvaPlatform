@@ -303,6 +303,11 @@ def validate(content: dict) -> tuple[dict, list[str]]:
         if page["slug"] != "" and not all(SLUG.match(part) for part in page["slug"].split("/")):
             raise ContentError(f"invalid page slug {page['slug']!r}")
     check_breathe(content["breathe"], page_ids)
+    announcement = content["home"].get("announcement")
+    if announcement:
+        for key in ("eyebrow", "heading", "text"):
+            _require_text("home announcement", announcement, key)
+        _check_links("home announcement", [announcement.get("link", {})], page_ids)
     _check_links("nav", content["nav"], page_ids)
     _check_links("footer_links", content["footer_links"], page_ids)
     for program in content["programs"]:
