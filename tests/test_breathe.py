@@ -18,7 +18,7 @@ def phases(version):
     return [(p["kind"], p["seconds"], p.get("steps")) for p in version["phases"]]
 
 
-def test_the_two_free_practices_have_the_drafted_counts():
+def test_the_two_free_practices_have_the_approved_counts():
     four = practice("4-7-8")["versions"]
     assert phases(four["full"]) == [("in", 4, None), ("hold-in", 7, None), ("out", 8, None)]
     assert phases(four["gentle"]) == [("in", 4, None), ("hold-in", 2, None), ("out", 6, None)]
@@ -26,7 +26,7 @@ def test_the_two_free_practices_have_the_drafted_counts():
     assert phases(viloma["full"]) == [("in", 7, 7), ("hold-in", 3, None), ("out", 8, None)]
     assert phases(viloma["gentle"]) == [("in", 7, 7), ("out", 8, None)]
     assert all(p["free"] for p in CONTENT["breathe"]["practices"])
-    assert CONTENT["breathe"]["reviewed"] is False  # Nina hasn't approved the counts yet
+    assert CONTENT["breathe"]["reviewed"] is True  # Roel approved the counts on 25 December 2026
 
 
 BROKEN = {
@@ -87,7 +87,7 @@ def test_the_start_screen_has_both_practices_gentle_first_and_the_safety_words(b
     assert text["safety_note"] in html
     assert html.index('value="gentle"') < html.index('value="full"')
     assert re.search(r'<input[^>]*value="gentle"[^>]*checked', html)
-    assert CONTENT["breathe"]["draft_notice"] in html  # until Nina has approved the counts
+    assert "draft-notice" not in html  # the counts are approved
 
 
 def test_the_site_pages_link_breathe_in_their_footer(built):
@@ -133,3 +133,14 @@ def test_the_triangle_sides_have_short_words_in_the_page(built):
     data = json.loads(htmllib.unescape(re.search(
         r'<script type="application/json" id="breathe-data">(.*?)</script>', html, re.S).group(1)))
     assert data["text"]["side_labels"] == {"in": "In", "hold-in": "Hold", "out": "Out"}
+
+
+def test_a_practice_description_names_no_counts_the_versions_differ_in():
+    # The version line says the counts; a description with "hold for 7" would be wrong for Gentle.
+    for p in CONTENT["breathe"]["practices"]:
+        versions = p["versions"].values()
+        for kind in ("in", "hold-in", "out"):
+            counts = {next((ph["seconds"] for ph in v["phases"] if ph["kind"] == kind), None) for v in versions}
+            if len(counts) > 1:
+                for n in counts - {None}:
+                    assert not re.search(rf"\b{n}\b", p["subtitle"]), (p["id"], p["subtitle"])

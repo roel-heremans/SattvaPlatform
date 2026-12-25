@@ -7,15 +7,15 @@ one is a tap away, below the practice's safety line. A version has a number of r
   {"kind": "in" | "hold-in" | "out" | "hold-out", "seconds": number, "word": what the screen says}
 and on a stair, the "in" phase has "steps": the number of small sips.
 
-The counts, rounds and safety lines are drafts. Nina approves them; then "reviewed" becomes True and the draft
-notice goes.
+The counts, rounds and safety lines are approved ("reviewed": True). Set "reviewed" back to False while
+changing them: the page then shows the draft notice until they are approved again.
 """
 
 SAFETY_HOLDS = ("Not with epilepsy, pregnancy, high blood pressure or heart problems: keep to the gentle "
                 "version, and stop if you feel dizzy.")
 
 BREATHE = {
-    "reviewed": False,
+    "reviewed": True,  # Roel approved the counts, rounds and safety lines on 25 December 2026
     "draft_notice": "Draft. Nina is still checking these practices.",
     "text": {
         "title": "Breathe",
@@ -50,7 +50,7 @@ BREATHE = {
         {
             "id": "4-7-8",
             "name": "4-7-8 Breathing",
-            "subtitle": "In for 4, hold for 7, out for 8",
+            "subtitle": "Breathe in, hold, then a long, slow breath out",  # the counts are in the version line
             "free": True,
             "shape": "triangle",
             "safety_line": SAFETY_HOLDS,
