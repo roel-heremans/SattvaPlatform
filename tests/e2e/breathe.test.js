@@ -91,6 +91,27 @@ scenario("breathe: each box shows a picture of what you will see, in the version
   await tab.picture("breathe-start-pictures");
 });
 
+scenario("breathe: Roel's 13 handpan notes are fetched for the session, and nothing waits for them", async (tab) => {
+  await open(tab);
+  await tab.press("Begin");
+  await shows(tab, "Breathe in", 4); // at once, also before the notes have arrived
+  await until(async () => tab.asked(/assets\/audio\/handpan\/[A-G]b?\d\.mp3$/).length === 13, "the 13 notes asked for");
+  const notes = tab.asked(/assets\/audio\/handpan\//).map((r) => r.url.split("/").pop()).sort();
+  assert.deepEqual(notes, ["A3", "A4", "Bb3", "C4", "C5", "D3", "D4", "D5", "E4", "F3", "F4", "G3", "G4"].map((n) => `${n}.mp3`));
+});
+
+scenario("breathe: once the notes are in, the handpan plays Roel's recordings", async (tab) => {
+  await open(tab, () => {
+    window.strikes = 0;
+    const make = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () { window.strikes += 1; return make.call(this); };
+  });
+  await tab.press("Begin");
+  await tab.page.waitForTimeout(1500); // real time, for the notes to arrive and decode
+  for (let s = 0; s < 14 && !(await tab.run(() => window.strikes)); s += 1) await later(tab, 1);
+  assert.ok(await tab.run(() => window.strikes) > 0, "a recorded note was played");
+});
+
 scenario("breathe: a hidden page pauses, and going on carries on from where it was", async (tab) => {
   await open(tab);
   await tab.press("Begin");

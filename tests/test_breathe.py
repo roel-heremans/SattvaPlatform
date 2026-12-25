@@ -162,3 +162,13 @@ def test_a_practice_description_names_no_counts_the_versions_differ_in():
             if len(counts) > 1:
                 for n in counts - {None}:
                     assert not re.search(rf"\b{n}\b", p["subtitle"]), (p["id"], p["subtitle"])
+
+
+def test_roels_13_handpan_notes_are_in_the_site_and_small(built):
+    names = ["D3", "F3", "G3", "A3", "Bb3", "C4", "D4", "E4", "F4", "G4", "A4", "C5", "D5"]
+    total = 0
+    for name in names:
+        f = built / "assets" / "audio" / "handpan" / f"{name}.mp3"
+        assert f.is_file(), name
+        total += f.stat().st_size
+    assert total < 1_300_000, f"{total} bytes: the notes load on a phone too"

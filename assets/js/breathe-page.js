@@ -1,6 +1,6 @@
 // The Breathe page: choose a practice and a version, then breathe along with the ball and the handpan.
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
-import { createSound, startAudio } from "./breath/handpan.js";
+import { NOTE_FILES, createSound, loadNotes, startAudio } from "./breath/handpan.js";
 import { draw, layout } from "./breath/shapes.js";
 import { buildTimeline, createClock, stateAt } from "./breath/timeline.js";
 
@@ -82,6 +82,33 @@ showChoice();
 drawPreviews();
 if (document.fonts) document.fonts.ready.then(drawPreviews); // the labels in the site's font
 
+// Roel's handpan notes: fetched quietly once the start screen is drawn, decoded in the first session (sound
+// needs the tap on Begin) and kept for the next. Until a note is there, its made-up tone plays instead.
+const NOTES_AT = new URL("../audio/handpan/", import.meta.url);
+let noteBytes = null;
+function fetchNotes() {
+  if (!noteBytes) {
+    noteBytes = {};
+    for (const file of Object.values(NOTE_FILES)) {
+      const bytes = fetch(new URL(file, NOTES_AT)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+      bytes.catch(() => {}); // a missing note is not an error: its made-up tone plays
+      noteBytes[file] = bytes;
+    }
+  }
+  return noteBytes;
+}
+let handpanNotes = null; // Map of note → recording, filled in as the notes are decoded
+function notesFor(audio) {
+  if (!handpanNotes) {
+    handpanNotes = new Map();
+    const filled = handpanNotes;
+    loadNotes(audio, (file) => fetchNotes()[file].then((bytes) => bytes.slice(0)))
+      .then((loaded) => loaded.forEach((note, name) => filled.set(name, note)));
+  }
+  return handpanNotes;
+}
+setTimeout(fetchNotes, 800);
+
 // The session.
 const canvas = $("breathe-canvas");
 const context2d = canvas.getContext("2d");
@@ -116,7 +143,7 @@ function begin(practice, versionName) {
   // The picture's clock is the page's own: a sound that the browser holds back must never stop the picture.
   const clock = createClock(seconds);
   const audio = startAudio(); // inside the tap, or browsers keep it silent
-  const sound = audio ? createSound({ audio, timeline, shape: practice.shape, elapsed: () => clock.elapsed(), muted }) : null;
+  const sound = audio ? createSound({ audio, timeline, shape: practice.shape, elapsed: () => clock.elapsed(), muted, notes: notesFor(audio) }) : null;
   session = { practice, phases: version.phases, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
   showSound();
   store.set(SAFETY_SEEN, "1");

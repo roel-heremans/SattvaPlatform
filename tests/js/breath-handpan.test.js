@@ -153,3 +153,76 @@ test("on an iPhone, the handpan plays also with the silent switch on", () => {
     if (saved.n) Object.defineProperty(globalThis, "navigator", saved.n);
   }
 });
+
+// --- Roel's recorded notes ---
+import { loadNotes, soundStart, NOTE_FILES } from "../../assets/js/breath/handpan.js";
+
+function nodeContext() {
+  const made = { sources: [], oscillators: [], gains: [] };
+  const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const context = {
+    currentTime: 0, destination: {}, made,
+    createGain() { const g = { gain: param(), connect() {} }; made.gains.push(g); return g; },
+    createOscillator() { const o = { frequency: { value: 0 }, connect() {}, start() {}, stop() {} }; made.oscillators.push(o); return o; },
+    createBufferSource() {
+      const s = { buffer: null, connect(to) { s.to = to; }, start(when, offset) { s.started = { when, offset }; }, stop() {} };
+      made.sources.push(s); return s;
+    },
+  };
+  return context;
+}
+
+test("with Roel's recording of a note, the voice plays that recording, from its first sound, at the note's time", () => {
+  const context = nodeContext();
+  const buffer = { duration: 7 };
+  const voice = createVoice(context, { notes: new Map([["D3", { buffer, start: 0.02 }]]) });
+  voice.play("D3", 5, 0.7);
+  assert.equal(context.made.sources.length, 1);
+  assert.equal(context.made.oscillators.length, 0, "no made-up tone on top");
+  assert.equal(context.made.sources[0].buffer, buffer);
+  assert.deepEqual(context.made.sources[0].started, { when: 5, offset: 0.02 });
+});
+
+test("a note without a recording (not loaded yet, or it failed) still sounds, with the made-up tone", () => {
+  const context = nodeContext();
+  const voice = createVoice(context, { notes: new Map([["D3", { buffer: { duration: 7 }, start: 0 }]]) });
+  voice.play("A3", 1, 0.7);
+  assert.equal(context.made.sources.length, 0);
+  assert.ok(context.made.oscillators.length >= 1);
+});
+
+test("louder strikes play louder: the recording's level follows the velocity", () => {
+  const context = nodeContext();
+  const voice = createVoice(context, { notes: new Map([["D3", { buffer: { duration: 7 }, start: 0 }]]) });
+  voice.play("D3", 1, 0.4);
+  voice.play("D3", 2, 0.8);
+  const levels = context.made.sources.map((s) => s.to.gain.value);
+  assert.ok(levels[1] > levels[0] && Math.abs(levels[1] / levels[0] - 2) < 1e-9);
+});
+
+test("all 13 notes of the D Kurd have a file, named after the note", () => {
+  assert.deepEqual(Object.keys(NOTE_FILES).sort(), ["A3", "A4", "Bb3", "C4", "C5", "D3", "D4", "D5", "E4", "F3", "F4", "G3", "G4"]);
+  for (const [note, file] of Object.entries(NOTE_FILES)) assert.equal(file, `${note}.mp3`);
+});
+
+test("loading: every note that arrives and decodes is kept; one that fails is simply left out", async () => {
+  const context = {
+    decodeAudioData(bytes) {
+      if (bytes === "broken") return Promise.reject(new Error("cannot decode"));
+      return Promise.resolve({ sampleRate: 1000, getChannelData: () => new Float32Array([0, 0, 0, 0.5, 0.2]) });
+    },
+  };
+  const bytesFor = async (file) => (file === "A3.mp3" ? "broken" : file === "G4.mp3" ? Promise.reject(new Error("offline")) : file);
+  const notes = await loadNotes(context, bytesFor);
+  assert.equal(notes.size, 11);
+  assert.ok(!notes.has("A3") && !notes.has("G4") && notes.has("D3"));
+  assert.ok(notes.get("D3").start >= 0 && notes.get("D3").start <= 0.003);
+});
+
+test("a recording's first sound: past the silence an encoder leaves at the start, a moment before the strike", () => {
+  const samples = new Float32Array(48000);
+  samples[2400] = 0.8; // the strike, 50 ms in
+  const start = soundStart({ sampleRate: 48000, getChannelData: () => samples });
+  assert.ok(start > 0.045 && start < 0.05, String(start));
+  assert.equal(soundStart({ sampleRate: 48000, getChannelData: () => new Float32Array(10) }), 0);
+});

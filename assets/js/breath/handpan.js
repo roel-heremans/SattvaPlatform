@@ -1,10 +1,11 @@
-// Breathe: the sound. A handpan-like tone made in the page, and a scheduler that plays the melody on the audio
-// clock. Later, Roel's recorded notes replace the tone behind the same play(). Tests: npm test
+// Breathe: the sound. Roel's recorded handpan notes (assets/audio/handpan/, one strike of each of the 13 notes of
+// his D Kurd), with a handpan-like tone made in the page for any note not loaded (yet), and a scheduler that
+// plays the melody on the audio clock. Tests: npm test
 import { SCALE, notesFor } from "./melody.js";
 
 const LOOKAHEAD = 0.3; // seconds of notes handed to the audio clock ahead of time
-const RING = 6.5;
-const VOLUME = 0.25; // seconds a note rings
+const RING = 6.5; // seconds a made-up note rings
+const VOLUME = 0.25;
 const PARTIALS = [[1, 1], [2, 0.35], [3, 0.12]]; // [multiple of the note, loudness]
 
 /** An AudioContext, started inside the tap that began the session; null when there is no sound to be had. */
@@ -22,8 +23,47 @@ export function startAudio() {
   }
 }
 
-/** A soft handpan-like voice: a few sine partials with a quick strike and a long ring. */
-export function createVoice(context) {
+/** The file of each note in assets/audio/handpan/. */
+export const NOTE_FILES = Object.fromEntries(Object.keys(SCALE).map((note) => [note, `${note}.mp3`]));
+const SAMPLE_LEVEL = 2.4; // a recording at velocity 0.7 sounds about as loud as the made-up tone
+
+/** Seconds into a recording where its sound starts (an encoder leaves a little silence first), 2 ms early. */
+export function soundStart(buffer) {
+  const samples = buffer.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) peak = Math.max(peak, Math.abs(samples[i]));
+  if (peak === 0) return 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    if (Math.abs(samples[i]) > peak * 0.01) return Math.max(0, i / buffer.sampleRate - 0.002);
+  }
+  return 0;
+}
+
+const decode = (context, bytes) => new Promise((resolve, reject) => {
+  const promise = context.decodeAudioData(bytes, resolve, reject); // older Safari only calls back
+  if (promise && promise.then) promise.then(resolve, reject);
+});
+
+/**
+ * Loads and decodes the recorded notes: a Map of note → { buffer, start }. `bytesFor(file)` gives a file's
+ * bytes (an ArrayBuffer). A note that fails to arrive or decode is left out; its made-up tone plays instead.
+ */
+export async function loadNotes(context, bytesFor) {
+  const notes = new Map();
+  await Promise.all(Object.entries(NOTE_FILES).map(async ([note, file]) => {
+    try {
+      const buffer = await decode(context, await bytesFor(file));
+      notes.set(note, { buffer, start: soundStart(buffer) });
+    } catch { /* the made-up tone for this note */ }
+  }));
+  return notes;
+}
+
+/**
+ * The handpan voice: Roel's recording of a note when `notes` has it, else a soft handpan-like tone of a few
+ * sine partials with a quick strike and a long ring. `notes` may fill in while a session runs.
+ */
+export function createVoice(context, { notes } = {}) {
   const out = context.createGain();
   out.gain.value = VOLUME;
   out.connect(context.destination);
@@ -31,6 +71,17 @@ export function createVoice(context) {
     /** Through the voice's own volume, so that notes that are already ringing go quiet too. */
     setMuted(muted) { out.gain.setTargetAtTime(muted ? 0 : VOLUME, context.currentTime, 0.05); },
     play(note, when, velocity) {
+      const recorded = notes && notes.get(note);
+      if (recorded) {
+        const strike = context.createBufferSource();
+        const level = context.createGain();
+        strike.buffer = recorded.buffer;
+        level.gain.value = velocity * SAMPLE_LEVEL;
+        strike.connect(level);
+        level.connect(out);
+        strike.start(when, recorded.start);
+        return;
+      }
       const frequency = SCALE[note];
       if (!frequency) return;
       for (const [multiple, loudness] of PARTIALS) {
@@ -83,7 +134,7 @@ export function createScheduler({ voice, timeline, shape, startAt, random = Math
  * the browser holds the sound back (an iPhone call, the lock screen: state "suspended" or "interrupted") no notes
  * are handed over, and when it runs again they are placed from the picture's present, never played late.
  */
-export function createSound({ audio, timeline, shape, elapsed, voice = createVoice(audio), random = Math.random, muted = false }) {
+export function createSound({ audio, timeline, shape, elapsed, notes, voice = createVoice(audio, { notes }), random = Math.random, muted = false }) {
   const scheduler = createScheduler({ voice, timeline, shape, startAt: audio.currentTime + 0.05 - elapsed(), random });
   const resync = () => scheduler.skipTo(elapsed(), audio.currentTime + 0.05);
   const onChange = () => { if (audio.state === "running") resync(); };
