@@ -9,7 +9,7 @@ const CANDLES = 7;
  * session) the word and number sit below the shape; without (the small pictures on the start screen) the
  * shape has the whole box, and smaller side marks.
  */
-export function layout(shape, width, height, { words = true } = {}) {
+export function layout(shape, width, height, { words = true, phases } = {}) {
   const shorter = Math.min(width, height);
   const markSize = words ? Math.max(14, shorter / 24) : Math.max(8, shorter / 14);
   const margin = 0.08 * shorter;
@@ -27,20 +27,26 @@ export function layout(shape, width, height, { words = true } = {}) {
     const bottom = { x: cx, y: top + side * 0.866 };
     return { width, height, markSize, points: [bottom, topLeft, topRight] };
   }
+  // The stair: seven steps whose edges lean a little to the right, a plateau at the top (the hold, if the
+  // version has one), and the slope down to the bottom right.
   const span = Math.min(room.width, room.height * 1.8);
   const left = (width - span) / 2;
   const rise = Math.min(room.height, span * 0.5);
   if (!words) top = Math.max(top, (height - rise) / 2); // in the middle of the box
   const bottomY = top + rise;
-  const stepWidth = (span * 0.7) / CANDLES;
+  const stepWidth = (span * 0.62) / CANDLES;
+  const lean = stepWidth * 0.3;
   const steps = [];
   for (let k = 0; k < CANDLES; k += 1) {
-    const x1 = left + k * stepWidth;
-    steps.push({ x1, x2: x1 + stepWidth, y: bottomY - ((k + 1) * rise) / (CANDLES + 1) });
+    const x0 = k ? steps[k - 1].x2 : left; // exactly where the last step ended
+    steps.push({ x0, x1: x0 + lean, x2: x0 + stepWidth, y: bottomY - ((k + 1) * rise) / (CANDLES + 1) });
   }
+  const last = steps[CANDLES - 1];
+  const plateau = { x1: last.x2, x2: last.x2 + span * 0.13, y: last.y };
   const end = { x: left + span, y: bottomY };
   const start = { x: left, y: bottomY };
-  return { width, height, markSize, points: [start, end], steps, start, end, stepWidth };
+  const hold = !phases || phases.some((p) => p.kind === "hold-in");
+  return { width, height, markSize, points: [start, end], steps, plateau, hold, start, end, stepWidth };
 }
 
 const between = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -55,17 +61,37 @@ export function ballAt(shape, box, state, { reduceMotion = false } = {}) {
     if (state.kind === "out") return between(topRight, bottom, progress);
     return { ...bottom };
   }
-  const last = box.steps[box.steps.length - 1];
-  const peak = { x: last.x2, y: last.y };
+  const { at, length } = stairPath(box);
+  const p = (from, to, t) => length[from] + (length[to] - length[from]) * t;
+  const n = box.steps.length;
+  const top = 2 * n; // the point where the last sip ends; top + 1 is the plateau's end, top + 2 the bottom
   if (state.kind === "in") {
-    const k = state.step ?? 0;
-    const step = box.steps[Math.min(k, box.steps.length - 1)];
-    const within = reduceMotion ? 0 : Math.min(1, Math.max(0, state.progress * box.steps.length - k));
-    return { x: step.x1 + within * (step.x2 - step.x1), y: step.y };
+    const k = Math.min(state.step ?? 0, n - 1);
+    const within = reduceMotion ? 0 : Math.min(1, Math.max(0, state.progress * n - k));
+    return at(p(2 * k, 2 * k + 2, within));
   }
-  if (state.kind === "hold-in") return peak;
-  if (state.kind === "out") return between(peak, box.end, progress);
+  if (state.kind === "hold-in") return at(p(top, top + 1, progress));
+  if (state.kind === "out") return at(box.hold ? p(top + 1, top + 2, progress) : p(top, top + 2, progress));
   return { ...box.end };
+}
+
+/** The stair's outline as a path: `at(distance)` is the point that far along it, `length[i]` how far point i is. */
+function stairPath(box) {
+  const points = outlineOf("stair", box);
+  const length = [0];
+  for (let i = 1; i < points.length; i += 1) {
+    length.push(length[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  }
+  const at = (distance) => {
+    for (let i = 1; i < points.length; i += 1) {
+      if (distance <= length[i] || i === points.length - 1) {
+        const t = length[i] === length[i - 1] ? 0 : Math.min(1, (distance - length[i - 1]) / (length[i] - length[i - 1]));
+        return between(points[i - 1], points[i], Math.max(0, t));
+      }
+    }
+    return { ...points[0] };
+  };
+  return { points, length, at };
 }
 
 /** How many of the seven candles burn. */
@@ -170,7 +196,7 @@ function outlineOf(shape, box) {
   }
   const points = [box.start];
   for (const step of box.steps) points.push({ x: step.x1, y: step.y }, { x: step.x2, y: step.y });
-  points.push(box.end);
+  points.push({ x: box.plateau.x2, y: box.plateau.y }, box.end);
   return points;
 }
 
@@ -181,10 +207,16 @@ function travelled(shape, box, state, ball) {
     const upTo = { in: 1, "hold-in": 2, out: 3 }[state.kind];
     return upTo ? [...outline.slice(0, upTo), ball] : outline;
   }
-  if (state.kind === "in") return [...outline.slice(0, 2 * (state.step ?? 0) + 2), ball];
-  if (state.kind === "hold-in") return outline.slice(0, outline.length - 1);
-  if (state.kind === "out") return [...outline.slice(0, outline.length - 1), ball];
-  return outline;
+  // everything up to the ball: the points before it on the path, then the ball
+  const { length, at } = stairPath(box);
+  let distance = 0;
+  for (let i = 1; i < outline.length; i += 1) {
+    const d = Math.hypot(ball.x - outline[i - 1].x, ball.y - outline[i - 1].y);
+    const piece = length[i] - length[i - 1];
+    const along = Math.hypot(outline[i].x - ball.x, outline[i].y - ball.y);
+    if (Math.abs(d + along - piece) < 1e-6) { distance = length[i - 1] + d; break; }
+  }
+  return [...outline.filter((_, i) => length[i] < distance - 1e-9), at(distance)];
 }
 
 function stroke(ctx, points) {

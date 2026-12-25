@@ -50,7 +50,7 @@ function drawPreviews() {
     const ctx = canvas.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     draw(ctx, {
-      width, height, shape: practice.shape, box: layout(practice.shape, width, height, { words: false }), state: stateAt(buildTimeline(version), previewMoment(practice, version)),
+      width, height, shape: practice.shape, box: layout(practice.shape, width, height, { words: false, phases: version.phases }), state: stateAt(buildTimeline(version), previewMoment(practice, version)),
       phases: version.phases, labels: words.side_labels,
     });
   }
@@ -169,7 +169,7 @@ function fitCanvas() {
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   context2d.setTransform(ratio, 0, 0, ratio, 0, 0);
-  session.box = layout(session.practice.shape, width, height);
+  session.box = layout(session.practice.shape, width, height, { phases: session.phases });
   session.size = { width, height };
 }
 

@@ -22,8 +22,10 @@ test("stair: the ball is on the step of each sip, and at the bottom right after 
   for (let k = 0; k < 7; k += 1) {
     const ball = ballAt("stair", box, state("in", (k + 0.5) / 7, k));
     const step = box.steps[k];
-    assert.ok(ball.x >= step.x1 - 1e-6 && ball.x <= step.x2 + 1e-6, `sip ${k}`);
-    assert.ok(Math.abs(ball.y - step.y) < 1e-6, `sip ${k}`);
+    assert.ok(ball.x >= step.x0 - 1e-6 && ball.x <= step.x2 + 1e-6, `sip ${k}`);
+    const below = k ? box.steps[k - 1].y : box.start.y;
+    assert.ok(ball.y <= below + 1e-6 && ball.y >= step.y - 1e-6, `sip ${k}`);
+    assert.ok(near(ballAt("stair", box, state("in", (k + 1) / 7 - 1e-9, k)), { x: step.x2, y: step.y }), `sip ${k} ends on its step`);
   }
   assert.ok(near(ballAt("stair", box, state("out", 1)), box.end));
   assert.ok(box.steps.every((step, k) => k === 0 || step.y < box.steps[k - 1].y)); // rising
@@ -112,4 +114,35 @@ test("a small picture without words: the shape sits in the middle, top to bottom
     const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
     assert.ok(Math.abs(middle - 100) < 25, `${shape}: middle at ${middle}`);
   }
+});
+
+const VILOMA_FULL = [{ kind: "in", seconds: 7, steps: 7 }, { kind: "hold-in", seconds: 3 }, { kind: "out", seconds: 8 }];
+const VILOMA_GENTLE = [{ kind: "in", seconds: 7, steps: 7 }, { kind: "out", seconds: 8 }];
+
+test("stair: each step's edge leans a little to the right, and the steps join up", () => {
+  const box = layout("stair", 390, 700, { phases: VILOMA_FULL });
+  box.steps.forEach((step, k) => {
+    assert.equal(step.x0, k ? box.steps[k - 1].x2 : box.start.x, `step ${k} starts where the last one ended`);
+    assert.ok(step.x1 > step.x0 && step.x1 - step.x0 < (step.x2 - step.x0) / 2, `step ${k} leans right, a little`);
+  });
+});
+
+test("stair: a plateau after the last sip, the hold travels along it, then the slope down", () => {
+  const box = layout("stair", 390, 700, { phases: VILOMA_FULL });
+  const last = box.steps[box.steps.length - 1];
+  assert.equal(box.plateau.y, last.y);
+  assert.equal(box.plateau.x1, last.x2);
+  assert.ok(box.plateau.x2 - box.plateau.x1 > box.stepWidth, "wider than a step");
+  assert.ok(near(ballAt("stair", box, state("hold-in", 0.5)), { x: (box.plateau.x1 + box.plateau.x2) / 2, y: last.y }));
+  assert.ok(near(ballAt("stair", box, state("out", 0)), { x: box.plateau.x2, y: last.y }));
+  assert.ok(near(ballAt("stair", box, state("out", 1)), box.end));
+});
+
+test("stair without a hold (Gentle): the breath out crosses the plateau first, so the ball never jumps", () => {
+  const box = layout("stair", 390, 700, { phases: VILOMA_GENTLE });
+  const last = box.steps[box.steps.length - 1];
+  assert.ok(near(ballAt("stair", box, state("out", 0)), { x: last.x2, y: last.y }));
+  const early = ballAt("stair", box, state("out", 0.05));
+  assert.ok(Math.abs(early.y - last.y) < 1e-6 && early.x > last.x2, "along the plateau first");
+  assert.ok(near(ballAt("stair", box, state("out", 1)), box.end));
 });
