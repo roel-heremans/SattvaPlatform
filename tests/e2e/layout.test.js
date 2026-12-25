@@ -11,10 +11,19 @@ const LONG_EMAIL = "a-very-long-first-name.and-a-long-family-name@subdomain.exam
 const limit = 120000;
 
 scenario("layout: the pages for everyone", async (tab) => {
-  for (const [name, page] of [["home", ""], ["program", `${example.program}/`], ["safety", `${example.program}/safety/`], ["privacy", "privacy/"]]) {
+  for (const [name, page] of [["home", ""], ["program", `${example.program}/`], ["safety", `${example.program}/safety/`], ["privacy", "privacy/"], ["breathe", "breathe/"]]) {
     await tab.go(page);
     await checkLayout(tab, name);
   }
+}, { limit });
+
+scenario("layout: Breathe while paused", async (tab) => {
+  await tab.page.clock.install();
+  await tab.go("breathe/");
+  await tab.press("Begin");
+  await tab.click("#breathe-surface");
+  await tab.waitFor("#breathe-controls");
+  await checkLayout(tab, "breathe-paused");
 }, { limit });
 
 scenario("layout: sign-in page", async (tab) => {

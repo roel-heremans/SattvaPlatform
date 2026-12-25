@@ -354,3 +354,53 @@ button.seek:hover { text-decoration-thickness: 2px; }
     .footer-inner { flex-direction: column; text-align: center; }
     .footer-links { justify-content: center; }
 }
+
+/* Breathe (assets/js/breathe-page.js): a start screen, then a full-screen session over a night picture. */
+.visually-hidden {
+    position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%);
+}
+.breathe-form fieldset { border: 0; padding: 0; margin: 0 0 24px; }
+.breathe-form legend { font-weight: 500; margin-bottom: 12px; }
+.breathe-practices { display: grid; gap: 12px; }
+.breathe-practice {
+    display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
+    min-height: 48px; padding: 16px 20px; cursor: pointer;
+    border: 2px solid var(--stone); border-radius: 6px; background: var(--off-white);
+}
+.breathe-practice:has(input:checked) { border-color: var(--forest); background: var(--white); }
+.breathe-practice input { grid-row: span 2; width: 24px; height: 24px; accent-color: var(--forest); }
+.breathe-practice-name { font-family: var(--serif); font-size: 26px; line-height: 1.2; }
+.breathe-practice-subtitle { color: var(--muted); }
+.breathe-versions label { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-right: 24px; cursor: pointer; }
+.breathe-versions input { width: 22px; height: 22px; accent-color: var(--forest); }
+.breathe-version-label { color: var(--muted); }
+.breathe-safety-line { color: var(--muted); margin-top: 4px; }
+.breathe-safety-note { font-weight: 500; margin-bottom: 24px; }
+.breathe-session {
+    position: fixed; inset: 0; z-index: 50; background: #0E1F2A; color: #FFF8EA;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center;
+}
+.breathe-session[hidden] { display: none; }
+.breathe-session canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.breathe-words { position: relative; padding: 0 24px 9vh; pointer-events: none; }
+.breathe-word { font-family: var(--serif); font-size: clamp(40px, 8vmin, 96px); line-height: 1.1; }
+.breathe-count { font-family: var(--serif); font-size: clamp(36px, 7vmin, 84px); color: #E9C77D; line-height: 1.1; margin-top: 4px; }
+.breathe-round { font-size: 18px; opacity: 0.75; margin-top: 8px; }
+.breathe-surface { position: absolute; inset: 0; background: transparent; border: 0; cursor: pointer; }
+.breathe-surface:focus-visible { outline: 3px solid #E9C77D; outline-offset: -6px; }
+.breathe-controls, .breathe-end {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; background: rgba(14, 31, 42, 0.82); overflow-y: auto;
+}
+.breathe-controls[hidden], .breathe-end[hidden] { display: none; }
+.breathe-paused { font-family: var(--serif); font-size: 36px; }
+.breathe-end h2 { font-family: var(--serif); font-size: 44px; color: #FFF8EA; }
+.breathe-end p { max-width: 34em; }
+.breathe-end a:not(.btn) { color: #E9C77D; }
+.breathe-invitations { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.breathe-session .btn-secondary { background: transparent; color: #FFF8EA; border-color: #FFF8EA; }
+.breathe-session .btn-secondary:hover { background: #E9C77D; border-color: #E9C77D; color: var(--text); }
+.breathe-open { overflow: hidden; }
+/* During a session only the session is there: nothing behind it can be reached with the keyboard either. */
+.breathe-open > header, .breathe-open > footer, .breathe-open #breathe-start { display: none; }

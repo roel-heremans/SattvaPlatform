@@ -1,5 +1,6 @@
 """The Breathe page: its practices are content, checked by the build and written into the page as data."""
 import copy
+import html as htmllib
 import json
 import re
 
@@ -61,3 +62,50 @@ def test_the_page_carries_the_practices_as_data(built):
     found = re.search(r'<script type="application/json" id="breathe-data">(.*?)</script>', html, re.S)
     data = json.loads(found.group(1))
     assert data["practices"] == CONTENT["breathe"]["practices"]
+
+
+def test_the_page_can_be_added_to_the_home_screen(built):
+    html = (built / "breathe" / "index.html").read_text()
+    assert '<link rel="manifest" href="../assets/breathe.webmanifest">' in html
+    assert '<script type="module" src="../assets/js/breathe-page.js"></script>' in html
+    manifest = json.loads((built / "assets" / "breathe.webmanifest").read_text())
+    assert manifest["id"] == "/SattvaPlatform/breathe/"  # fixed, so that a later move of the site stays possible
+    assert manifest["start_url"] == "../breathe/"
+    assert manifest["display"] == "standalone"
+    sizes = {icon["sizes"] for icon in manifest["icons"]}
+    assert sizes == {"192x192", "512x512"}
+    for icon in manifest["icons"]:
+        assert (built / "assets" / icon["src"]).is_file()
+
+
+def test_the_start_screen_has_both_practices_gentle_first_and_the_safety_words(built):
+    html = (built / "breathe" / "index.html").read_text()
+    text = CONTENT["breathe"]["text"]
+    for p in CONTENT["breathe"]["practices"]:
+        assert f'data-practice="{p["id"]}"' in html
+        assert p["name"] in html
+    assert text["safety_note"] in html
+    assert html.index('value="gentle"') < html.index('value="full"')
+    assert re.search(r'<input[^>]*value="gentle"[^>]*checked', html)
+    assert CONTENT["breathe"]["draft_notice"] in html  # until Nina has approved the counts
+
+
+def test_the_site_pages_link_breathe_in_their_footer(built):
+    # A program's own pages keep their own links (its "nav"), as they do now.
+    for page in ("", "privacy", "sign-in"):
+        html = (built / page / "index.html").read_text()
+        footer = html[html.index("<footer"):]
+        assert ">Breathe</a>" in footer, page
+
+
+def test_the_privacy_page_says_what_breathe_keeps_on_the_device(built):
+    device = next(s for s in CONTENT["privacy"]["sections"] if s["heading"] == "Your device")
+    words = " ".join(device["paragraphs"]).lower()
+    assert "breathe" in words and "never sent" in words
+    html = htmllib.unescape((built / "privacy" / "index.html").read_text())
+    assert device["paragraphs"][-1] in html
+
+
+def test_breathe_loads_nothing_from_outside_the_site(built):
+    html = (built / "breathe" / "index.html").read_text()
+    assert not re.search(r'<(?:script|link|img|iframe|audio|video|source)\b[^>]+(?:src|href)="(?:https?:)?//', html)

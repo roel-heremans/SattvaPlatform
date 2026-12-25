@@ -432,6 +432,9 @@ CONTENT = {
             {"heading": "Your device", "paragraphs": [
                 "Your sign-in is remembered on your device so you do not have to sign in every time. "
                 "Signing out removes it.",
+                "Breathe remembers two things on your device: which version of each practice you chose, and "
+                "that you have read its safety note. They are never sent anywhere, and nothing about your "
+                "breathing is kept.",
             ]},
             {"heading": "How long we keep it", "paragraphs": [
                 "We keep your member record and your sign-in account until you delete your account. "

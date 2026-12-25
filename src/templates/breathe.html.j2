@@ -1,10 +1,66 @@
 {% extends "base.html.j2" %}
+{% block head %}<link rel="manifest" href="{{ root }}assets/breathe.webmanifest">
+<meta name="theme-color" content="#0E1F2A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Breathe">
+<link rel="apple-touch-icon" href="{{ root }}assets/images/breathe-192.png">
+{% endblock %}
 {% block content %}
-{% set t = content.breathe.text %}
-<section class="section breathe">
+{# The start screen, the session over a full-screen picture, and the end. assets/js/breathe-page.js #}
+{% set b = content.breathe %}{% set t = b.text %}
+<section class="section breathe-start" id="breathe-start">
   <div class="container narrow">
     <h1 tabindex="-1">{{ t.title }}</h1>
+    <p class="lead">{{ t.lead }}</p>
+{% if not b.reviewed %}    <p class="draft-notice">{{ b.draft_notice }}</p>
+{% endif %}    <noscript><p>{{ t.needs_js }}</p></noscript>
+    <form id="breathe-form" class="breathe-form">
+      <fieldset class="breathe-practices">
+        <legend>{{ t.choose }}</legend>
+{% for p in b.practices %}        <label class="breathe-practice" data-practice="{{ p.id }}">
+          <input type="radio" name="practice" value="{{ p.id }}"{% if loop.first %} checked{% endif %}>
+          <span class="breathe-practice-name">{{ p.name }}</span>
+          <span class="breathe-practice-subtitle">{{ p.subtitle }}</span>
+        </label>
+{% endfor %}      </fieldset>
+      <fieldset class="breathe-versions">
+        <legend>{{ t.version_label }}</legend>
+        <label><input type="radio" name="version" value="gentle" checked> {{ t.gentle }} <span class="breathe-version-label" data-version-label="gentle"></span></label>
+        <label><input type="radio" name="version" value="full"> {{ t.full }} <span class="breathe-version-label" data-version-label="full"></span></label>
+        <p class="breathe-safety-line" id="breathe-safety-line"></p>
+      </fieldset>
+      <p class="breathe-safety-note" id="breathe-safety-note">{{ t.safety_note }}</p>
+      <button class="btn breathe-begin" type="submit" id="breathe-begin">{{ t.begin }}</button>
+    </form>
   </div>
 </section>
-<script type="application/json" id="breathe-data">{{ content.breathe | tojson }}</script>
+
+<div class="breathe-session" id="breathe-session" hidden>
+  <canvas id="breathe-canvas" aria-hidden="true"></canvas>
+  <div class="breathe-words" aria-hidden="true">
+    <p class="breathe-word" id="breathe-word"></p>
+    <p class="breathe-count" id="breathe-count"></p>
+    <p class="breathe-round" id="breathe-round"></p>
+  </div>
+  <p class="visually-hidden" id="breathe-say" aria-live="polite"></p>
+  <button class="breathe-surface" type="button" id="breathe-surface" aria-label="{{ t.tap_to_pause }}"></button>
+  <div class="breathe-controls" id="breathe-controls" hidden>
+    <p class="breathe-paused">{{ t.paused }}</p>
+    <button class="btn" type="button" id="breathe-go-on">{{ t.go_on }}</button>
+    <button class="btn btn-secondary" type="button" id="breathe-sound" data-on="{{ t.sound_off }}" data-off="{{ t.sound_on }}">{{ t.sound_off }}</button>
+    <button class="btn btn-secondary" type="button" id="breathe-stop">{{ t.stop }}</button>
+  </div>
+  <div class="breathe-end" id="breathe-end" hidden>
+    <h2 tabindex="-1">{{ t.done }}</h2>
+    <p>{{ t.done_text }}</p>
+    <ul class="breathe-invitations">
+{% for link in t.invitations %}      <li><a class="btn" href="{{ url(link.page) if link.get('page') else link.href }}"{% if link.get('href') %} rel="noopener"{% endif %}>{{ link.label }}</a></li>
+{% endfor %}    </ul>
+    <p>{{ t.unlock }} <a href="{{ url(t.unlock_link.page) }}">{{ t.unlock_link.label }}</a></p>
+    <button class="btn btn-secondary" type="button" id="breathe-again">{{ t.again }}</button>
+  </div>
+</div>
+<script type="application/json" id="breathe-data">{{ b | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ root }}assets/js/breathe-page.js"></script>
 {% endblock %}
