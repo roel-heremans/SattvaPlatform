@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from build import PRICES, ContentError, build, check_programs, price_label, with_upcoming
-from conftest import EPILEPSY
+from conftest import EPILEPSY, NO_PROGRAM_LINKS
 from blissbody import BLISSBODY
 from content import CONTENT
 
@@ -30,7 +30,7 @@ def text(out, path=""):
 
 
 def test_an_upcoming_program_is_nowhere_on_the_published_site(tmp_path):
-    build(tmp_path / "out", {**CONTENT, "programs": [EPILEPSY], "upcoming": [COURSE], "nav": [], "footer_links": []})
+    build(tmp_path / "out", {**CONTENT, "programs": [EPILEPSY], "upcoming": [COURSE], **NO_PROGRAM_LINKS})
     assert not (tmp_path / "out" / SLUG).exists()
     for f in (tmp_path / "out").rglob("index.html"):
         html = f.read_text(encoding="utf-8")

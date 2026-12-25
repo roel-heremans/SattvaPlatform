@@ -5,7 +5,7 @@ import re
 import pytest
 
 from build import ContentError, build, check_programs
-from conftest import EPILEPSY as P
+from conftest import EPILEPSY as P, NO_PROGRAM_LINKS
 from content import ADS_NOTE, CONTENT
 
 DRAFT = "Draft, not yet medically reviewed. Please don't practise from this page yet."
@@ -27,7 +27,7 @@ def program(slug="p", reviewed=False, sessions=None, **over):
 
 def site(programs):
     """CONTENT with other programs; header and footer links are data too, so they are cleared."""
-    return {**CONTENT, "programs": programs, "nav": [], "footer_links": []}
+    return {**CONTENT, "programs": programs, **NO_PROGRAM_LINKS}
 
 
 def text(out, path):

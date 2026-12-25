@@ -65,6 +65,47 @@ SESSION_EXTRAS = {"group": "", "about": ()}
 PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
 
 
+BREATH_KINDS = {"in", "hold-in", "out", "hold-out"}
+BREATH_SHAPES = {"triangle", "stair"}
+
+
+def check_breathe(breathe: dict, page_ids: set) -> None:
+    """Raise ContentError unless the Breathe practices (src/breathe.py) can be breathed and drawn."""
+    seen = set()
+    for practice in breathe["practices"]:
+        name = f"breathe {practice.get('id')!r}"
+        for key in ("id", "name", "subtitle", "safety_line"):
+            _require_text(name, practice, key)
+        if practice["id"] in seen:
+            raise ContentError(f"{name}: twice")
+        seen.add(practice["id"])
+        if practice.get("shape") not in BREATH_SHAPES:
+            raise ContentError(f"{name}: shape must be one of {sorted(BREATH_SHAPES)}")
+        versions = practice.get("versions", {})
+        if set(versions) != {"gentle", "full"}:
+            raise ContentError(f"{name}: needs a gentle and a full version, and nothing else")
+        for label, version in versions.items():
+            where = f"{name} {label}"
+            _require_text(where, version, "label")
+            if not isinstance(version.get("rounds"), int) or version["rounds"] < 1:
+                raise ContentError(f"{where}: rounds must be a whole number of at least 1")
+            if not version.get("phases"):
+                raise ContentError(f"{where}: no phases")
+            for phase in version["phases"]:
+                if phase.get("kind") not in BREATH_KINDS:
+                    raise ContentError(f"{where}: a phase's kind must be one of {sorted(BREATH_KINDS)}")
+                seconds = phase.get("seconds")
+                if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+                    raise ContentError(f"{where}: a phase needs more than 0 seconds")
+                _require_text(where, phase, "word")
+                if "steps" in phase and (phase["kind"] != "in" or practice["shape"] != "stair"
+                                         or not isinstance(phase["steps"], int) or phase["steps"] < 1):
+                    raise ContentError(f"{where}: only the in-breath of a stair has steps (sips)")
+    text = breathe["text"]
+    _check_links("breathe invitations", text["invitations"], page_ids)
+    _check_links("breathe unlock link", [text["unlock_link"]], page_ids)
+
+
 def _require_text(where: str, item: dict, key: str) -> None:
     if not isinstance(item.get(key), str) or not item[key].strip():
         raise ContentError(f"{where}: missing {key}")
@@ -261,6 +302,7 @@ def validate(content: dict) -> tuple[dict, list[str]]:
         page_ids.add(page["id"])
         if page["slug"] != "" and not all(SLUG.match(part) for part in page["slug"].split("/")):
             raise ContentError(f"invalid page slug {page['slug']!r}")
+    check_breathe(content["breathe"], page_ids)
     _check_links("nav", content["nav"], page_ids)
     _check_links("footer_links", content["footer_links"], page_ids)
     for program in content["programs"]:

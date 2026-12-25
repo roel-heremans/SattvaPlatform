@@ -1,0 +1,10 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% set t = content.breathe.text %}
+<section class="section breathe">
+  <div class="container narrow">
+    <h1 tabindex="-1">{{ t.title }}</h1>
+  </div>
+</section>
+<script type="application/json" id="breathe-data">{{ content.breathe | tojson }}</script>
+{% endblock %}

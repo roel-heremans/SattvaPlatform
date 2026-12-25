@@ -4,7 +4,7 @@ import re
 import pytest
 
 from build import build
-from conftest import EPILEPSY
+from conftest import EPILEPSY, NO_PROGRAM_LINKS
 from content import CONTENT
 
 SESSION = f"{EPILEPSY['slug']}/{EPILEPSY['sessions'][0]['slug']}"
@@ -141,7 +141,7 @@ def test_account_pages_do_not_mention_health(built):
 
 
 def test_account_pages_work_without_programs(tmp_path):
-    content = {**CONTENT, "programs": [], "nav": [], "footer_links": []}
+    content = {**CONTENT, "programs": [], **NO_PROGRAM_LINKS}
     build(tmp_path / "out", content)
     assert (tmp_path / "out/sign-in/index.html").is_file()
 

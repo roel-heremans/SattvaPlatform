@@ -1,6 +1,7 @@
 """All site text and settings. A program and its sessions are listed in "programs"; the program,
 safety and session pages are generated from it, so a new program needs no template change."""
 from blissbody import BLISSBODY, BUY_TEXT, PRIVACY
+from breathe import BREATHE
 
 DRAFT_NOTICE = "Draft, not yet medically reviewed. Please don't practise from this page yet."
 
@@ -80,7 +81,11 @@ CONTENT = {
         {"id": "sign-in", "slug": "sign-in", "template": "sign-in.html.j2", "title": "Sign in"},
         {"id": "account", "slug": "account", "template": "account.html.j2", "title": "Your account"},
         {"id": "admin", "slug": "admin", "template": "admin.html.j2", "title": "Admin", "noindex": True},
+        {"id": "breathe", "slug": "breathe", "template": "breathe.html.j2", "title": "Breathe", "css": "breathe",
+         "description": "Guided breathing with the handpan: 4-7-8 and the 7 Candle Breath. Free, no account needed."},
     ],
+    # The Breathe page: its practices and words (src/breathe.py).
+    "breathe": BREATHE,
     # Header and footer links: {"label": ..., "page": <page id>} or {"label": ..., "href": <url>}.
     # The site's menu, on the home page and the shared pages: one link per program. A program's own pages
     # use its "nav".
@@ -92,6 +97,7 @@ CONTENT = {
     "footer_links": [
         {"label": "Epilepsy", "page": "yoga-pranayama-epilepsy"},
         {"label": "Blissbody", "page": "blissbody"},
+        {"label": "Breathe", "page": "breathe"},
         {"label": "Privacy", "page": "privacy"},
         {"label": "sattva-reset.com", "href": "https://sattva-reset.com"},
     ],
