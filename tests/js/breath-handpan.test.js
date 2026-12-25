@@ -74,3 +74,82 @@ test("the handpan voice starts at the given moment and has rung out within 7 sec
   assert.ok(starts.length >= 1 && starts.every((when) => when === 1));
   assert.ok(stops.length === starts.length && stops.every((when) => when > 1 && when <= 8));
 });
+
+// --- After the review: sound that the browser stops, mute, and the iPhone's silent switch ---
+import { createSound } from "../../assets/js/breath/handpan.js";
+
+function fakeAudio(state = "running") {
+  const listeners = [];
+  return {
+    state, currentTime: 0, destination: {},
+    addEventListener(type, listener) { if (type === "statechange") listeners.push(listener); },
+    change(state, currentTime) { this.state = state; this.currentTime = currentTime; listeners.forEach((l) => l()); },
+    resumed: 0,
+    resume() { this.resumed += 1; return Promise.resolve(); },
+  };
+}
+function mutableVoice() {
+  const voice = recordingVoice();
+  voice.muted = [];
+  voice.setMuted = (muted) => voice.muted.push(muted);
+  return voice;
+}
+
+test("while the browser holds the sound back, no notes pile up; when it lets go, they follow the picture again", () => {
+  const audio = fakeAudio("suspended");
+  const voice = mutableVoice();
+  let elapsed = 0;
+  const sound = createSound({ audio, voice, timeline: buildTimeline(FULL_478), shape: "triangle", elapsed: () => elapsed, random: fixed });
+  for (; elapsed < 5; elapsed += 0.1) sound.tick(elapsed);
+  assert.equal(voice.played.length, 0);
+  audio.change("running", 40); // the audio clock had stood still; now it runs again, at 40
+  for (; elapsed < 10.5; elapsed += 0.1) sound.tick(elapsed);
+  assert.deepEqual(voice.played.map((n) => n.note), []); // the hold: nothing new
+  for (; elapsed < 16; elapsed += 0.1) sound.tick(elapsed);
+  assert.deepEqual(voice.played.map((n) => n.note).slice(0, 2), ["G4", "F4"]); // the out-breath at 11 s
+  // 11 s into the session is 6 s after the sound came back at elapsed 5 → audio time 40 + 6 (+ 0.05)
+  assert.ok(Math.abs(voice.played[0].when - 46.05) < 0.11, String(voice.played[0].when));
+});
+
+test("going on after a pause asks the browser to start the sound again, inside the tap", () => {
+  const audio = fakeAudio("interrupted");
+  const sound = createSound({ audio, voice: mutableVoice(), timeline: buildTimeline(FULL_478), shape: "triangle", elapsed: () => 3, random: fixed });
+  sound.goOn();
+  assert.equal(audio.resumed, 1);
+});
+
+test("mute goes through the voice at once and is kept", () => {
+  const voice = mutableVoice();
+  const sound = createSound({ audio: fakeAudio(), voice, timeline: buildTimeline(FULL_478), shape: "triangle", elapsed: () => 0, random: fixed, muted: true });
+  assert.deepEqual(voice.muted, [true]);
+  sound.setMuted(false);
+  assert.deepEqual(voice.muted, [true, false]);
+});
+
+test("the voice mutes through its own volume, so ringing notes stop too", () => {
+  const targets = [];
+  const node = () => ({
+    connect() {}, frequency: { value: 0 },
+    gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
+            setTargetAtTime(value) { targets.push(value); } },
+    start() {}, stop() {},
+  });
+  const voice = createVoice({ currentTime: 2, destination: {}, createOscillator: node, createGain: node });
+  voice.setMuted(true);
+  voice.setMuted(false);
+  assert.deepEqual(targets, [0, 0.25]);
+});
+
+test("on an iPhone, the handpan plays also with the silent switch on", () => {
+  const saved = { a: globalThis.AudioContext, n: Object.getOwnPropertyDescriptor(globalThis, "navigator") };
+  try {
+    globalThis.AudioContext = class { resume() { return Promise.resolve(); } };
+    const audioSession = { type: "auto" };
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { audioSession } });
+    assert.ok(startAudio());
+    assert.equal(audioSession.type, "playback");
+  } finally {
+    globalThis.AudioContext = saved.a;
+    if (saved.n) Object.defineProperty(globalThis, "navigator", saved.n);
+  }
+});

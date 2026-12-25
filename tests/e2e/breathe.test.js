@@ -105,3 +105,57 @@ scenario("breathe: the end leads on to Blissbody and Madeira", async (tab) => {
   assert.deepEqual(links, ["Practise with Nina at home", "Breathe with us on Madeira", "Make a free account"]);
   await tab.picture("breathe-end");
 });
+
+// --- After the review ---
+
+scenario("breathe: sound off stays off in the next session, and the button says so", async (tab) => {
+  await open(tab);
+  await tab.press("Begin");
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  await tab.press("Sound off", "#breathe-session");
+  assert.equal((await tab.text("#breathe-sound")).trim(), "Sound on");
+  assert.equal(await tab.run(() => document.getElementById("breathe-sound").getAttribute("aria-pressed")), "true");
+  await tab.press("Stop", "#breathe-session");
+  await tab.press("Begin");
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  assert.equal((await tab.text("#breathe-sound")).trim(), "Sound on");
+});
+
+scenario("breathe: the screen stays on while breathing, and may sleep when paused", async (tab) => {
+  await open(tab, () => {
+    window.locks = { asked: 0, released: 0 };
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: {
+      request: async () => { window.locks.asked += 1; return { release: async () => { window.locks.released += 1; } }; },
+    } });
+  });
+  await tab.press("Begin");
+  await until(async () => (await tab.run(() => window.locks.asked)) === 1, "the screen kept on");
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  await until(async () => (await tab.run(() => window.locks.released)) === 1, "the screen let go when paused");
+  await tab.press("Go on", "#breathe-session");
+  await until(async () => (await tab.run(() => window.locks.asked)) === 2, "kept on again");
+});
+
+scenario("breathe: a quick second tap on Begin doesn't pause at once", async (tab) => {
+  await open(tab);
+  await tab.press("Begin");
+  await tab.click("#breathe-surface");
+  assert.equal(await tab.visible("#breathe-controls"), false);
+  await later(tab, 0.6);
+  await tab.click("#breathe-surface");
+  assert.ok(await tab.visible("#breathe-controls"));
+});
+
+scenario("breathe: turning the phone on the end screen leaves the focus where it was", async (tab) => {
+  await open(tab);
+  await tab.press("Begin");
+  await later(tab, 4 * 12 + 1);
+  await until(() => tab.visible("#breathe-end"), "the end");
+  await tab.run(() => document.querySelector("#breathe-end a[rel]").focus());
+  await tab.run(() => window.dispatchEvent(new Event("resize")));
+  await later(tab, 0.2);
+  assert.equal(await tab.run(() => document.activeElement.textContent.trim()), "Breathe with us on Madeira");
+});

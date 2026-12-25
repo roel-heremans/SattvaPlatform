@@ -1,6 +1,6 @@
 // The Breathe page: choose a practice and a version, then breathe along with the ball and the handpan.
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
-import { createScheduler, createVoice, startAudio } from "./breath/handpan.js";
+import { createSound, startAudio } from "./breath/handpan.js";
 import { draw, layout } from "./breath/shapes.js";
 import { buildTimeline, createClock, stateAt } from "./breath/timeline.js";
 
@@ -47,25 +47,39 @@ showChoice();
 const canvas = $("breathe-canvas");
 const context2d = canvas.getContext("2d");
 let session = null;
+let muted = false; // kept for the next session too: Roel may play live
+const QUIET_AFTER_BEGIN = 400; // ms in which a tap on the session is the second half of the tap on Begin
+
+// The screen stays on while someone breathes along (where the browser can), and may sleep when paused.
+const screen = {
+  lock: null,
+  async keepOn() {
+    if (!navigator.wakeLock || this.lock) return;
+    try { this.lock = await navigator.wakeLock.request("screen"); } catch { this.lock = null; }
+  },
+  letGo() {
+    if (this.lock) this.lock.release().catch(() => {});
+    this.lock = null;
+  },
+};
+
+function showSound() {
+  const button = $("breathe-sound");
+  button.textContent = muted ? button.dataset.off : button.dataset.on;
+  button.setAttribute("aria-pressed", String(muted));
+}
 
 const seconds = () => performance.now() / 1000;
 
 function begin(practice, versionName) {
   const version = practice.versions[versionName];
   const timeline = buildTimeline(version);
-  const audio = startAudio(); // inside the tap, or browsers keep it silent
-  const voice = audio ? createVoice(audio) : null;
-  let muted = false;
-  const scheduler = voice ? createScheduler({
-    voice: { play: (...note) => { if (!muted) voice.play(...note); } },
-    timeline, shape: practice.shape, startAt: audio.currentTime + 0.05,
-  }) : null;
   // The picture's clock is the page's own: a sound that the browser holds back must never stop the picture.
   const clock = createClock(seconds);
-  session = {
-    practice, timeline, audio, scheduler, clock, frame: 0, said: "", box: null,
-    toggleSound() { muted = !muted; return muted; },
-  };
+  const audio = startAudio(); // inside the tap, or browsers keep it silent
+  const sound = audio ? createSound({ audio, timeline, shape: practice.shape, elapsed: () => clock.elapsed(), muted }) : null;
+  session = { practice, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
+  showSound();
   store.set(SAFETY_SEEN, "1");
   $("breathe-safety-note").hidden = true;
   $("breathe-start").hidden = true;
@@ -76,6 +90,7 @@ function begin(practice, versionName) {
   document.body.classList.add("breathe-open");
   fitCanvas();
   clock.start();
+  screen.keepOn();
   $("breathe-surface").focus();
   session.frame = requestAnimationFrame(step);
 }
@@ -93,10 +108,10 @@ function fitCanvas() {
 }
 
 function step() {
-  if (!session) return;
+  if (!session || session.done) return;
   const elapsed = session.clock.elapsed();
   const state = stateAt(session.timeline, elapsed);
-  if (session.scheduler && session.clock.running) session.scheduler.tick(elapsed);
+  if (session.sound && session.clock.running) session.sound.tick(elapsed);
   draw(context2d, { ...session.size, shape: session.practice.shape, state, reduceMotion, box: session.box });
   if (state.done) {
     finish();
@@ -118,6 +133,7 @@ function pause() {
   if (!session || !session.clock.running) return;
   session.clock.pause();
   cancelAnimationFrame(session.frame);
+  screen.letGo();
   $("breathe-surface").hidden = true;
   $("breathe-controls").hidden = false;
   $("breathe-go-on").focus();
@@ -126,7 +142,8 @@ function pause() {
 function goOn() {
   if (!session || session.clock.running) return;
   session.clock.resume();
-  if (session.scheduler) session.scheduler.skipTo(session.clock.elapsed(), session.audio.currentTime + 0.05);
+  if (session.sound) session.sound.goOn(); // inside the tap: iPhones may have stopped the sound meanwhile
+  screen.keepOn();
   $("breathe-controls").hidden = true;
   $("breathe-surface").hidden = false;
   $("breathe-surface").focus();
@@ -136,14 +153,17 @@ function goOn() {
 function close() {
   if (!session) return;
   cancelAnimationFrame(session.frame);
+  screen.letGo();
   if (session.audio && session.audio.close) session.audio.close().catch(() => {});
   session = null;
 }
 
 function finish() {
   const audio = session.audio;
+  session.done = true;
   cancelAnimationFrame(session.frame);
   session.clock.pause();
+  screen.letGo();
   // Let the last note ring out before the sound stops.
   if (audio && audio.close) setTimeout(() => audio.close().catch(() => {}), 7000);
   session.audio = null;
@@ -166,14 +186,17 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   begin(chosenPractice(), chosenVersion());
 });
-$("breathe-surface").addEventListener("click", pause);
+$("breathe-surface").addEventListener("click", () => {
+  if (session && performance.now() - session.began < QUIET_AFTER_BEGIN) return;
+  pause();
+});
 $("breathe-go-on").addEventListener("click", goOn);
 $("breathe-stop").addEventListener("click", backToStart);
 $("breathe-again").addEventListener("click", backToStart);
-$("breathe-sound").addEventListener("click", (event) => {
-  if (!session) return;
-  const muted = session.toggleSound();
-  event.currentTarget.textContent = muted ? event.currentTarget.dataset.off : event.currentTarget.dataset.on;
+$("breathe-sound").addEventListener("click", () => {
+  muted = !muted;
+  if (session && session.sound) session.sound.setMuted(muted);
+  showSound();
 });
 document.addEventListener("keydown", (event) => {
   if (!session || !session.clock.running) return;
@@ -185,6 +208,7 @@ document.addEventListener("keydown", (event) => {
 // A phone that sleeps, or another tab: pause, and go on only after a tap.
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 window.addEventListener("resize", () => {
+  if (!session || session.done) return;
   fitCanvas();
-  if (session && !session.clock.running) step();
+  if (!session.clock.running) step();
 });

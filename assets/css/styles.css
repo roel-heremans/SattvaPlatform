@@ -387,7 +387,7 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-word { font-family: var(--serif); font-size: clamp(40px, 8vmin, 96px); line-height: 1.1; }
 .breathe-count { font-family: var(--serif); font-size: clamp(36px, 7vmin, 84px); color: #E9C77D; line-height: 1.1; margin-top: 4px; }
 .breathe-round { font-size: 18px; opacity: 0.75; margin-top: 8px; }
-.breathe-surface { position: absolute; inset: 0; background: transparent; border: 0; cursor: pointer; }
+.breathe-surface { position: absolute; inset: 0; background: transparent; border: 0; cursor: pointer; touch-action: manipulation; }
 .breathe-surface:focus-visible { outline: 3px solid #E9C77D; outline-offset: -6px; }
 .breathe-controls, .breathe-end {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;

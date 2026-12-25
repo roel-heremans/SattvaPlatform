@@ -47,7 +47,7 @@
   <div class="breathe-controls" id="breathe-controls" hidden>
     <p class="breathe-paused">{{ t.paused }}</p>
     <button class="btn" type="button" id="breathe-go-on">{{ t.go_on }}</button>
-    <button class="btn btn-secondary" type="button" id="breathe-sound" data-on="{{ t.sound_off }}" data-off="{{ t.sound_on }}">{{ t.sound_off }}</button>
+    <button class="btn btn-secondary" type="button" id="breathe-sound" aria-pressed="false" data-on="{{ t.sound_off }}" data-off="{{ t.sound_on }}">{{ t.sound_off }}</button>
     <button class="btn btn-secondary" type="button" id="breathe-stop">{{ t.stop }}</button>
   </div>
   <div class="breathe-end" id="breathe-end" hidden>
