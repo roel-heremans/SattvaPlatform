@@ -1,6 +1,6 @@
 # Breathing tool ("Breathe") — design
 
-Date: 25 December 2026. Status: draft, for Roel's approval.
+Date: 25 December 2026. Status: answers from Roel included; for Roel's approval.
 
 ## Intent: what it is and why
 
@@ -112,8 +112,14 @@ Each practice has a number of rounds and, where it fits, a gentle and a full ver
 
 - **Cues**: single handpan notes mark the start of each phase, e.g. a low note for the in-breath, a higher one
   for the out-breath, a soft ring for the hold. With eyes closed, people still know where they are.
-- **Bed**: a quiet recorded handpan track under the session.
-- Roel records both. Until then, the tool works with plain soft tones, or silent.
+- **Bed**: quiet background music under the session. It is not played in time with the breath: the page's
+  own clock drives the picture and the cues, and the bed loops on its own. So one recording fits every
+  practice and every version.
+- **Before Roel records**: the tool already has music and cues. Soft tones made in the page for the cues, and a
+  calm background bed that Sattva may use freely (made in the page, or a recording with a licence that allows it;
+  never music that can bring copyright claims, as happened on YouTube). Roel's recordings replace them later
+  without other changes.
+- Roel records both: a set of single notes for the cues and one or more bed tracks.
 
 ### The look: Madeira
 
@@ -141,7 +147,21 @@ Each practice has a number of rounds and, where it fits, a gentle and a full ver
 - For practices with breath holds or fast breathing (4-7-8, Box, Viloma holds, Breath of Fire / Kapalabhati):
   a "not if you…" line (epilepsy, pregnancy, high blood pressure, heart problems; as Nina words it) and a gentle
   version without the hold or with slower breathing.
-- Words checked by Nina, as with Blissbody.
+- **The gentle version is where everyone starts**, on the first visit too: someone from Instagram breathes
+  within a second, without risk. The full version is one tap away, below the "not if you…" line. The choice is
+  remembered on the device.
+- **Counts, rounds, gentle versions and speeds**: the builder drafts standard values for each practice; Nina
+  approves them, together with the words, before the tool is announced (as with Blissbody).
+
+## Calls made in writing this (Roel to check)
+
+- The handpan bed is background music, not played in time with the breath (Roel's answer allows both; this one
+  needs one recording for all practices).
+- The tool stays on the current address (roel-heremans.github.io/SattvaPlatform/breathe/), with
+  sattva-reset.com/breathe forwarding to it, as /BlissBody does. If the platform moves to an address of its own
+  later, people who added the tool to their home screen before that keep the old one: a known, accepted cost.
+  The tool's install file gets a fixed identity so a move stays possible.
+- The forward from sattva-reset.com/breathe is set up in the SattvaReset repo (as /BlissBody was).
 
 ## Left to the builder
 
