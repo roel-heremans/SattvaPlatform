@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ballAt, layout, litCandles } from "../../assets/js/breath/shapes.js";
+import { ballAt, layout, litCandles, triangleMarks } from "../../assets/js/breath/shapes.js";
 
 const state = (kind, progress, step = null) => ({ done: false, kind, progress, step, segment: { steps: step === null ? 0 : 7 } });
 const near = (a, b) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
@@ -55,4 +55,34 @@ test("every point fits on a phone and on a projector", () => {
       for (const p of points) assert.ok(p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height, `${shape} ${width}x${height}`);
     }
   }
+});
+
+test("triangle marks: each side says its seconds and word, outside the triangle, with a tick per second", () => {
+  const box = layout("triangle", 390, 700);
+  const [bottom, topLeft, topRight] = box.points;
+  const phases = [{ kind: "in", seconds: 4 }, { kind: "hold-in", seconds: 7 }, { kind: "out", seconds: 8 }];
+  const marks = triangleMarks(box, phases, { in: "In", "hold-in": "Hold", out: "Out" });
+  assert.deepEqual(marks.map((m) => m.text), ["4 In", "7 Hold", "8 Out"]);
+  const centre = { x: (bottom.x + topLeft.x + topRight.x) / 3, y: (bottom.y + topLeft.y + topRight.y) / 3 };
+  const dist = (a) => Math.hypot(a.x - centre.x, a.y - centre.y);
+  const sides = [[bottom, topLeft], [topLeft, topRight], [topRight, bottom]];
+  marks.forEach((mark, i) => {
+    const [a, b] = sides[i];
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    assert.ok(dist(mark.at) > dist(middle) + 10, `${mark.text} sits outside its side`);
+    assert.equal(mark.ticks.length, phases[i].seconds - 1, `${mark.text}: a tick between each second`);
+    mark.ticks.forEach((tick, k) => {
+      const t = (k + 1) / phases[i].seconds;
+      const centreOfTick = { x: (tick.from.x + tick.to.x) / 2, y: (tick.from.y + tick.to.y) / 2 };
+      assert.ok(near(centreOfTick, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
+      const along = (b.x - a.x) * (tick.to.x - tick.from.x) + (b.y - a.y) * (tick.to.y - tick.from.y);
+      assert.ok(Math.abs(along) < 1e-6, "ticks cross the side at a right angle");
+    });
+  });
+});
+
+test("triangle marks: no marks without the side words, and none for a stair", () => {
+  const phases = [{ kind: "in", seconds: 4 }, { kind: "hold-in", seconds: 7 }, { kind: "out", seconds: 8 }];
+  assert.deepEqual(triangleMarks(layout("triangle", 390, 700), phases, undefined), []);
+  assert.deepEqual(triangleMarks(layout("stair", 390, 700), phases, { in: "In" }), []);
 });

@@ -126,3 +126,10 @@ def test_an_announcement_to_a_page_that_does_not_exist_stops_the_build(tmp_path)
     content["home"]["announcement"]["link"] = {"label": "Try it", "page": "nowhere"}
     with pytest.raises(ContentError, match="announcement"):
         build(tmp_path / "out", content)
+
+
+def test_the_triangle_sides_have_short_words_in_the_page(built):
+    html = (built / "breathe" / "index.html").read_text(encoding="utf-8")
+    data = json.loads(htmllib.unescape(re.search(
+        r'<script type="application/json" id="breathe-data">(.*?)</script>', html, re.S).group(1)))
+    assert data["text"]["side_labels"] == {"in": "In", "hold-in": "Hold", "out": "Out"}

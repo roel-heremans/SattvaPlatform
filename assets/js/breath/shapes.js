@@ -66,13 +66,42 @@ export function litCandles(state) {
   return 0;
 }
 
+/**
+ * The triangle's side marks: for each phase the count and word ("4 In") just outside its side, and a tick
+ * between each second, across the side. labels maps a phase kind to its word; none, or a stair: no marks.
+ */
+export function triangleMarks(box, phases, labels) {
+  if (!labels || box.steps) return [];
+  const [bottom, topLeft, topRight] = box.points;
+  const sides = { in: [bottom, topLeft], "hold-in": [topLeft, topRight], out: [topRight, bottom] };
+  const centre = { x: (bottom.x + topLeft.x + topRight.x) / 3, y: (bottom.y + topLeft.y + topRight.y) / 3 };
+  const size = markSize(box);
+  return phases.filter((p) => sides[p.kind] && labels[p.kind]).map((phase) => {
+    const [a, b] = sides[phase.kind];
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    let normal = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+    const middle = between(a, b, 0.5);
+    if (normal.x * (middle.x - centre.x) + normal.y * (middle.y - centre.y) < 0) normal = { x: -normal.x, y: -normal.y };
+    const half = size * 0.45;
+    const ticks = [];
+    for (let k = 1; k < phase.seconds; k += 1) {
+      const p = between(a, b, k / phase.seconds);
+      ticks.push({ from: { x: p.x - normal.x * half, y: p.y - normal.y * half }, to: { x: p.x + normal.x * half, y: p.y + normal.y * half } });
+    }
+    const away = size * 2.3; // clear of the glowing ball
+    return { text: `${phase.seconds} ${labels[phase.kind]}`, at: { x: middle.x + normal.x * away, y: middle.y + normal.y * away }, ticks };
+  });
+}
+
+const markSize = (box) => Math.max(14, Math.min(box.width, box.height) / 24);
+
 // A few stars, always in the same places (fractions of the box).
 const STARS = Array.from({ length: 60 }, (_, i) => ({
   x: ((i * 7919) % 1000) / 1000, y: ((i * 104729) % 1000) / 1000, r: 0.4 + ((i * 31) % 10) / 10,
 }));
 
-/** Draws the night, the shape, the travelled part in gold, the candles and the glowing ball. No words. */
-export function draw(ctx, { width, height, shape, state, reduceMotion = false, box = layout(shape, width, height) }) {
+/** Draws the night, the shape, the travelled part in gold, the candles, the triangle's side marks and the glowing ball. */
+export function draw(ctx, { width, height, shape, state, reduceMotion = false, box = layout(shape, width, height), phases = [], labels }) {
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#0E1F2A");
   sky.addColorStop(1, "#1C3A3A");
@@ -91,6 +120,16 @@ export function draw(ctx, { width, height, shape, state, reduceMotion = false, b
   ctx.strokeStyle = "rgba(255,255,255,0.28)";
   const outline = outlineOf(shape, box);
   stroke(ctx, outline);
+  const marks = shape === "triangle" ? triangleMarks(box, phases, labels) : [];
+  ctx.lineWidth = Math.max(1.5, line * 0.75);
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  for (const mark of marks) for (const tick of mark.ticks) stroke(ctx, [tick.from, tick.to]);
+  ctx.fillStyle = "rgba(255,244,218,0.85)";
+  ctx.font = `${Math.round(markSize(box))}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const mark of marks) ctx.fillText(mark.text, mark.at.x, mark.at.y);
+  ctx.lineWidth = line;
   const ball = ballAt(shape, box, state, { reduceMotion });
   if (!state.done) {
     ctx.strokeStyle = GOLD;

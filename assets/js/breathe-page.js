@@ -78,7 +78,7 @@ function begin(practice, versionName) {
   const clock = createClock(seconds);
   const audio = startAudio(); // inside the tap, or browsers keep it silent
   const sound = audio ? createSound({ audio, timeline, shape: practice.shape, elapsed: () => clock.elapsed(), muted }) : null;
-  session = { practice, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
+  session = { practice, phases: version.phases, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
   showSound();
   store.set(SAFETY_SEEN, "1");
   $("breathe-safety-note").hidden = true;
@@ -112,7 +112,10 @@ function step() {
   const elapsed = session.clock.elapsed();
   const state = stateAt(session.timeline, elapsed);
   if (session.sound && session.clock.running) session.sound.tick(elapsed);
-  draw(context2d, { ...session.size, shape: session.practice.shape, state, reduceMotion, box: session.box });
+  draw(context2d, {
+    ...session.size, shape: session.practice.shape, state, reduceMotion, box: session.box,
+    phases: session.phases, labels: words.side_labels,
+  });
   if (state.done) {
     finish();
     return;
