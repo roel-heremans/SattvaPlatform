@@ -74,7 +74,7 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
     seen = set()
     for practice in breathe["practices"]:
         name = f"breathe {practice.get('id')!r}"
-        for key in ("id", "name", "subtitle", "safety_line"):
+        for key in ("id", "name", "title", "safety_line"):
             _require_text(name, practice, key)
         if practice["id"] in seen:
             raise ContentError(f"{name}: twice")

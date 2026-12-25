@@ -376,18 +376,19 @@ button.seek:hover { text-decoration-thickness: 2px; }
 }
 .breathe-form fieldset { border: 0; padding: 0; margin: 0 0 24px; }
 .breathe-form legend { font-weight: 500; margin-bottom: 12px; }
-.breathe-practices { display: grid; gap: 12px; }
-.breathe-practice {
-    display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
-    min-height: 48px; padding: 16px 20px; cursor: pointer;
+.breathe-choose { font-weight: 500; margin-bottom: 12px; }
+/* A box per practice: its title, then Gentle on the left and Full on the right (one choice on the whole screen) */
+.breathe-form fieldset.breathe-practice {
+    margin: 0 0 12px; padding: 18px 20px 10px;
     border: 2px solid var(--stone); border-radius: 6px; background: var(--off-white);
 }
-.breathe-practice:has(input:checked) { border-color: var(--forest); background: var(--white); }
-.breathe-practice input { grid-row: span 2; width: 24px; height: 24px; accent-color: var(--forest); }
-.breathe-practice-name { font-family: var(--serif); font-size: 26px; line-height: 1.2; }
-.breathe-practice-subtitle { color: var(--muted); }
-.breathe-versions label { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-right: 24px; cursor: pointer; }
-.breathe-versions input { width: 22px; height: 22px; accent-color: var(--forest); }
+.breathe-form fieldset.breathe-practice:has(input:checked) { border-color: var(--forest); background: var(--white); }
+/* float keeps the legend inside the box instead of on its border */
+.breathe-practice-title { float: left; width: 100%; padding: 0; margin: 0 0 8px; font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1.2; }
+.breathe-practice-versions { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: 24px; }
+.breathe-practice-versions label { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.breathe-practice-versions input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
+.breathe-version-name { font-weight: 500; }
 .breathe-version-label { color: var(--muted); }
 .breathe-safety-line { color: var(--muted); margin-top: 4px; }
 .breathe-safety-note { font-weight: 500; margin-bottom: 24px; }

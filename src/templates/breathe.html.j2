@@ -15,20 +15,15 @@
 {% if not b.reviewed %}    <p class="draft-notice">{{ b.draft_notice }}</p>
 {% endif %}    <noscript><p>{{ t.needs_js }}</p></noscript>
     <form id="breathe-form" class="breathe-form">
-      <fieldset class="breathe-practices">
-        <legend>{{ t.choose }}</legend>
-{% for p in b.practices %}        <label class="breathe-practice" data-practice="{{ p.id }}">
-          <input type="radio" name="practice" value="{{ p.id }}"{% if loop.first %} checked{% endif %}>
-          <span class="breathe-practice-name">{{ p.name }}</span>
-          <span class="breathe-practice-subtitle">{{ p.subtitle }}</span>
-        </label>
-{% endfor %}      </fieldset>
-      <fieldset class="breathe-versions">
-        <legend>{{ t.version_label }}</legend>
-        <label><input type="radio" name="version" value="gentle" checked> {{ t.gentle }} <span class="breathe-version-label" data-version-label="gentle"></span></label>
-        <label><input type="radio" name="version" value="full"> {{ t.full }} <span class="breathe-version-label" data-version-label="full"></span></label>
-        <p class="breathe-safety-line" id="breathe-safety-line"></p>
+      <p class="breathe-choose">{{ t.choose }}</p>
+      {# One radio group for all boxes: one practice, in one version, is chosen at a time. #}
+{% for p in b.practices %}      <fieldset class="breathe-practice" data-practice="{{ p.id }}">
+        <legend class="breathe-practice-title">{{ p.title }}</legend>
+        <div class="breathe-practice-versions">
+{% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}> <span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">({{ p.versions[v].label }})</span></label>
+{% endfor %}        </div>
       </fieldset>
+{% endfor %}      <p class="breathe-safety-line" id="breathe-safety-line">{{ b.practices[0].safety_line }}</p>
       <p class="breathe-safety-note" id="breathe-safety-note">{{ t.safety_note }}</p>
       <button class="btn breathe-begin" type="submit" id="breathe-begin">{{ t.begin }}</button>
     </form>

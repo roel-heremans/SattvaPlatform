@@ -50,17 +50,17 @@ BREATHE = {
         {
             "id": "4-7-8",
             "name": "4-7-8 Breathing",
-            "subtitle": "Breathe in, hold, then a long, slow breath out",  # the counts are in the version line
+            "title": "Breathe in, hold, slow breath out",  # the box's title; the counts are in its two versions
             "free": True,
             "shape": "triangle",
             "safety_line": SAFETY_HOLDS,
             "versions": {
-                "gentle": {"label": "In 4 · hold 2 · out 6", "rounds": 4, "phases": [
+                "gentle": {"label": "In 4 · Hold 2 · Out 6", "rounds": 4, "phases": [
                     {"kind": "in", "seconds": 4, "word": "Breathe in"},
                     {"kind": "hold-in", "seconds": 2, "word": "Hold"},
                     {"kind": "out", "seconds": 6, "word": "Breathe out"},
                 ]},
-                "full": {"label": "In 4 · hold 7 · out 8", "rounds": 4, "phases": [
+                "full": {"label": "In 4 · Hold 7 · Out 8", "rounds": 4, "phases": [
                     {"kind": "in", "seconds": 4, "word": "Breathe in"},
                     {"kind": "hold-in", "seconds": 7, "word": "Hold"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},
@@ -70,16 +70,16 @@ BREATHE = {
         {
             "id": "viloma",
             "name": "7 Candle Breath",
-            "subtitle": "Viloma · seven small breaths in, one long breath out",
+            "title": "Viloma – multiple breaths in, followed by one long out breath",
             "free": True,
             "shape": "stair",
             "safety_line": SAFETY_HOLDS,
             "versions": {
-                "gentle": {"label": "7 sips in · out 8", "rounds": 5, "phases": [
+                "gentle": {"label": "In 7 sips · Out 8", "rounds": 5, "phases": [
                     {"kind": "in", "seconds": 7, "steps": 7, "word": "Sip in"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},
                 ]},
-                "full": {"label": "7 sips in · hold 3 · out 8", "rounds": 5, "phases": [
+                "full": {"label": "In 7 sips · Hold 3 · Out 8", "rounds": 5, "phases": [
                     {"kind": "in", "seconds": 7, "steps": 7, "word": "Sip in"},
                     {"kind": "hold-in", "seconds": 3, "word": "Hold"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},

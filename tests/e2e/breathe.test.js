@@ -23,7 +23,7 @@ async function shows(tab, expectedWord, expectedCount) {
 
 scenario("breathe: a first visit breathes at once, gently, without an account", async (tab) => {
   await open(tab);
-  assert.equal(await tab.run(() => document.querySelector('input[name="version"]:checked').value), "gentle");
+  assert.equal(await tab.run(() => document.querySelector('input[name="choice"]:checked').value), "4-7-8/gentle");
   assert.ok(await tab.visible("#breathe-safety-note"));
   await tab.press("Begin");
   await shows(tab, "Breathe in", 4);
@@ -37,20 +37,20 @@ scenario("breathe: a first visit breathes at once, gently, without an account", 
 
 scenario("breathe: the full version is remembered, and the safety note is shown only once", async (tab) => {
   await open(tab);
-  await tab.page.check('input[name="version"][value="full"]');
+  await tab.page.check('input[name="choice"][value="4-7-8/full"]');
   await tab.press("Begin");
   await shows(tab, "Breathe in", 4);
   await later(tab, 4.2);
   await shows(tab, "Hold", 7);
   await tab.go("breathe/");
   await tab.heading("Breathe");
-  assert.equal(await tab.run(() => document.querySelector('input[name="version"]:checked').value), "full");
+  assert.equal(await tab.run(() => document.querySelector('input[name="choice"]:checked').value), "4-7-8/full");
   assert.equal(await tab.visible("#breathe-safety-note"), false);
 });
 
 scenario("breathe: 7 Candle Breath sips in seven steps", async (tab) => {
   await open(tab);
-  await tab.page.check('input[name="practice"][value="viloma"]');
+  await tab.page.check('input[name="choice"][value="viloma/gentle"]');
   await tab.press("Begin");
   await shows(tab, "Sip in", 7);
   await later(tab, 3.5);
@@ -58,6 +58,17 @@ scenario("breathe: 7 Candle Breath sips in seven steps", async (tab) => {
   await later(tab, 4);
   await shows(tab, "Breathe out", 8);
   await tab.picture("breathe-stair");
+});
+
+scenario("breathe: one choice on the whole screen; Viloma's full version holds after the sips", async (tab) => {
+  await open(tab);
+  await tab.page.check('input[name="choice"][value="viloma/full"]');
+  assert.deepEqual(await tab.run(() => [...document.querySelectorAll('input[type="radio"]:checked')].map((i) => i.value)),
+    ["viloma/full"]);
+  await tab.press("Begin");
+  await shows(tab, "Sip in", 7);
+  await later(tab, 7.2);
+  await shows(tab, "Hold", 3);
 });
 
 scenario("breathe: a hidden page pauses, and going on carries on from where it was", async (tab) => {
@@ -89,7 +100,7 @@ scenario("breathe: blocked storage changes nothing but the remembering", async (
   await open(tab, () => {
     Object.defineProperty(window, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
   });
-  assert.equal(await tab.run(() => document.querySelector('input[name="version"]:checked').value), "gentle");
+  assert.equal(await tab.run(() => document.querySelector('input[name="choice"]:checked').value), "4-7-8/gentle");
   await tab.press("Begin");
   await shows(tab, "Breathe in", 4);
 });

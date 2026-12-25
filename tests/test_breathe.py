@@ -78,16 +78,33 @@ def test_the_page_can_be_added_to_the_home_screen(built):
         assert (built / "assets" / icon["src"]).is_file()
 
 
-def test_the_start_screen_has_both_practices_gentle_first_and_the_safety_words(built):
+def test_the_start_screen_has_a_box_per_practice_with_gentle_and_full_and_the_safety_words(built):
     html = (built / "breathe" / "index.html").read_text()
     text = CONTENT["breathe"]["text"]
     for p in CONTENT["breathe"]["practices"]:
-        assert f'data-practice="{p["id"]}"' in html
-        assert p["name"] in html
+        box = re.search(rf'<fieldset class="breathe-practice" data-practice="{re.escape(p["id"])}">(.*?)</fieldset>', html, re.S)
+        assert box, p["id"]
+        inner = htmllib.unescape(box.group(1))
+        assert re.search(r"<legend[^>]*>.*" + re.escape(p["title"]), inner, re.S), p["title"]
+        radios = re.findall(r'<input type="radio" name="choice" value="([^"]+)"', box.group(1))
+        assert radios == [f'{p["id"]}/gentle', f'{p["id"]}/full'], "gentle on the left, full on the right"
+        for version in ("gentle", "full"):
+            assert p["versions"][version]["label"] in inner
+    # one group for all boxes: only one practice-and-version can be chosen; the first gentle one to begin with
+    checked = re.findall(r'<input type="radio" name="choice" value="([^"]+)"[^>]*checked', html)
+    assert checked == [f'{CONTENT["breathe"]["practices"][0]["id"]}/gentle']
+    assert 'name="version"' not in html and 'name="practice"' not in html
     assert text["safety_note"] in html
-    assert html.index('value="gentle"') < html.index('value="full"')
-    assert re.search(r'<input[^>]*value="gentle"[^>]*checked', html)
     assert "draft-notice" not in html  # the counts are approved
+
+
+def test_the_box_titles_say_what_you_do():
+    titles = {p["id"]: p["title"] for p in CONTENT["breathe"]["practices"]}
+    assert titles == {"4-7-8": "Breathe in, hold, slow breath out",
+                      "viloma": "Viloma – multiple breaths in, followed by one long out breath"}
+    labels = {p["id"]: {v: p["versions"][v]["label"] for v in ("gentle", "full")} for p in CONTENT["breathe"]["practices"]}
+    assert labels["4-7-8"] == {"gentle": "In 4 · Hold 2 · Out 6", "full": "In 4 · Hold 7 · Out 8"}
+    assert labels["viloma"] == {"gentle": "In 7 sips · Out 8", "full": "In 7 sips · Hold 3 · Out 8"}
 
 
 def test_the_site_pages_link_breathe_in_their_footer(built):
@@ -139,6 +156,7 @@ def test_a_practice_description_names_no_counts_the_versions_differ_in():
     # The version line says the counts; a description with "hold for 7" would be wrong for Gentle.
     for p in CONTENT["breathe"]["practices"]:
         versions = p["versions"].values()
+        p = {**p, "subtitle": p["title"]}
         for kind in ("in", "hold-in", "out"):
             counts = {next((ph["seconds"] for ph in v["phases"] if ph["kind"] == kind), None) for v in versions}
             if len(counts) > 1:

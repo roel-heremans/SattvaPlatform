@@ -20,25 +20,24 @@ const versionKey = (id) => `sattva.breathe.version.${id}`;
 const SAFETY_SEEN = "sattva.breathe.safety-seen";
 
 const practiceById = (id) => data.practices.find((p) => p.id === id);
-const chosenPractice = () => practiceById(form.elements.practice.value);
-const chosenVersion = () => form.elements.version.value;
+// One radio group for all practices: its value is "<practice id>/<gentle or full>".
+const choice = () => form.elements.choice.value.split("/");
+const chosenPractice = () => practiceById(choice()[0]);
+const chosenVersion = () => choice()[1];
 
-/** Shows the chosen practice's versions and safety line, and the version this device chose before. */
-function showChoice({ remembered = true } = {}) {
-  const practice = chosenPractice();
-  if (remembered) {
-    const kept = store.get(versionKey(practice.id));
-    form.elements.version.value = kept === "full" ? "full" : "gentle";
-  }
-  for (const label of document.querySelectorAll("[data-version-label]")) {
-    label.textContent = `(${practice.versions[label.dataset.versionLabel].label})`;
-  }
-  $("breathe-safety-line").textContent = practice.safety_line;
+/** Shows the chosen practice's safety line. */
+function showChoice() {
+  $("breathe-safety-line").textContent = chosenPractice().safety_line;
 }
 
-for (const input of form.elements.practice) input.addEventListener("change", () => showChoice());
-for (const input of form.elements.version) {
-  input.addEventListener("change", () => store.set(versionKey(chosenPractice().id), chosenVersion()));
+// The first practice starts in the version this device chose for it before.
+const first = data.practices[0];
+if (store.get(versionKey(first.id)) === "full") form.elements.choice.value = `${first.id}/full`;
+for (const input of form.elements.choice) {
+  input.addEventListener("change", () => {
+    store.set(versionKey(chosenPractice().id), chosenVersion());
+    showChoice();
+  });
 }
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
 showChoice();
