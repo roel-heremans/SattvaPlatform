@@ -106,7 +106,7 @@ Each practice has a number of rounds and, where it fits, a gentle and a full ver
   do now; no second device and no link between devices. So whatever the phone shows, the room sees.
 - Led from the phone without visible controls (builder's call, within that): e.g. tap to pause or go on, swipe
   for the next practice, a long press for the sound settings, which show briefly and fade.
-- Sound: handpan cues on or off, the handpan bed on or off, or silence when Roel plays live.
+- Sound: the handpan music on or off; off when Roel plays live.
 
 ### Sound: Roel's handpan
 
