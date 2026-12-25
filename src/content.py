@@ -299,7 +299,7 @@ CONTENT = {
         "eyebrow": "Sattva Reset",
         "headline": "Yoga to follow at home",
         "lead": "Short videos to practise at your own pace, with clear steps and plenty of time.",
-        # A short notice between the hero and the programs. Leave it out to show none.
+        # A short notice below the teachers. Leave it out to show none.
         "announcement": {
             "eyebrow": "New · free",
             "heading": "Breathe with us",

@@ -116,13 +116,18 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .hero h1 { font-size: clamp(48px, 8vw, 88px); font-weight: 300; line-height: 1; color: var(--white); margin: 16px 0 28px; }
 .hero .lead { font-size: 22px; }
 
-/* Home: a short notice under the hero, in Breathe's night colours */
-.announcement { background: #0E1F2A; color: #FFF8EA; padding: 56px 0; text-align: center; }
+/* Home: a short notice below the teachers, in the hero's green */
+.announcement {
+    background:
+        linear-gradient(to bottom, rgba(14, 28, 18, .25) 0%, rgba(8, 18, 11, .65) 100%),
+        linear-gradient(160deg, #1E3526 0%, #2C4A38 45%, #121E16 100%);
+    color: #FFF8EA; padding: 72px 0; text-align: center;
+}
 .announcement h2 { color: #FFF8EA; margin-bottom: 16px; }
 .announcement p { max-width: 640px; margin: 0 auto 24px; font-size: 20px; }
 .announcement p:last-child { margin-bottom: 0; }
 .announcement-eyebrow { color: #D9A84E; letter-spacing: .12em; text-transform: uppercase; font-size: 16px; }
-.announcement .btn { background: #D9A84E; border-color: #D9A84E; color: #0E1F2A; }
+.announcement .btn { background: #D9A84E; border-color: #D9A84E; color: #121E16; }
 .announcement .btn:hover { background: #FFF8EA; border-color: #FFF8EA; }
 
 /* Cards and teachers */

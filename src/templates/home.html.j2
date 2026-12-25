@@ -8,16 +8,6 @@
     <p class="lead">{{ home.lead }}</p>
   </div>
 </section>
-{% if home.announcement %}{% set news = home.announcement %}
-<section class="announcement" aria-labelledby="announcement-heading">
-  <div class="container">
-    <p class="announcement-eyebrow">{{ news.eyebrow }}</p>
-    <h2 id="announcement-heading">{{ news.heading }}</h2>
-    <p>{{ news.text }}</p>
-    <p><a class="btn" href="{{ url(news.link.page) }}">{{ news.link.label }}</a></p>
-  </div>
-</section>
-{% endif %}
 <section class="section" id="programs">
   <div class="container">
     <h2>{{ home.programs_heading }}</h2>
@@ -47,4 +37,14 @@
 {% endfor %}    </div>
   </div>
 </section>
+{% if home.announcement %}{% set news = home.announcement %}
+<section class="announcement" aria-labelledby="announcement-heading">
+  <div class="container">
+    <p class="announcement-eyebrow">{{ news.eyebrow }}</p>
+    <h2 id="announcement-heading">{{ news.heading }}</h2>
+    <p>{{ news.text }}</p>
+    <p><a class="btn" href="{{ url(news.link.page) }}">{{ news.link.label }}</a></p>
+  </div>
+</section>
+{% endif %}
 {% endblock %}
