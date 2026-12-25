@@ -30,6 +30,43 @@ function showChoice() {
   $("breathe-safety-line").textContent = chosenPractice().safety_line;
 }
 
+/**
+ * Each box shows, on its left, the picture its practice will show: drawn by the session's own draw(), in the
+ * version chosen in that box (Gentle when the choice is in another box), a moment into the breath.
+ */
+function drawPreviews() {
+  const ratio = window.devicePixelRatio || 1;
+  for (const practice of data.practices) {
+    const box = form.querySelector(`[data-practice="${practice.id}"]`);
+    const canvas = box && box.querySelector("canvas.breathe-preview");
+    if (!canvas || !canvas.getContext) continue;
+    const picked = box.querySelector("input:checked");
+    const version = practice.versions[picked ? picked.value.split("/")[1] : "gentle"];
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) continue;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw(ctx, {
+      width, height, shape: practice.shape, box: layout(practice.shape, width, height, { words: false }), state: stateAt(buildTimeline(version), previewMoment(practice, version)),
+      phases: version.phases, labels: words.side_labels,
+    });
+  }
+}
+
+/** A moment that shows the practice well: on the triangle well into the hold, on the stair at the fifth sip. */
+function previewMoment(practice, version) {
+  const kind = practice.shape === "triangle" ? "hold-in" : "in";
+  let start = 0;
+  for (const phase of version.phases) {
+    if (phase.kind === kind) return start + phase.seconds * (kind === "in" ? 0.65 : 0.6);
+    start += phase.seconds;
+  }
+  return version.phases[0].seconds * 0.6; // a triangle without a hold: up the first side
+}
+
 // The first practice starts in the version this device chose for it before.
 const first = data.practices[0];
 if (store.get(versionKey(first.id)) === "full") form.elements.choice.value = `${first.id}/full`;
@@ -37,10 +74,13 @@ for (const input of form.elements.choice) {
   input.addEventListener("change", () => {
     store.set(versionKey(chosenPractice().id), chosenVersion());
     showChoice();
+    drawPreviews();
   });
 }
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
 showChoice();
+drawPreviews();
+if (document.fonts) document.fonts.ready.then(drawPreviews); // the labels in the site's font
 
 // The session.
 const canvas = $("breathe-canvas");
@@ -181,6 +221,7 @@ function backToStart() {
   document.body.classList.remove("breathe-open");
   $("breathe-start").hidden = false;
   showChoice();
+  drawPreviews();
   $("breathe-start").querySelector("h1").focus();
 }
 
@@ -210,6 +251,7 @@ document.addEventListener("keydown", (event) => {
 // A phone that sleeps, or another tab: pause, and go on only after a tap.
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 window.addEventListener("resize", () => {
+  if (!$("breathe-start").hidden) drawPreviews();
   if (!session || session.done) return;
   fitCanvas();
   if (!session.clock.running) step();

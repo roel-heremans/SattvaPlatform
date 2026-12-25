@@ -4,22 +4,33 @@
 const GOLD = "#D9A84E";
 const CANDLES = 7;
 
-/** Where the shape sits in a width × height box, with a margin of 8% of the shorter side. */
-export function layout(shape, width, height) {
-  const margin = 0.08 * Math.min(width, height);
-  const top = margin + height * 0.06;
-  const room = { width: width - 2 * margin, height: height * 0.56 - margin }; // the word and number sit below
+/**
+ * Where the shape sits in a width × height box, with a margin of 8% of the shorter side. With words (the
+ * session) the word and number sit below the shape; without (the small pictures on the start screen) the
+ * shape has the whole box, and smaller side marks.
+ */
+export function layout(shape, width, height, { words = true } = {}) {
+  const shorter = Math.min(width, height);
+  const markSize = words ? Math.max(14, shorter / 24) : Math.max(8, shorter / 14);
+  const margin = 0.08 * shorter;
+  let top = words ? margin + height * 0.06 : shape === "triangle" ? markSize * 3.2 : margin;
+  const room = words
+    ? { width: width - 2 * margin, height: height * 0.56 - margin } // the word and number sit below
+    : { width: width - 2 * margin, height: height - top - margin };
   if (shape === "triangle") {
     const side = Math.min(room.width, room.height / 0.866);
+    // without words the triangle, with the hold's label above it, sits in the middle of the box
+    if (!words) top = Math.max(top, (height - side * 0.866 + markSize * 3.2) / 2);
     const cx = width / 2;
     const topLeft = { x: cx - side / 2, y: top };
     const topRight = { x: cx + side / 2, y: top };
     const bottom = { x: cx, y: top + side * 0.866 };
-    return { width, height, points: [bottom, topLeft, topRight] };
+    return { width, height, markSize, points: [bottom, topLeft, topRight] };
   }
   const span = Math.min(room.width, room.height * 1.8);
   const left = (width - span) / 2;
   const rise = Math.min(room.height, span * 0.5);
+  if (!words) top = Math.max(top, (height - rise) / 2); // in the middle of the box
   const bottomY = top + rise;
   const stepWidth = (span * 0.7) / CANDLES;
   const steps = [];
@@ -29,7 +40,7 @@ export function layout(shape, width, height) {
   }
   const end = { x: left + span, y: bottomY };
   const start = { x: left, y: bottomY };
-  return { width, height, points: [start, end], steps, start, end, stepWidth };
+  return { width, height, markSize, points: [start, end], steps, start, end, stepWidth };
 }
 
 const between = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -93,7 +104,7 @@ export function triangleMarks(box, phases, labels) {
   });
 }
 
-const markSize = (box) => Math.max(14, Math.min(box.width, box.height) / 24);
+const markSize = (box) => box.markSize ?? Math.max(14, Math.min(box.width, box.height) / 24);
 
 // A few stars, always in the same places (fractions of the box).
 const STARS = Array.from({ length: 60 }, (_, i) => ({

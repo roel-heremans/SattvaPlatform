@@ -71,6 +71,26 @@ scenario("breathe: one choice on the whole screen; Viloma's full version holds a
   await shows(tab, "Hold", 3);
 });
 
+scenario("breathe: each box shows a picture of what you will see, in the version chosen there", async (tab) => {
+  await open(tab);
+  const picture = (id) => tab.run((practice) => {
+    const canvas = document.querySelector(`[data-practice="${practice}"] canvas.breathe-preview`);
+    if (!canvas || canvas.width === 0) return null;
+    const blank = document.createElement("canvas");
+    blank.width = canvas.width; blank.height = canvas.height;
+    return { drawn: canvas.toDataURL() !== blank.toDataURL(), image: canvas.toDataURL() };
+  }, id);
+  const triangleGentle = await picture("4-7-8");
+  const stair = await picture("viloma");
+  assert.ok(triangleGentle?.drawn, "the 4-7-8 box has its picture");
+  assert.ok(stair?.drawn, "the Viloma box has its picture");
+  assert.notEqual(triangleGentle.image, stair.image);
+  await tab.page.check('input[name="choice"][value="4-7-8/full"]');
+  const triangleFull = await picture("4-7-8");
+  assert.notEqual(triangleFull.image, triangleGentle.image, "Full shows its own counts");
+  await tab.picture("breathe-start-pictures");
+});
+
 scenario("breathe: a hidden page pauses, and going on carries on from where it was", async (tab) => {
   await open(tab);
   await tab.press("Begin");

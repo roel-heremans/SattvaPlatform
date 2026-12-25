@@ -19,8 +19,9 @@
       {# One radio group for all boxes: one practice, in one version, is chosen at a time. #}
 {% for p in b.practices %}      <fieldset class="breathe-practice" data-practice="{{ p.id }}">
         <legend class="breathe-practice-title">{{ p.title }}</legend>
+        <canvas class="breathe-preview" aria-hidden="true"></canvas>
         <div class="breathe-practice-versions">
-{% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}> <span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">({{ p.versions[v].label }})</span></label>
+{% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}> <span class="breathe-version-text"><span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">{% for part in p.versions[v].label.split(" · ") %}<span class="breathe-version-part">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</span></span></label>
 {% endfor %}        </div>
       </fieldset>
 {% endfor %}      <p class="breathe-safety-line" id="breathe-safety-line">{{ b.practices[0].safety_line }}</p>

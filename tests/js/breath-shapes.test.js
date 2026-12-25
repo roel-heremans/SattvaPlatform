@@ -86,3 +86,30 @@ test("triangle marks: no marks without the side words, and none for a stair", ()
   assert.deepEqual(triangleMarks(layout("triangle", 390, 700), phases, undefined), []);
   assert.deepEqual(triangleMarks(layout("stair", 390, 700), phases, { in: "In" }), []);
 });
+
+test("a small picture without words: the triangle and its side marks fit inside the picture", () => {
+  const [width, height] = [150, 200];
+  const box = layout("triangle", width, height, { words: false });
+  const phases = [{ kind: "in", seconds: 4 }, { kind: "hold-in", seconds: 7 }, { kind: "out", seconds: 8 }];
+  const marks = triangleMarks(box, phases, { in: "In", "hold-in": "Hold", out: "Out" });
+  const xs = box.points.map((p) => p.x);
+  const side = Math.max(...xs) - Math.min(...xs);
+  assert.ok(side > width * 0.45, "the triangle uses the picture");
+  assert.ok(box.markSize < 14, "smaller words in a small picture");
+  for (const mark of marks) {
+    const half = (mark.text.length * box.markSize * 0.6) / 2; // the text's half width, roughly
+    assert.ok(mark.at.x - half >= 0 && mark.at.x + half <= width, `${mark.text} fits across`);
+    assert.ok(mark.at.y - box.markSize / 2 >= 0 && mark.at.y + box.markSize / 2 <= height, `${mark.text} fits down`);
+  }
+  const stair = layout("stair", width, height, { words: false });
+  assert.ok(stair.end.x - stair.start.x > width * 0.6, "the stair uses the picture too");
+});
+
+test("a small picture without words: the shape sits in the middle, top to bottom", () => {
+  for (const shape of ["triangle", "stair"]) {
+    const box = layout(shape, 150, 200, { words: false });
+    const ys = box.points.concat(box.steps ? box.steps.map((s) => ({ y: s.y })) : []).map((p) => p.y);
+    const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
+    assert.ok(Math.abs(middle - 100) < 25, `${shape}: middle at ${middle}`);
+  }
+});

@@ -382,14 +382,24 @@ button.seek:hover { text-decoration-thickness: 2px; }
     margin: 0 0 12px; padding: 18px 20px 10px;
     border: 2px solid var(--stone); border-radius: 6px; background: var(--off-white);
 }
+/* the picture of the practice sits on the box's left, the title and the two versions to its right */
+.breathe-form fieldset.breathe-practice { position: relative; padding-left: 190px; min-height: 236px; }
+.breathe-preview { position: absolute; left: 20px; top: 18px; width: 150px; height: 200px; border-radius: 4px; }
+@media (max-width: 560px) {
+    .breathe-form fieldset.breathe-practice { padding-left: 128px; min-height: 164px; }
+    .breathe-preview { left: 14px; width: 96px; height: 128px; }
+    .breathe-form .breathe-practice-title { font-size: 22px; }
+}
 .breathe-form fieldset.breathe-practice:has(input:checked) { border-color: var(--forest); background: var(--white); }
 /* float keeps the legend inside the box instead of on its border */
 .breathe-practice-title { float: left; width: 100%; padding: 0; margin: 0 0 8px; font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1.2; }
-.breathe-practice-versions { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: 24px; }
+.breathe-practice-versions { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 4px 24px; }
 .breathe-practice-versions label { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
 .breathe-practice-versions input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
+.breathe-version-text { display: grid; padding: 6px 0; }
 .breathe-version-name { font-weight: 500; }
 .breathe-version-label { color: var(--muted); }
+.breathe-version-part { white-space: nowrap; } /* "Out 8" stays together */
 .breathe-safety-line { color: var(--muted); margin-top: 4px; }
 .breathe-safety-note { font-weight: 500; margin-bottom: 24px; }
 .breathe-session {

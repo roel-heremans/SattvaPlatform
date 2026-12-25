@@ -84,7 +84,7 @@ def test_the_start_screen_has_a_box_per_practice_with_gentle_and_full_and_the_sa
     for p in CONTENT["breathe"]["practices"]:
         box = re.search(rf'<fieldset class="breathe-practice" data-practice="{re.escape(p["id"])}">(.*?)</fieldset>', html, re.S)
         assert box, p["id"]
-        inner = htmllib.unescape(box.group(1))
+        inner = htmllib.unescape(re.sub(r"</?span[^>]*>", "", box.group(1)))
         assert re.search(r"<legend[^>]*>.*" + re.escape(p["title"]), inner, re.S), p["title"]
         radios = re.findall(r'<input type="radio" name="choice" value="([^"]+)"', box.group(1))
         assert radios == [f'{p["id"]}/gentle', f'{p["id"]}/full'], "gentle on the left, full on the right"
