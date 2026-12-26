@@ -424,3 +424,20 @@ scenario("breathe: in the phone's own browser, the locked boxes link to sign-up 
   assert.equal(await tab.visible("#breathe-in-app"), false);
   assert.ok(await tab.visible('[data-practice="box"] a.breathe-unlock'));
 });
+
+scenario("breathe: a picture of each members' practice, a moment into its session", async (tab) => {
+  await enterAs(tab, "pictures@example.com");
+  await tab.page.setViewportSize({ width: 390, height: 844 });
+  await open(tab);
+  await opens(tab);
+  await tab.picture("breathe-start-member");
+  for (const [choice, seconds] of [["box/full", 5.5], ["nadi-shodhana/full", 2.5], ["bhramari/full", 7], ["lengthening/full", 6], ["breath-of-fire/gentle", 9]]) {
+    await tab.page.check(`input[name="choice"][value="${choice}"]`);
+    if (choice.startsWith("breath-of-fire")) await tab.page.check("#breathe-confirm");
+    await tab.click("#breathe-begin");
+    await later(tab, seconds);
+    await tab.page.screenshot({ path: `test-results/e2e/breathe-session-${choice.split("/")[0]}.png` });
+    await tab.click("#breathe-surface");
+    await tab.click("#breathe-stop");
+  }
+}, { limit: 120000 });

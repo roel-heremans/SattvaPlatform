@@ -39,8 +39,11 @@ async function enter(tab, selector) {
 /** Every visible control gets focus, once and in reading order, and shows it. */
 async function reachesEverything(tab) {
   const wanted = await tab.run(() => {
+    // a group of radio buttons is one stop (its chosen one); the arrow keys move within it
     const all = [...document.querySelectorAll("a[href], button, input, textarea, select, iframe, summary")]
-      .filter((control) => control.checkVisibility() && !control.disabled);
+      .filter((control) => control.checkVisibility() && !control.disabled)
+      .filter((control) => control.type !== "radio" || !control.name || control.checked
+        || (!control.form?.querySelector(`input[name="${control.name}"]:checked`) && control === document.getElementsByName(control.name)[0]));
     all.forEach((control, i) => control.setAttribute("data-stop", i));
     all[0].focus(); // an address with #create starts further down, at that part of the page
     return all.length;
@@ -55,7 +58,7 @@ async function reachesEverything(tab) {
 }
 
 scenario("keyboard: every control of every page can be reached and shows focus", async (tab) => {
-  for (const page of ["", `${example.program}/`, `${example.program}/safety/`, "privacy/"]) {
+  for (const page of ["", `${example.program}/`, `${example.program}/safety/`, "privacy/", "breathe/"]) {
     await tab.go(page);
     await reachesEverything(tab);
   }
@@ -73,6 +76,27 @@ scenario("keyboard: every control of every page can be reached and shows focus",
     await tab.heading(heading);
     await reachesEverything(tab);
   }
+});
+
+scenario("keyboard: Breathe for a member: every practice and version, and Begin", async (tab) => {
+  await makeAccount("keys@example.com");
+  await tab.go(signInAddress("breathe/"));
+  await tab.heading("Sign in");
+  await write(tab, "#sign-in-email", "keys@example.com");
+  await write(tab, "#sign-in-password", PASSWORD);
+  await tab.key("Enter");
+  await tab.heading("Breathe");
+  await tab.waitFor('[data-practice="box"]:not(.breathe-locked)');
+  await reachesEverything(tab);
+  // the arrow keys go through every practice and version, in reading order
+  await tabTo(tab, 'input[name="choice"]:checked');
+  const order = await tab.run(() => [...document.querySelectorAll('input[name="choice"]')].map((input) => input.value));
+  const reached = [await tab.run(() => document.activeElement.value)];
+  for (let i = 1; i < order.length; i += 1) {
+    await tab.key("ArrowDown");
+    reached.push(await tab.run(() => document.activeElement.value));
+  }
+  assert.deepEqual(reached, order);
 });
 
 scenario("keyboard: every control of the admin page", async (tab) => {

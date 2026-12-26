@@ -27,6 +27,27 @@ scenario("layout: Breathe while paused", async (tab) => {
   await checkLayout(tab, "breathe-paused");
 }, { limit });
 
+scenario("layout: Breathe for a member: the seven practices, Breath of Fire's tick, its pumps, a paused wave", async (tab) => {
+  await enterAs(tab, "breathes@example.com");
+  await tab.page.clock.install();
+  await tab.go("breathe/");
+  await tab.waitFor('[data-practice="box"]:not(.breathe-locked)');
+  await tab.page.check('input[name="choice"][value="breath-of-fire/gentle"]');
+  await checkLayout(tab, "breathe-member");
+  await tab.page.check("#breathe-confirm");
+  await tab.click("#breathe-begin");
+  await tab.page.clock.runFor(3000);
+  await checkLayout(tab, "breathe-fire");
+  await tab.click("#breathe-surface");
+  await tab.click("#breathe-stop");
+  await tab.page.check('input[name="choice"][value="bhramari/full"]');
+  await tab.click("#breathe-begin");
+  await tab.page.clock.runFor(5000);
+  await tab.click("#breathe-surface");
+  await tab.waitFor("#breathe-controls");
+  await checkLayout(tab, "breathe-wave-paused");
+}, { limit });
+
 scenario("layout: sign-in page", async (tab) => {
   await tab.go("sign-in/");
   await tab.heading("Sign in");
