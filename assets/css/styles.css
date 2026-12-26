@@ -403,7 +403,16 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-version-text { display: grid; padding: 6px 0; }
 .breathe-version-name { font-weight: 500; }
 .breathe-version-label { color: var(--muted); }
-.breathe-version-part { white-space: nowrap; } /* "Out 8" stays together */
+/* "Out 8" stays together: a no-break space in the page; longer parts such as "15 slow pumps" may wrap */
+/* The members' practices: their picture in full, their versions greyed until an account opens them. */
+.breathe-practice .draft-notice { clear: both; margin: 0 0 8px; padding: 0; border: 0; background: none;
+    font-size: 18px; font-weight: 400; color: var(--muted); font-style: italic; }
+.breathe-members-heading { font-size: 26px; margin: 40px 0 16px; }
+.breathe-locked .breathe-practice-versions { opacity: .55; }
+.breathe-locked .breathe-practice-versions label { cursor: default; }
+.breathe-unlock { display: inline-flex; align-items: center; min-height: 48px; color: var(--forest); font-weight: 500;
+    text-decoration: underline; text-underline-offset: 4px; }
+.breathe-practice:not(.breathe-locked) .breathe-unlock { display: none; }
 .breathe-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 16px; }
 .breathe-rounds label { font-weight: 500; margin-right: 8px; }
 .breathe-rounds input { width: 4.5em; min-height: 48px; padding: 8px; font: inherit; text-align: center;

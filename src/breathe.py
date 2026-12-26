@@ -15,12 +15,114 @@ approved again. A version may have its own "safety_line", which then counts inst
 SAFETY_HOLDS = ("Not with epilepsy, pregnancy, high blood pressure or heart problems: keep to the gentle "
                 "version, and stop if you feel dizzy.")
 
+SAFETY_DIZZY = "Stop if you feel dizzy."
+SAFETY_FIRE = ("Not if you have epilepsy, are pregnant, or have high blood pressure or heart problems: not even "
+               "the gentle version. Not on a full stomach. Stop if you feel dizzy.")
+
+
+def _nadi(hold):
+    """Nadi Shodhana's round: in one side, out the other, then back; with a hold at the top in the full version."""
+    held = [{"kind": "hold-in", "seconds": 4, "word": "Hold"}] if hold else []
+    return [
+        {"kind": "in", "seconds": 4, "word": "In left", "side": "left"}, *held,
+        {"kind": "out", "seconds": 6, "word": "Out right", "side": "right"},
+        {"kind": "in", "seconds": 4, "word": "In right", "side": "right"}, *held,
+        {"kind": "out", "seconds": 6, "word": "Out left", "side": "left"},
+    ]
+
+
+def _box(hold):
+    return [
+        {"kind": "in", "seconds": 4, "word": "Breathe in"},
+        {"kind": "hold-in", "seconds": hold, "word": "Hold"},
+        {"kind": "out", "seconds": 4, "word": "Breathe out"},
+        {"kind": "hold-out", "seconds": hold, "word": "Hold", "quiet": True},  # silence in the second hold
+    ]
+
+
+def _fire(pumps):
+    return [
+        {"kind": "pump", "seconds": 30, "steps": pumps, "word": "Out"},  # the number counts the pumps left
+        {"kind": "in", "seconds": 4, "word": "Breathe in"},
+        {"kind": "out", "seconds": 6, "word": "Breathe out"},
+    ]
+
+
+# The five practices for members (free with an account). Drafted on 25 December 2026 from the members' design
+# (docs/superpowers/specs/2026-12-25-breathe-members-design.md): Roel or Nina approve them ("reviewed": True).
+MEMBERS_PRACTICES = [
+    {
+        "id": "box", "name": "Box breathing", "free": False, "reviewed": False, "shape": "square",
+        "title": "Box breathing – breathe in, hold, out, hold: four equal sides",
+        "safety_line": SAFETY_HOLDS,
+        "versions": {
+            "gentle": {"label": "In 4 · Hold 2 · Out 4 · Hold 2", "rounds": 6, "max_rounds": 12, "phases": _box(2)},
+            "full": {"label": "In 4 · Hold 4 · Out 4 · Hold 4", "rounds": 6, "max_rounds": 12, "phases": _box(4)},
+        },
+    },
+    {
+        "id": "nadi-shodhana", "name": "Nadi Shodhana", "free": False, "reviewed": False, "shape": "sides",
+        "title": "Nadi Shodhana – alternate nostril breathing: in one side, out the other",
+        "safety_line": SAFETY_HOLDS,
+        "versions": {
+            "gentle": {"label": "Per side: In 4 · Out 6", "rounds": 5, "max_rounds": 10, "safety_line": SAFETY_DIZZY,
+                       "phases": _nadi(hold=False)},
+            "full": {"label": "Per side: In 4 · Hold 4 · Out 6", "rounds": 5, "max_rounds": 10, "phases": _nadi(hold=True)},
+        },
+    },
+    {
+        "id": "bhramari", "name": "Bhramari", "free": False, "reviewed": False, "shape": "wave",
+        "title": "Bhramari – humming bee breath: a long, humming breath out",
+        "safety_line": SAFETY_DIZZY,
+        "versions": {
+            "gentle": {"label": "In 4 · Hum 6", "rounds": 7, "max_rounds": 12, "phases": [
+                {"kind": "in", "seconds": 4, "word": "Breathe in"},
+                {"kind": "out", "seconds": 6, "word": "Hum", "sound": "hum"},
+            ]},
+            "full": {"label": "In 4 · Hum 10", "rounds": 7, "max_rounds": 12, "phases": [
+                {"kind": "in", "seconds": 4, "word": "Breathe in"},
+                {"kind": "out", "seconds": 10, "word": "Hum", "sound": "hum"},
+            ]},
+        },
+    },
+    {
+        "id": "lengthening", "name": "Lengthening breath", "free": False, "reviewed": False, "shape": "wave",
+        "title": "Lengthening breath – each breath out a little longer than the last",
+        "safety_line": SAFETY_DIZZY,
+        "versions": {
+            # the out-breath is one second longer each round, up to its most; more rounds stay at the most
+            "gentle": {"label": "In 4 · Out 4 to 6", "rounds": 3, "max_rounds": 6, "phases": [
+                {"kind": "in", "seconds": 4, "word": "Breathe in"},
+                {"kind": "out", "seconds": 4, "word": "Breathe out", "grow": {"by": 1, "most": 6}},
+            ]},
+            "full": {"label": "In 4 · Out 4 to 8", "rounds": 5, "max_rounds": 8, "phases": [
+                {"kind": "in", "seconds": 4, "word": "Breathe in"},
+                {"kind": "out", "seconds": 4, "word": "Breathe out", "grow": {"by": 1, "most": 8}},
+            ]},
+        },
+    },
+    {
+        # Never first, never chosen by default or on the way back from sign-up; Begin waits for the tick.
+        "id": "breath-of-fire", "name": "Breath of Fire", "free": False, "reviewed": False, "shape": "beats",
+        "title": "Breath of Fire – Kapalabhati: short, strong breaths out through the nose",
+        "safety_line": SAFETY_FIRE,
+        "confirm": "None of these apply to me",
+        "versions": {
+            "gentle": {"label": "15 slow pumps · In 4 · Out 6", "rounds": 3, "max_rounds": 3, "phases": _fire(15)},
+            "full": {"label": "30 pumps · In 4 · Out 6", "rounds": 3, "max_rounds": 3, "phases": _fire(30)},
+        },
+    },
+]
+
 BREATHE = {
     "draft_notice": "Draft: Nina is still checking this practice.",
     "text": {
         "title": "Breathe",
         "lead": "Breathe along with the light and the sound of the handpan.",
         "choose": "Choose a practice",
+        "members_heading": "More practices, free with an account",
+        "members_heading_open": "More practices",
+        "locked": "Free with an account",
         "version_label": "Version",
         "gentle": "Gentle",
         "full": "Full",
@@ -96,5 +198,6 @@ BREATHE = {
                 ]},
             },
         },
+        *MEMBERS_PRACTICES,
     ],
 }

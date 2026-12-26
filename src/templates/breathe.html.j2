@@ -16,14 +16,16 @@
     <form id="breathe-form" class="breathe-form">
       <p class="breathe-choose">{{ t.choose }}</p>
       {# One radio group for all boxes: one practice, in one version, is chosen at a time. #}
-{% for p in b.practices %}      <fieldset class="breathe-practice" data-practice="{{ p.id }}">
+{% for p in b.practices %}{% if not p.free and loop.previtem and loop.previtem.free %}      <h2 class="breathe-members-heading" data-locked="{{ t.members_heading }}" data-open="{{ t.members_heading_open }}">{{ t.members_heading }}</h2>
+{% endif %}      <fieldset class="breathe-practice{% if not p.free %} breathe-locked{% endif %}" data-practice="{{ p.id }}"{% if not p.free %} data-members{% endif %}>
         <legend class="breathe-practice-title">{{ p.title }}</legend>
 {% if not p.reviewed %}        <p class="draft-notice">{{ b.draft_notice }}</p>
 {% endif %}        <canvas class="breathe-preview" aria-hidden="true"></canvas>
         <div class="breathe-practice-versions">
-{% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}> <span class="breathe-version-text"><span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">{% for part in p.versions[v].label.split(" · ") %}<span class="breathe-version-part">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</span></span></label>
+{% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}{% if not p.free %} disabled{% endif %}> <span class="breathe-version-text"><span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">{% for part in p.versions[v].label.split(" · ") %}<span class="breathe-version-part">{{ part.replace(" ", " ") if part.split() | length == 2 else part }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</span></span></label>
 {% endfor %}        </div>
-      </fieldset>
+{% if not p.free %}        <a class="breathe-unlock" href="{{ url('sign-in') }}">{{ t.locked }}</a>
+{% endif %}      </fieldset>
 {% endfor %}      {% set first = b.practices[0].versions.gentle %}<div class="breathe-rounds">
         <label for="breathe-rounds">{{ t.rounds_label }}</label>
         <button type="button" class="breathe-rounds-step" id="breathe-fewer" aria-label="{{ t.fewer_rounds }}">−</button>

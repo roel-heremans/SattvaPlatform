@@ -91,6 +91,24 @@ scenario("breathe: each box shows a picture of what you will see, in the version
   await tab.picture("breathe-start-pictures");
 });
 
+scenario("breathe: without an account, the five more practices are shown locked, calmly", async (tab) => {
+  await open(tab);
+  const locked = await tab.run(() => [...document.querySelectorAll(".breathe-practice.breathe-locked")].map((box) => box.dataset.practice));
+  assert.deepEqual(locked, ["box", "nadi-shodhana", "bhramari", "lengthening", "breath-of-fire"]);
+  for (const id of locked) {
+    assert.ok(await tab.run((practice) => {
+      const canvas = document.querySelector(`[data-practice="${practice}"] canvas.breathe-preview`);
+      const blank = document.createElement("canvas");
+      blank.width = canvas.width; blank.height = canvas.height;
+      return canvas.width > 0 && canvas.toDataURL() !== blank.toDataURL();
+    }, id), `${id} has its picture`);
+  }
+  assert.ok(await tab.run(() => document.querySelector('input[value="box/gentle"]').disabled));
+  assert.equal(await tab.run(() => document.querySelector('input[name="choice"]:checked').value), "4-7-8/gentle");
+  assert.deepEqual(tab.asked(GOOGLE), []);
+  await tab.picture("breathe-start-locked");
+});
+
 scenario("breathe: Roel's 13 handpan notes are fetched for the session, and nothing waits for them", async (tab) => {
   await open(tab);
   await tab.click("#breathe-begin");
