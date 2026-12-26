@@ -413,6 +413,11 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-unlock { display: inline-flex; align-items: center; min-height: 48px; color: var(--forest); font-weight: 500;
     text-decoration: underline; text-underline-offset: 4px; }
 .breathe-practice:not(.breathe-locked) .breathe-unlock { display: none; }
+.breathe-confirm-box { margin: 8px 0 16px; padding: 16px 20px; border-left: 4px solid var(--gold); background: var(--off-white); }
+.breathe-confirm-line { margin: 0 0 8px; }
+.breathe-confirm { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 500; cursor: pointer; }
+.breathe-confirm input { width: 24px; height: 24px; }
+.breathe-begin:disabled { opacity: .5; cursor: not-allowed; }
 .breathe-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 16px; }
 .breathe-rounds label { font-weight: 500; margin-right: 8px; }
 .breathe-rounds input { width: 4.5em; min-height: 48px; padding: 8px; font: inherit; text-align: center;

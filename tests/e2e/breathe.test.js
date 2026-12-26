@@ -373,3 +373,32 @@ scenario("breathe: a locked box leads to creating an account, and back to that b
   assert.match(href, /sign-in\/\?return=%2F.*breathe%2F%23box#create$/);
   assert.deepEqual(tab.asked(GOOGLE), [], "a visitor never signed in asks nothing of Google");
 });
+
+scenario("breathe: Breath of Fire says who it is not for, and Begin waits for the tick, every time", async (tab) => {
+  await enterAs(tab, "fire@example.com");
+  await open(tab);
+  await opens(tab);
+  assert.equal(await tab.visible("#breathe-confirm-box"), false, "not shown for the other practices");
+  await tab.page.check('input[name="choice"][value="breath-of-fire/gentle"]');
+  assert.ok(await tab.visible("#breathe-confirm-box"));
+  assert.match(await tab.text("#breathe-confirm-line"), /^Not if you have epilepsy/);
+  assert.equal(await tab.text("#breathe-confirm-text"), "None of these apply to me");
+  assert.ok(await tab.run(() => document.getElementById("breathe-begin").disabled), "Begin waits");
+  await tab.page.check("#breathe-confirm");
+  assert.ok(!await tab.run(() => document.getElementById("breathe-begin").disabled));
+  await tab.click("#breathe-begin");
+  await shows(tab, "Out", 15);
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  await tab.click("#breathe-stop");
+  assert.ok(!await tab.run(() => document.getElementById("breathe-confirm").checked), "asked again next time");
+  assert.ok(await tab.run(() => document.getElementById("breathe-begin").disabled));
+  await tab.page.check('input[name="choice"][value="breath-of-fire/full"]');
+  assert.ok(await tab.run(() => document.getElementById("breathe-begin").disabled), "also after changing the version");
+  await tab.page.check('input[name="choice"][value="4-7-8/gentle"]');
+  assert.equal(await tab.visible("#breathe-confirm-box"), false);
+  assert.ok(!await tab.run(() => document.getElementById("breathe-begin").disabled));
+  // only the version chosen is kept, as for every practice; never the tick
+  const kept = await tab.run(() => Object.keys(localStorage).filter((key) => /confirm|tick|fire/i.test(key) && !key.startsWith("sattva.breathe.version.")));
+  assert.deepEqual(kept, [], "the tick is never remembered");
+});

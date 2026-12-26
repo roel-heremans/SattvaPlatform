@@ -99,8 +99,25 @@ form.elements.choice.value = firstChoice();
 function choiceChanged() {
   store.set(versionKey(chosenPractice().id), chosenVersion());
   setRounds(chosenVersionData().rounds);
+  askFirst();
   drawPreviews();
 }
+
+// A practice that asks first (Breath of Fire): its line says who it is not for, and Begin waits until
+// "None of these apply to me" is ticked. Asked every time: the tick is never remembered.
+const confirmBox = $("breathe-confirm");
+function askFirst() {
+  const practice = chosenPractice();
+  const asks = Boolean(practice.confirm);
+  $("breathe-confirm-box").hidden = !asks;
+  confirmBox.checked = false;
+  if (asks) {
+    $("breathe-confirm-line").textContent = chosenVersionData().safety_line ?? practice.safety_line;
+    $("breathe-confirm-text").textContent = practice.confirm;
+  }
+  $("breathe-begin").disabled = asks;
+}
+confirmBox.addEventListener("change", () => { $("breathe-begin").disabled = !confirmBox.checked; });
 for (const input of form.elements.choice) input.addEventListener("change", choiceChanged);
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
 setRounds(chosenVersionData().rounds);
@@ -352,6 +369,7 @@ function backToStart() {
   $("breathe-session").hidden = true;
   document.body.classList.remove("breathe-open");
   $("breathe-start").hidden = false;
+  askFirst();
   if (waiting !== null) {
     const open = waiting;
     waiting = null;
@@ -363,6 +381,7 @@ function backToStart() {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  if (chosenPractice().confirm && !confirmBox.checked) return;
   begin(chosenPractice(), chosenVersion(), chosenRounds());
 });
 $("breathe-surface").addEventListener("click", () => {

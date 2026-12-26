@@ -79,6 +79,8 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
         if practice["id"] in seen:
             raise ContentError(f"{name}: twice")
         seen.add(practice["id"])
+        if "confirm" in practice:
+            _require_text(name, practice, "confirm")
         if not isinstance(practice.get("reviewed"), bool):
             raise ContentError(f"{name}: reviewed must be True or False")
         if practice.get("shape") not in BREATH_SHAPES:

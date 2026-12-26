@@ -311,3 +311,10 @@ def test_no_not_with_epilepsy_line_above_begin(built):
     start = start.replace(CONTENT["breathe"]["text"]["safety_note"], "")  # "Sit down. …" stays
     for p in CONTENT["breathe"]["practices"]:
         assert p["safety_line"] not in start, p["id"]
+
+
+def test_a_blank_confirm_stops_the_build():
+    b = copy.deepcopy(CONTENT["breathe"])
+    next(p for p in b["practices"] if p["id"] == "breath-of-fire")["confirm"] = " "
+    with pytest.raises(ContentError, match="confirm"):
+        check_breathe(b, {"blissbody", "sign-in", "breathe"})
