@@ -65,7 +65,7 @@ SESSION_EXTRAS = {"group": "", "about": ()}
 PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-8"))
 
 
-BREATH_KINDS = {"in", "hold-in", "out", "hold-out"}
+BREATH_KINDS = {"in", "hold-in", "out", "hold-out", "pump"}
 BREATH_SHAPES = {"triangle", "stair"}
 
 
@@ -105,12 +105,28 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
                 if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
                     raise ContentError(f"{where}: a phase needs more than 0 seconds")
                 _require_text(where, phase, "word")
-                if "steps" in phase and (phase["kind"] != "in" or practice["shape"] != "stair"
+                sips = phase["kind"] == "in" and practice["shape"] == "stair"
+                pumps = phase["kind"] == "pump"
+                if pumps and practice["shape"] != "beats":
+                    raise ContentError(f"{where}: pumps only in a practice of beats")
+                if pumps and "steps" not in phase:
+                    raise ContentError(f"{where}: a pump phase needs its steps (the pumps)")
+                if "steps" in phase and (not (sips or pumps) or isinstance(phase["steps"], bool)
                                          or not isinstance(phase["steps"], int) or phase["steps"] < 1):
-                    raise ContentError(f"{where}: only the in-breath of a stair has steps (sips)")
+                    raise ContentError(f"{where}: only the in-breath of a stair (sips) and pumps have steps")
+                grow = phase.get("grow")
+                if grow is not None and not (isinstance(grow, dict) and _number(grow.get("by")) and grow["by"] > 0
+                                             and _number(grow.get("most")) and grow["most"] >= seconds):
+                    raise ContentError(f"{where}: grow needs by > 0 and most ≥ seconds")
+                if "quiet" in phase and not isinstance(phase["quiet"], bool):
+                    raise ContentError(f"{where}: quiet must be True or False")
     text = breathe["text"]
     _check_links("breathe invitations", text["invitations"], page_ids)
     _check_links("breathe unlock link", [text["unlock_link"]], page_ids)
+
+
+def _number(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float))
 
 
 def _require_text(where: str, item: dict, key: str) -> None:

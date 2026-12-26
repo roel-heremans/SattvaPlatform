@@ -3,54 +3,60 @@
 // A version (src/breathe.py) has rounds and phases; the timeline lays the rounds one after the other.
 // The time always comes from one clock, never from adding up frames, so a long session doesn't drift.
 
+/**
+ * A round's phases with that round's seconds: an out-breath with `grow: { by, most }` is `by` seconds longer
+ * each round, up to `most`. Round 1 is as written.
+ */
+export function phasesOfRound(version, round) {
+  return version.phases.map((phase) => (phase.grow
+    ? { ...phase, seconds: Math.min(phase.seconds + phase.grow.by * (round - 1), phase.grow.most) }
+    : phase));
+}
+
 /** The phases of every round, with their start and end in seconds from the beginning. */
 export function buildTimeline(version) {
-  const roundLength = version.phases.reduce((sum, phase) => sum + phase.seconds, 0);
-  const offsets = [];
-  let offset = 0;
-  for (const phase of version.phases) {
-    offsets.push(offset);
-    offset += phase.seconds;
-  }
   const segments = [];
+  let start = 0;
   for (let round = 1; round <= version.rounds; round += 1) {
-    const roundStart = (round - 1) * roundLength;
-    version.phases.forEach((phase, index) => {
-      const start = roundStart + offsets[index];
+    phasesOfRound(version, round).forEach((phase, index) => {
       segments.push({
         round, phase: index, kind: phase.kind, word: phase.word, seconds: phase.seconds,
-        start, end: start + phase.seconds, steps: phase.steps || 0,
+        start, end: start + phase.seconds, steps: phase.steps || 0, quiet: Boolean(phase.quiet),
       });
+      start += phase.seconds;
     });
   }
-  return { segments, total: roundLength * version.rounds, roundLength, rounds: version.rounds,
-           perRound: version.phases.length };
+  return { segments, total: start, rounds: version.rounds, perRound: version.phases.length };
 }
 
 /**
- * What the screen shows at `t` seconds: the round, the phase, how far into it (0..1), the whole seconds left
- * (at least 1 while it runs) and, during sips, which sip (0-based; otherwise null).
+ * What the screen shows at `t` seconds: the round, the phase, how far into it (0..1), the number and, during
+ * sips or pumps, which one (0-based; otherwise null). The number is the whole seconds left (at least 1 while it
+ * runs), and on pumps the pumps left.
  */
 export function stateAt(timeline, t) {
-  const { segments, total, roundLength, rounds, perRound } = timeline;
+  const { segments, total, rounds } = timeline;
   if (t >= total || !segments.length) {
     const last = segments[segments.length - 1];
     return { done: true, round: rounds, rounds, phase: last ? last.phase : 0, kind: null, word: "",
              progress: 1, count: 0, step: null, segment: null };
   }
   const time = Math.max(0, t);
-  const roundIndex = Math.min(rounds - 1, Math.floor(time / roundLength));
-  const first = roundIndex * perRound;
-  let segment = segments[first];
-  for (let i = first; i < first + perRound; i += 1) {
-    if (time >= segments[i].start) segment = segments[i];
+  let low = 0; // the last segment that starts at or before `time`
+  let high = segments.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (segments[middle].start <= time) low = middle;
+    else high = middle - 1;
   }
+  const segment = segments[low];
   const into = time - segment.start;
   const left = segment.seconds - into;
   const step = segment.steps ? Math.min(segment.steps - 1, Math.floor((into / segment.seconds) * segment.steps)) : null;
+  const count = segment.kind === "pump" ? segment.steps - step : Math.max(1, Math.ceil(left - 1e-9));
   return {
     done: false, round: segment.round, rounds, phase: segment.phase, kind: segment.kind, word: segment.word,
-    progress: into / segment.seconds, count: Math.max(1, Math.ceil(left - 1e-9)), step, segment,
+    progress: into / segment.seconds, count, step, segment,
   };
 }
 
@@ -71,9 +77,9 @@ export function createClock(now) {
   };
 }
 
-/** How long a session of `rounds` rounds of this version takes, in seconds. */
+/** How long a session of `rounds` rounds of this version takes, in seconds, growing phases included. */
 export function sessionSeconds(version, rounds) {
-  return version.phases.reduce((sum, phase) => sum + phase.seconds, 0) * rounds;
+  return buildTimeline({ ...version, rounds }).total;
 }
 
 /** "2 min 15 s", "2 min", "45 s": whole seconds, leaving out what is 0. `words` has minutes and seconds. */

@@ -30,6 +30,16 @@ def test_the_two_free_practices_have_the_approved_counts():
 
 
 BROKEN = {
+    "a pump without beats": lambda b: b["practices"][0]["versions"]["full"]["phases"].append(
+        {"kind": "pump", "seconds": 30, "word": "Out"}),
+    "pumps outside a practice of beats": lambda b: b["practices"][0]["versions"]["full"]["phases"].append(
+        {"kind": "pump", "seconds": 30, "steps": 15, "word": "Out"}),
+    "growing to less than it starts": lambda b: b["practices"][0]["versions"]["full"]["phases"][2].update(
+        grow={"by": 1, "most": 2}),
+    "growing by nothing": lambda b: b["practices"][0]["versions"]["full"]["phases"][2].update(
+        grow={"by": 0, "most": 10}),
+    "quiet that is not True or False": lambda b: b["practices"][0]["versions"]["full"]["phases"][1].update(
+        quiet="yes"),
     "no gentle version": lambda b: b["practices"][0]["versions"].pop("gentle"),
     "a phase of 0 seconds": lambda b: b["practices"][0]["versions"]["full"]["phases"][0].update(seconds=0),
     "an unknown kind of phase": lambda b: b["practices"][0]["versions"]["full"]["phases"][0].update(kind="breathe"),

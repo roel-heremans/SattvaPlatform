@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildTimeline, createClock, sayDuration, sessionSeconds, stateAt } from "../../assets/js/breath/timeline.js";
+import { buildTimeline, createClock, phasesOfRound, sayDuration, sessionSeconds, stateAt } from "../../assets/js/breath/timeline.js";
 
 const FULL_478 = { label: "4-7-8", rounds: 4, phases: [
   { kind: "in", seconds: 4, word: "Breathe in" },
@@ -81,4 +81,46 @@ test("the length said briefly: minutes and seconds, leaving out what is 0", () =
   assert.equal(sayDuration(120, WORDS), "2 min");
   assert.equal(sayDuration(45, WORDS), "45 s");
   assert.equal(sayDuration(59.6, WORDS), "1 min"); // whole seconds
+});
+
+const LENGTHENING = { rounds: 3, phases: [
+  { kind: "in", seconds: 4, word: "in" }, { kind: "out", seconds: 4, word: "out", grow: { by: 1, most: 6 } }] };
+const FIRE = { rounds: 1, phases: [
+  { kind: "pump", seconds: 30, steps: 15, word: "Out" }, { kind: "in", seconds: 4, word: "in" }, { kind: "out", seconds: 6, word: "out" }] };
+
+test("a growing out-breath: one second longer each round, up to its most", () => {
+  const t = buildTimeline({ ...LENGTHENING, rounds: 5 });
+  assert.deepEqual(t.segments.filter((s) => s.kind === "out").map((s) => s.seconds), [4, 5, 6, 6, 6]);
+  assert.equal(t.total, 5 * 4 + 4 + 5 + 6 + 6 + 6);
+});
+
+test("rounds of different lengths: the state is found by time", () => {
+  const t = buildTimeline(LENGTHENING); // rounds of 8, 9, 10 s
+  assert.deepEqual([stateAt(t, 8.5).round, stateAt(t, 8.5).kind], [2, "in"]);
+  assert.deepEqual([stateAt(t, 17.5).round, stateAt(t, 17.5).kind, stateAt(t, 21.5).count], [3, "in", 6]);
+  assert.equal(stateAt(t, 27).done, true);
+});
+
+test("pumps: the number counts the beats left", () => {
+  const t = buildTimeline(FIRE);
+  assert.equal(stateAt(t, 0).count, 15);
+  assert.equal(stateAt(t, 2.1).step, 1);
+  assert.equal(stateAt(t, 29.9).count, 1);
+  assert.equal(stateAt(t, 30.5).count, 4); // then the in-breath counts its seconds again
+});
+
+test("the session's length counts the growth", () => {
+  assert.equal(sessionSeconds(LENGTHENING, 3), 27);
+  assert.equal(sessionSeconds(LENGTHENING, 5), 47); // rounds 4 and 5 stay at 6
+});
+
+test("phasesOfRound: that round's seconds", () => {
+  assert.equal(phasesOfRound(LENGTHENING, 1)[1].seconds, 4);
+  assert.equal(phasesOfRound(LENGTHENING, 3)[1].seconds, 6);
+  assert.equal(phasesOfRound(FIRE, 1)[0].steps, 15);
+});
+
+test("a quiet phase stays quiet in every round", () => {
+  const t = buildTimeline({ rounds: 2, phases: [{ kind: "in", seconds: 4, word: "in" }, { kind: "hold-out", seconds: 2, word: "h", quiet: true }] });
+  assert.deepEqual(t.segments.map((s) => Boolean(s.quiet)), [false, true, false, true]);
 });
