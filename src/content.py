@@ -435,7 +435,8 @@ CONTENT = {
                 "GitHub Pages hosts this website. GitHub, which is based in the USA, may log visitors' IP "
                 "addresses to deliver the pages.",
                 "Pages that need to know who you are, such as the sign-in, account and session pages, load "
-                "Firebase's code from Google's servers, so Google receives your IP address. The other pages don't.",
+                "Firebase's code from Google's servers, so Google receives your IP address. Breathe loads it too, "
+                "but only on a device where someone is signed in. The other pages don't.",
                 "Fonts and images are served from this site. No other third-party services are loaded.",
             ]},
             {"heading": "Your device", "paragraphs": [

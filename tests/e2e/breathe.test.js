@@ -1,6 +1,8 @@
 // The Breathe page: free, no account, gentle first. Time is Playwright's clock, so a minute takes no minute.
 import assert from "node:assert/strict";
 import { until } from "./helpers/browser.js";
+import { confirmByEmail, makeAccount } from "./helpers/emulators.js";
+import { enterAs, fillSignIn, signOut } from "./helpers/flows.js";
 import { scenario } from "./helpers/scenario.js";
 
 const GOOGLE = /google|gstatic|9099|8080/;
@@ -248,4 +250,126 @@ scenario("breathe: turning the phone on the end screen leaves the focus where it
   await tab.run(() => window.dispatchEvent(new Event("resize")));
   await later(tab, 0.2);
   assert.equal(await tab.run(() => document.activeElement.textContent.trim()), "Breathe with us on Madeira");
+});
+
+// --- The members' practices ---
+const MEMBERS = ["box", "nadi-shodhana", "bhramari", "lengthening", "breath-of-fire"];
+const lockedBoxes = (tab) => tab.run(() => [...document.querySelectorAll(".breathe-practice.breathe-locked")].map((b) => b.dataset.practice));
+const chosen = (tab) => tab.run(() => document.querySelector('input[name="choice"]:checked').value);
+const opens = (tab) => until(async () => (await lockedBoxes(tab)).length === 0, "the members' practices open");
+
+scenario("breathe: a member breathes them like the free ones", async (tab) => {
+  await enterAs(tab, "member@example.com");
+  await open(tab);
+  await opens(tab);
+  assert.equal(await tab.text(".breathe-members-heading"), "More practices");
+  await tab.page.check('input[name="choice"][value="box/full"]');
+  assert.equal(await tab.text("#breathe-begin"), "Begin · 1 min 36 s");
+  await tab.click("#breathe-begin");
+  await shows(tab, "Breathe in", 4);
+  await later(tab, 4.2);
+  await shows(tab, "Hold", 4);
+  await later(tab, 4);
+  await shows(tab, "Breathe out", 4);
+  await later(tab, 4);
+  await shows(tab, "Hold", 4);
+  await later(tab, 16 * 6);
+  await tab.waitFor("#breathe-end");
+  assert.ok(!await tab.visible("#breathe-unlock-line"), "members don't see the unlock line");
+});
+
+scenario("breathe: signing up from a locked box comes back to Breathe with it chosen", async (tab) => {
+  const email = "new@example.com";
+  await open(tab);
+  await tab.click('[data-practice="nadi-shodhana"] a.breathe-unlock');
+  await tab.heading("Create your account");
+  await tab.type("#create-email", email);
+  await tab.type("#create-password", "longenough1");
+  await tab.click("#create-form button");
+  await tab.heading("Confirm your email address");
+  await confirmByEmail(email);
+  await tab.click("#confirmed-button");
+  await tab.heading("Finish your account");
+  await tab.type("#finish-name", "New");
+  await tab.click("#finish-form button");
+  await tab.heading("Breathe");
+  assert.match(await tab.run(() => location.pathname + location.hash), /\/breathe\/#nadi-shodhana$/);
+  await opens(tab);
+  assert.equal(await chosen(tab), "nadi-shodhana/gentle");
+  assert.equal(await tab.text("#breathe-begin"), "Begin · 1 min 40 s");
+});
+
+scenario("breathe: an unconfirmed or unfinished account stays locked", async (tab) => {
+  for (const [email, options] of [["unconfirmed@example.com", { confirmed: false }], ["unfinished@example.com", { confirmed: true, finished: false }]]) {
+    await makeAccount(email, options);
+    await tab.go(`sign-in/`);
+    await fillSignIn(tab, email);
+    await tab.heading(options.confirmed ? "Finish your account" : "Confirm your email address");
+    await open(tab);
+    await tab.page.waitForTimeout(1500); // time for the answer
+    assert.deepEqual(await lockedBoxes(tab), MEMBERS, email);
+    await signOut(tab);
+  }
+});
+
+scenario("breathe: when Firebase can't be reached, the free practices still breathe", async (tab) => {
+  await enterAs(tab, "offline@example.com");
+  await tab.page.route(/gstatic\.com|:9099|:8080/, (route) => route.abort("internetdisconnected"));
+  await open(tab);
+  await tab.click("#breathe-begin");
+  await shows(tab, "Breathe in", 4);
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  await tab.click("#breathe-stop");
+  assert.deepEqual(await lockedBoxes(tab), MEMBERS);
+  assert.doesNotMatch(await tab.text("#breathe-start"), /error|problem/i);
+});
+
+scenario("breathe: signing out in another tab locks them when this tab is seen again", async (tab, visitor) => {
+  await enterAs(tab, "two@example.com");
+  await open(tab);
+  await opens(tab);
+  await tab.page.check('input[name="choice"][value="box/gentle"]');
+  const other = await visitor.openTab();
+  await signOut(other);
+  await tab.page.bringToFront();
+  await tab.run(() => document.dispatchEvent(new Event("visibilitychange")));
+  await until(async () => (await lockedBoxes(tab)).length === 5, "locked again");
+  assert.match(await chosen(tab), /^4-7-8\//);
+});
+
+scenario("breathe: a sign-out during a session waits until the session ends", async (tab, visitor) => {
+  await enterAs(tab, "during@example.com");
+  await open(tab);
+  await opens(tab);
+  await tab.page.check('input[name="choice"][value="box/gentle"]');
+  await tab.click("#breathe-begin");
+  await shows(tab, "Breathe in", 4);
+  await signOut(await visitor.openTab());
+  await tab.page.bringToFront();
+  await tab.page.waitForTimeout(1500);
+  assert.equal(await tab.visible("#breathe-start"), false);
+  await later(tab, 4);
+  assert.equal(await word(tab), "Hold", "the session goes on");
+  await tab.click("#breathe-surface");
+  await tab.click("#breathe-stop");
+  await until(async () => (await lockedBoxes(tab)).length === 5, "locked once back");
+});
+
+scenario("breathe: the lengthening breath's Begin counts the growth", async (tab) => {
+  await enterAs(tab, "grow@example.com");
+  await open(tab);
+  await opens(tab);
+  await tab.page.check('input[name="choice"][value="lengthening/gentle"]');
+  assert.equal(await tab.text("#breathe-begin"), "Begin · 27 s");
+  await tab.page.fill("#breathe-rounds", "6");
+  await tab.page.locator("#breathe-rounds").dispatchEvent("change");
+  assert.equal(await tab.text("#breathe-begin"), "Begin · 57 s"); // rounds 4 to 6 stay at 6
+});
+
+scenario("breathe: a locked box leads to creating an account, and back to that box", async (tab) => {
+  await open(tab);
+  const href = await tab.run(() => document.querySelector('[data-practice="box"] a.breathe-unlock').getAttribute("href"));
+  assert.match(href, /sign-in\/\?return=%2F.*breathe%2F%23box#create$/);
+  assert.deepEqual(tab.asked(GOOGLE), [], "a visitor never signed in asks nothing of Google");
 });

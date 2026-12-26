@@ -248,3 +248,8 @@ def test_build_returns_warning_list(tmp_path):
 ])
 def test_rel(src, dst, expected):
     assert rel(src, dst) == expected
+
+
+def test_the_privacy_page_says_when_breathe_loads_firebase(built):
+    text = " ".join((built / "privacy" / "index.html").read_text(encoding="utf-8").split())
+    assert "Breathe loads it too, but only on a device where someone is signed in." in text

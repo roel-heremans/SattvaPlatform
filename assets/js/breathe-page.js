@@ -1,6 +1,8 @@
 // The Breathe page: choose a practice and a version, then breathe along with the ball and the handpan.
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
+import { siteRootPath } from "./account-logic.js";
 import { NOTE_FILES, createSound, loadNotes, startAudio } from "./breath/handpan.js";
+import { isMember, returnChoice, unlockAddress } from "./breath/members.js";
 import { draw, layout } from "./breath/shapes.js";
 import { buildTimeline, createClock, phasesOfRound, sayDuration, sessionSeconds, stateAt } from "./breath/timeline.js";
 
@@ -92,14 +94,14 @@ function previewMoment(practice, version) {
 
 // The first practice starts in the version this device chose for it before.
 const first = data.practices[0];
-if (store.get(versionKey(first.id)) === "full") form.elements.choice.value = `${first.id}/full`;
-for (const input of form.elements.choice) {
-  input.addEventListener("change", () => {
-    store.set(versionKey(chosenPractice().id), chosenVersion());
-    setRounds(chosenVersionData().rounds);
-    drawPreviews();
-  });
+const firstChoice = () => `${first.id}/${store.get(versionKey(first.id)) === "full" ? "full" : "gentle"}`;
+form.elements.choice.value = firstChoice();
+function choiceChanged() {
+  store.set(versionKey(chosenPractice().id), chosenVersion());
+  setRounds(chosenVersionData().rounds);
+  drawPreviews();
 }
+for (const input of form.elements.choice) input.addEventListener("change", choiceChanged);
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
 setRounds(chosenVersionData().rounds);
 drawPreviews();
@@ -131,6 +133,77 @@ function notesFor(audio) {
   return handpanNotes;
 }
 setTimeout(fetchNotes, 800);
+
+// The members' practices. Locked until we know that a member is here: Firebase is loaded only on a device where
+// someone is signed in (the flag firebase.js keeps for the header), and only once the start screen is drawn.
+// A change of who is here waits while a session runs, and reaches the start screen when it ends.
+const root = siteRootPath(document.body.dataset.root, location.href);
+for (const link of form.querySelectorAll("[data-members] a.breathe-unlock")) {
+  link.href = unlockAddress(root, link.closest("[data-practice]").dataset.practice);
+}
+$("breathe-unlock-link").href = unlockAddress(root, "");
+let membersOpen = false;
+let waiting = null; // the answer that came during a session
+let returnApplied = false;
+function showMembers(open) {
+  membersOpen = open;
+  for (const box of form.querySelectorAll("[data-members]")) {
+    box.classList.toggle("breathe-locked", !open);
+    for (const input of box.querySelectorAll('input[name="choice"]')) input.disabled = !open;
+  }
+  const heading = form.querySelector(".breathe-members-heading");
+  if (heading) heading.textContent = open ? heading.dataset.open : heading.dataset.locked;
+  $("breathe-unlock-line").hidden = open;
+  if (open && !returnApplied) {
+    returnApplied = true;
+    const back = returnChoice(location.hash, data.practices);
+    if (back) {
+      form.elements.choice.value = back;
+      choiceChanged();
+      form.querySelector(`[data-practice="${back.split("/")[0]}"]`).scrollIntoView({ block: "center" });
+    }
+  }
+  if (!open && !chosenPractice().free) {
+    form.elements.choice.value = firstChoice();
+    choiceChanged();
+  }
+}
+function setMembers(open) {
+  if (session) waiting = open;
+  else if (open !== membersOpen) showMembers(open);
+}
+const signedInHere = () => store.get("signedIn") === "yes";
+let firebase = null;
+let listening = false;
+let asking = 0;
+async function decide(user) {
+  const turn = ++asking;
+  const open = await isMember({ user, getMember: firebase.getMember });
+  if (turn === asking) setMembers(open);
+}
+async function checkMembers() {
+  if (!signedInHere()) {
+    asking += 1;
+    setMembers(false);
+    return;
+  }
+  try {
+    firebase = firebase || await import("./firebase.js");
+    if (!firebase.isConfigured()) return;
+    if (!listening) {
+      listening = true;
+      firebase.onUser(decide, () => {}); // can't reach Firebase: they stay as they are
+      return;
+    }
+    const { user } = await firebase.signedInUser();
+    await decide(user ? await firebase.refreshUser() : null); // a confirmation made elsewhere counts
+  } catch {
+    // offline, or blocked: they stay as they are
+  }
+}
+requestAnimationFrame(() => setTimeout(checkMembers, 0));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMembers(); });
+window.addEventListener("storage", (event) => { if (event.key === "signedIn" || event.key === null) checkMembers(); });
 
 // The session.
 const canvas = $("breathe-canvas");
@@ -279,6 +352,11 @@ function backToStart() {
   $("breathe-session").hidden = true;
   document.body.classList.remove("breathe-open");
   $("breathe-start").hidden = false;
+  if (waiting !== null) {
+    const open = waiting;
+    waiting = null;
+    if (open !== membersOpen) showMembers(open);
+  }
   drawPreviews();
   $("breathe-start").querySelector("h1").focus();
 }

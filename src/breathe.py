@@ -148,7 +148,7 @@ BREATHE = {
             {"label": "Practise with Nina at home", "page": "blissbody"},
             {"label": "Breathe with us on Madeira", "href": "https://sattva-reset.com"},
         ],
-        "unlock": "More practices are coming. Make a free account to be the first to try them.",
+        "unlock": "Five more practices are free with an account.",
         "unlock_link": {"label": "Make a free account", "page": "sign-in"},
         # Beside the triangle's and the square's sides, after the seconds: "4 In", "7 Hold", "8 Out"; and under
         # the two feet of Nadi Shodhana's picture, "Left" and "Right".

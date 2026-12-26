@@ -59,7 +59,7 @@
     <ul class="breathe-invitations">
 {% for link in t.invitations %}      <li><a class="btn" href="{{ url(link.page) if link.get('page') else link.href }}"{% if link.get('href') %} rel="noopener"{% endif %}>{{ link.label }}</a></li>
 {% endfor %}    </ul>
-    <p>{{ t.unlock }} <a href="{{ url(t.unlock_link.page) }}">{{ t.unlock_link.label }}</a></p>
+    <p id="breathe-unlock-line">{{ t.unlock }} <a id="breathe-unlock-link" href="{{ url(t.unlock_link.page) }}">{{ t.unlock_link.label }}</a></p>
     <button class="btn btn-secondary" type="button" id="breathe-again">{{ t.again }}</button>
   </div>
 </div>
