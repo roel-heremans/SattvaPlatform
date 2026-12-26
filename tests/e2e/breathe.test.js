@@ -441,3 +441,39 @@ scenario("breathe: a picture of each members' practice, a moment into its sessio
     await tab.click("#breathe-stop");
   }
 }, { limit: 120000 });
+
+// --- Begin sits in the chosen box ---
+const boxOfBegin = (tab) => tab.run(() => document.getElementById("breathe-begin").closest("[data-practice]")?.dataset.practice ?? null);
+
+scenario("breathe: Begin and the rounds sit in the chosen box, so nobody has to scroll down to begin", async (tab) => {
+  await tab.page.setViewportSize({ width: 390, height: 844 });
+  await open(tab);
+  assert.equal(await boxOfBegin(tab), "4-7-8");
+  assert.equal(await tab.run(() => document.getElementById("breathe-rounds").closest("[data-practice]")?.dataset.practice), "4-7-8");
+  const bottom = await tab.run(() => [document.getElementById("breathe-begin").getBoundingClientRect().bottom, innerHeight]);
+  assert.ok(bottom[0] <= bottom[1], `Begin is on the first screen of a phone (${bottom})`);
+  const radio = 'input[name="choice"][value="viloma/full"]';
+  await tab.page.locator(radio).scrollIntoViewIfNeeded();
+  const before = await tab.run((r) => document.querySelector(r).getBoundingClientRect().top, radio);
+  await tab.page.check(radio);
+  assert.equal(await boxOfBegin(tab), "viloma");
+  const after = await tab.run((r) => document.querySelector(r).getBoundingClientRect().top, radio);
+  assert.ok(Math.abs(after - before) < 2, `the chosen version stays where it was (${before} → ${after})`);
+  await tab.click("#breathe-begin");
+  await shows(tab, "Sip in", 1);
+  await later(tab, 1);
+  await tab.click("#breathe-surface");
+  await tab.click("#breathe-stop");
+  assert.equal(await boxOfBegin(tab), "viloma", "back at the start, it is still in the chosen box");
+});
+
+scenario("breathe: for a member, Begin follows the choice into the members' boxes, and Breath of Fire's tick is in its own box", async (tab) => {
+  await enterAs(tab, "inbox@example.com");
+  await open(tab);
+  await opens(tab);
+  await tab.page.check('input[name="choice"][value="box/gentle"]');
+  assert.equal(await boxOfBegin(tab), "box");
+  await tab.page.check('input[name="choice"][value="breath-of-fire/full"]');
+  assert.equal(await boxOfBegin(tab), "breath-of-fire");
+  assert.equal(await tab.run(() => document.getElementById("breathe-confirm").closest("[data-practice]")?.dataset.practice), "breath-of-fire");
+});

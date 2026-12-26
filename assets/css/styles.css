@@ -380,7 +380,11 @@ button.seek:hover { text-decoration-thickness: 2px; }
 }
 .breathe-form fieldset { border: 0; padding: 0; margin: 0 0 24px; }
 .breathe-form legend { font-weight: 500; margin-bottom: 12px; }
-.breathe-choose { font-weight: 500; margin-bottom: 12px; }
+.breathe-choose { font-weight: 500; margin-bottom: 6px; }
+/* Begin on the first screen of a phone: a little less space above the title and around the lead */
+.section.breathe-start { padding-top: 40px; }
+.breathe-start .lead { margin-bottom: 16px; }
+@media (max-width: 560px) { .section.breathe-start { padding-top: 24px; } .breathe-start h1 { margin-bottom: 8px; } }
 /* A box per practice: its title, then Gentle on the left and Full on the right (one choice on the whole screen) */
 .breathe-form fieldset.breathe-practice {
     margin: 0 0 12px; padding: 18px 20px 10px;
@@ -417,6 +421,11 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-confirm-line { margin: 0 0 8px; }
 .breathe-confirm { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 500; cursor: pointer; }
 .breathe-confirm input { width: 24px; height: 24px; }
+.breathe-go { clear: both; margin-top: 4px; }
+.breathe-go .breathe-safety-note { margin: 8px 0 12px; }
+@media (max-width: 560px) {
+    .breathe-go { margin-left: -114px; } /* under the picture: the whole width of the box */
+}
 .breathe-begin:disabled { opacity: .5; cursor: not-allowed; }
 .breathe-in-app { margin: 0 0 16px; }
 .breathe-in-app p { margin: 0 0 8px; }

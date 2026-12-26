@@ -96,7 +96,23 @@ function previewMoment(practice, version) {
 const first = data.practices[0];
 const firstChoice = () => `${first.id}/${store.get(versionKey(first.id)) === "full" ? "full" : "gentle"}`;
 form.elements.choice.value = firstChoice();
+
+// Rounds and Begin sit in the chosen box, so nobody has to scroll to the end of the list to begin. When they
+// move to another box, the page keeps the chosen version where it was on the screen.
+function placeGo() {
+  const box = form.querySelector(`[data-practice="${chosenPractice().id}"]`);
+  const go = $("breathe-go");
+  if (!box || go.parentElement === box) return;
+  const picked = form.querySelector('input[name="choice"]:checked');
+  const before = picked.getBoundingClientRect().top;
+  box.appendChild(go);
+  const moved = picked.getBoundingClientRect().top - before;
+  if (moved) window.scrollBy(0, moved);
+}
+placeGo();
+
 function choiceChanged() {
+  placeGo();
   store.set(versionKey(chosenPractice().id), chosenVersion());
   setRounds(chosenVersionData().rounds);
   askFirst();

@@ -33,7 +33,9 @@
 {% endfor %}        </div>
 {% if not p.free %}        <a class="breathe-unlock" href="{{ url('sign-in') }}">{{ t.locked }}</a>
 {% endif %}      </fieldset>
-{% endfor %}      {% set first = b.practices[0].versions.gentle %}<div class="breathe-rounds">
+{% endfor %}      {# Rounds, Breath of Fire's tick, the first-visit note and Begin: placed in the chosen box by the page. #}
+      <div class="breathe-go" id="breathe-go">
+      {% set first = b.practices[0].versions.gentle %}<div class="breathe-rounds">
         <label for="breathe-rounds">{{ t.rounds_label }}</label>
         <button type="button" class="breathe-rounds-step" id="breathe-fewer" aria-label="{{ t.fewer_rounds }}">−</button>
         <input type="number" id="breathe-rounds" inputmode="numeric" min="1" max="{{ first.max_rounds }}" value="{{ first.rounds }}">
@@ -46,6 +48,7 @@
       </div>
       <p class="breathe-safety-note" id="breathe-safety-note">{{ t.safety_note }}</p>
       <button class="btn breathe-begin" type="submit" id="breathe-begin">{{ t.begin }}</button>
+      </div>
     </form>
   </div>
 </section>
