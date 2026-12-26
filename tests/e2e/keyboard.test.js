@@ -39,7 +39,7 @@ async function enter(tab, selector) {
 /** Every visible control gets focus, once and in reading order, and shows it. */
 async function reachesEverything(tab) {
   const wanted = await tab.run(() => {
-    const all = [...document.querySelectorAll("a[href], button, input, textarea, select, iframe")]
+    const all = [...document.querySelectorAll("a[href], button, input, textarea, select, iframe, summary")]
       .filter((control) => control.checkVisibility() && !control.disabled);
     all.forEach((control, i) => control.setAttribute("data-stop", i));
     all[0].focus(); // an address with #create starts further down, at that part of the page
