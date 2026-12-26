@@ -79,6 +79,8 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
         if practice["id"] in seen:
             raise ContentError(f"{name}: twice")
         seen.add(practice["id"])
+        if not isinstance(practice.get("reviewed"), bool):
+            raise ContentError(f"{name}: reviewed must be True or False")
         if practice.get("shape") not in BREATH_SHAPES:
             raise ContentError(f"{name}: shape must be one of {sorted(BREATH_SHAPES)}")
         versions = practice.get("versions", {})
@@ -87,6 +89,8 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
         for label, version in versions.items():
             where = f"{name} {label}"
             _require_text(where, version, "label")
+            if "safety_line" in version:
+                _require_text(where, version, "safety_line")
             if not isinstance(version.get("rounds"), int) or version["rounds"] < 1:
                 raise ContentError(f"{where}: rounds must be a whole number of at least 1")
             most = version.get("max_rounds")

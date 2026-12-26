@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from build import ContentError, check_breathe
+from build import ContentError, build, check_breathe
 from content import CONTENT
 
 
@@ -26,7 +26,7 @@ def test_the_two_free_practices_have_the_approved_counts():
     assert phases(viloma["full"]) == [("in", 7, 7), ("hold-in", 3, None), ("out", 8, None)]
     assert phases(viloma["gentle"]) == [("in", 7, 7), ("out", 8, None)]
     assert all(p["free"] for p in CONTENT["breathe"]["practices"])
-    assert CONTENT["breathe"]["reviewed"] is True  # Roel approved the counts on 25 December 2026
+    assert practice("4-7-8")["reviewed"] is True and practice("viloma")["reviewed"] is True  # Roel, 25 Dec 2026
 
 
 BROKEN = {
@@ -194,3 +194,35 @@ def test_the_start_screen_has_a_rounds_field_for_the_chosen_practice(built):
     assert f'value="{first["rounds"]}"' in field.group(0)
     assert 'min="1"' in field.group(0) and f'max="{first["max_rounds"]}"' in field.group(0)
     assert re.search(r'<label[^>]*for="breathe-rounds"', html)
+
+
+def test_approval_is_kept_per_practice():
+    assert "reviewed" not in CONTENT["breathe"]
+    assert all(isinstance(p.get("reviewed"), bool) for p in CONTENT["breathe"]["practices"])
+
+
+def test_a_practice_not_reviewed_shows_the_draft_line_in_its_own_box(tmp_path):
+    b = copy.deepcopy(CONTENT["breathe"])
+    next(p for p in b["practices"] if p["id"] == "viloma")["reviewed"] = False
+    build(tmp_path, {**CONTENT, "breathe": b})
+    html = (tmp_path / "breathe" / "index.html").read_text()
+    box = lambda pid: re.search(rf'<fieldset[^>]*data-practice="{pid}".*?</fieldset>', html, re.S).group(0)
+    assert 'class="draft-notice"' in box("viloma")
+    assert "draft-notice" not in box("4-7-8")
+    assert html.count("draft-notice") == 1
+
+
+def test_a_reviewed_that_is_not_true_or_false_stops_the_build():
+    b = copy.deepcopy(CONTENT["breathe"])
+    b["practices"][0]["reviewed"] = "yes"
+    with pytest.raises(ContentError, match="reviewed"):
+        check_breathe(b, {"blissbody", "sign-in", "breathe"})
+
+
+def test_a_version_may_have_its_own_safety_line():
+    b = copy.deepcopy(CONTENT["breathe"])
+    b["practices"][0]["versions"]["gentle"]["safety_line"] = "Stop if you feel dizzy."
+    check_breathe(b, {"blissbody", "sign-in", "breathe"})
+    b["practices"][0]["versions"]["gentle"]["safety_line"] = "  "
+    with pytest.raises(ContentError, match="safety_line"):
+        check_breathe(b, {"blissbody", "sign-in", "breathe"})

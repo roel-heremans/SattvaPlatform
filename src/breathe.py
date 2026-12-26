@@ -7,16 +7,16 @@ one is a tap away, below the practice's safety line. A version has a number of r
   {"kind": "in" | "hold-in" | "out" | "hold-out", "seconds": number, "word": what the screen says}
 and on a stair, the "in" phase has "steps": the number of small sips.
 
-The counts, rounds and safety lines are approved ("reviewed": True). Set "reviewed" back to False while
-changing them: the page then shows the draft notice until they are approved again.
+Each practice keeps its own approval: "reviewed": True once Roel or Nina approved its counts, rounds and
+safety lines. Set it back to False while changing them: its box then shows the draft line until they are
+approved again. A version may have its own "safety_line", which then counts instead of the practice's.
 """
 
 SAFETY_HOLDS = ("Not with epilepsy, pregnancy, high blood pressure or heart problems: keep to the gentle "
                 "version, and stop if you feel dizzy.")
 
 BREATHE = {
-    "reviewed": True,  # Roel approved the counts, rounds and safety lines on 25 December 2026
-    "draft_notice": "Draft. Nina is still checking these practices.",
+    "draft_notice": "Draft: Nina is still checking this practice.",
     "text": {
         "title": "Breathe",
         "lead": "Breathe along with the light and the sound of the handpan.",
@@ -58,6 +58,7 @@ BREATHE = {
             "name": "4-7-8 Breathing",
             "title": "Breathe in, hold, slow breath out",  # the box's title; the counts are in its two versions
             "free": True,
+            "reviewed": True,  # Roel approved the counts, rounds and safety line on 25 December 2026
             "shape": "triangle",
             "safety_line": SAFETY_HOLDS,
             "versions": {
@@ -79,6 +80,7 @@ BREATHE = {
             "name": "7 Candle Breath",
             "title": "Viloma – multiple breaths in, followed by one long out breath",
             "free": True,
+            "reviewed": True,  # Roel approved the counts, rounds and safety line on 25 December 2026
             "shape": "stair",
             "safety_line": SAFETY_HOLDS,
             "versions": {

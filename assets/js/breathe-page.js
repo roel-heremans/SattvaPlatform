@@ -25,9 +25,10 @@ const choice = () => form.elements.choice.value.split("/");
 const chosenPractice = () => practiceById(choice()[0]);
 const chosenVersion = () => choice()[1];
 
-/** Shows the chosen practice's safety line. */
+/** Shows the chosen version's safety line (its own, or else its practice's). */
 function showChoice() {
-  $("breathe-safety-line").textContent = chosenPractice().safety_line;
+  const practice = chosenPractice();
+  $("breathe-safety-line").textContent = practice.versions[chosenVersion()].safety_line ?? practice.safety_line;
 }
 
 // The rounds: they start at the chosen version's own, stay between 1 and its safe most, and Begin says how long
