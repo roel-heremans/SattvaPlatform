@@ -32,8 +32,11 @@
         <img src="{{ root }}assets/images/{{ t.image }}" alt="{{ t.alt }}" width="400" height="600" loading="lazy">
         <h3>{{ t.name }}</h3>
         <p class="teacher-style">{{ t.style }} · {{ t.credential }}</p>
-{% for paragraph in t.text %}        <p>{{ paragraph }}</p>
-{% endfor %}      </article>
+        <details class="teacher-more">
+          <summary>{{ home.teacher_more.format(t.name) }}</summary>
+{% for paragraph in t.text %}          <p>{{ paragraph }}</p>
+{% endfor %}        </details>
+      </article>
 {% endfor %}    </div>
   </div>
 </section>

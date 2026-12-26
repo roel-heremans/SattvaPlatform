@@ -131,6 +131,10 @@ h3 { font-size: 30px; margin-bottom: 8px; }
 .announcement .btn:hover { background: #FFF8EA; border-color: #FFF8EA; }
 
 /* Cards and teachers */
+/* A teacher's longer text, folded under "Read more about …" */
+.teacher-more summary { display: inline-flex; align-items: center; min-height: 48px; cursor: pointer;
+    color: var(--forest); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.teacher-more[open] summary { margin-bottom: 8px; }
 .cards, .teachers { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px; }
 .card { background: var(--off-white); border-top: 3px solid var(--gold); padding: 32px; }
 .teacher img { width: 100%; max-width: 400px; aspect-ratio: 2 / 3; object-fit: cover; margin-bottom: 20px; }

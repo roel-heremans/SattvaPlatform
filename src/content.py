@@ -311,6 +311,7 @@ CONTENT = {
         "no_programs": "Our first program is being prepared. It will be by invitation to begin with.",
         "program_link": "See the program",
         "teachers_heading": "Who teaches",
+        "teacher_more": "Read more about {}",  # opens the teacher's longer text
         # The texts come from sattva-reset.com, one entry per paragraph. Left out here: Roel's dynamic
         # style and inversions, and phrases in Nina's that could sound like a treatment here.
         "teachers": [

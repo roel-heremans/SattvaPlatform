@@ -113,6 +113,23 @@ def test_home_mentions_both_teachers(built):
     assert "Roel" in text and "Nina" in text
 
 
+def test_home_shows_each_teacher_in_short_and_folds_the_rest(built):
+    import html as htmllib
+    import re
+    text = (built / "index.html").read_text(encoding="utf-8")
+    for t in CONTENT["home"]["teachers"]:
+        article = re.search(rf'<article class="teacher">(?:(?!</article>).)*?<h3>{t["name"]}</h3>.*?</article>', text, re.S)
+        assert article, t["name"]
+        body = article.group(0)
+        folded = re.search(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", body, re.S)
+        assert folded, f'{t["name"]}: the long text folds away'
+        assert htmllib.unescape(folded.group(1)).strip() == CONTENT["home"]["teacher_more"].format(t["name"])
+        for paragraph in t["text"]:
+            assert htmllib.escape(paragraph, quote=False) in folded.group(2) or paragraph in htmllib.unescape(folded.group(2))
+        shown = body[:body.index("<details")]
+        assert f'{t["style"]} · {t["credential"]}' in htmllib.unescape(shown), "the short line stays in view"
+
+
 def test_invalid_content_is_rejected(tmp_path):
     bad_slug = {**CONTENT, "programs": [{"slug": "Bad_Slug"}]}
     with pytest.raises(ContentError):
