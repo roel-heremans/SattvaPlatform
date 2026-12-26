@@ -26,6 +26,12 @@ BREATHE = {
         "full": "Full",
         "safety_note": "Sit down. Stop if you feel dizzy. Never in water or while driving.",
         "begin": "Begin",
+        "begin_for": "Begin · {}",  # {} is how long the session takes, e.g. "2 min 15 s"
+        "minutes": "min",
+        "seconds": "s",
+        "rounds_label": "Rounds",
+        "fewer_rounds": "One round fewer",
+        "more_rounds": "One round more",
         "tap_to_pause": "Tap to pause",
         "paused": "Paused",
         "go_on": "Go on",
@@ -55,12 +61,13 @@ BREATHE = {
             "shape": "triangle",
             "safety_line": SAFETY_HOLDS,
             "versions": {
-                "gentle": {"label": "In 4 · Hold 2 · Out 6", "rounds": 4, "phases": [
+                "gentle": {"label": "In 4 · Hold 2 · Out 6", "rounds": 4, "max_rounds": 12, "phases": [
                     {"kind": "in", "seconds": 4, "word": "Breathe in"},
                     {"kind": "hold-in", "seconds": 2, "word": "Hold"},
                     {"kind": "out", "seconds": 6, "word": "Breathe out"},
                 ]},
-                "full": {"label": "In 4 · Hold 7 · Out 8", "rounds": 4, "phases": [
+                # Full 4-7-8: Andrew Weil, who made it known, advises at most 8 rounds
+                "full": {"label": "In 4 · Hold 7 · Out 8", "rounds": 4, "max_rounds": 8, "phases": [
                     {"kind": "in", "seconds": 4, "word": "Breathe in"},
                     {"kind": "hold-in", "seconds": 7, "word": "Hold"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},
@@ -75,11 +82,11 @@ BREATHE = {
             "shape": "stair",
             "safety_line": SAFETY_HOLDS,
             "versions": {
-                "gentle": {"label": "In 7 sips · Out 8", "rounds": 5, "phases": [
+                "gentle": {"label": "In 7 sips · Out 8", "rounds": 5, "max_rounds": 10, "phases": [
                     {"kind": "in", "seconds": 7, "steps": 7, "word": "Sip in"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},
                 ]},
-                "full": {"label": "In 7 sips · Hold 3 · Out 8", "rounds": 5, "phases": [
+                "full": {"label": "In 7 sips · Hold 3 · Out 8", "rounds": 5, "max_rounds": 10, "phases": [
                     {"kind": "in", "seconds": 7, "steps": 7, "word": "Sip in"},
                     {"kind": "hold-in", "seconds": 3, "word": "Hold"},
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},

@@ -2,7 +2,7 @@
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
 import { NOTE_FILES, createSound, loadNotes, startAudio } from "./breath/handpan.js";
 import { draw, layout } from "./breath/shapes.js";
-import { buildTimeline, createClock, stateAt } from "./breath/timeline.js";
+import { buildTimeline, createClock, sayDuration, sessionSeconds, stateAt } from "./breath/timeline.js";
 
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("breathe-data").textContent);
@@ -29,6 +29,30 @@ const chosenVersion = () => choice()[1];
 function showChoice() {
   $("breathe-safety-line").textContent = chosenPractice().safety_line;
 }
+
+// The rounds: they start at the chosen version's own, stay between 1 and its safe most, and Begin says how long
+// the session will take. Not remembered: each visit starts with the standard rounds.
+const roundsField = $("breathe-rounds");
+const chosenVersionData = () => chosenPractice().versions[chosenVersion()];
+const withinRounds = (value) => {
+  const version = chosenVersionData();
+  const whole = Math.round(Number(value));
+  return Number.isFinite(whole) && whole >= 1 ? Math.min(whole, version.max_rounds) : version.rounds;
+};
+const chosenRounds = () => withinRounds(roundsField.value);
+function showLength() {
+  const seconds = sessionSeconds(chosenVersionData(), chosenRounds());
+  $("breathe-begin").textContent = words.begin_for.replace("{}", sayDuration(seconds, words));
+}
+function setRounds(value) {
+  roundsField.max = String(chosenVersionData().max_rounds);
+  roundsField.value = String(withinRounds(value));
+  showLength();
+}
+roundsField.addEventListener("input", showLength);
+roundsField.addEventListener("change", () => setRounds(roundsField.value));
+$("breathe-fewer").addEventListener("click", () => setRounds(Math.max(1, chosenRounds() - 1)));
+$("breathe-more").addEventListener("click", () => setRounds(chosenRounds() + 1));
 
 /**
  * Each box shows, on its left, the picture its practice will show: drawn by the session's own draw(), in the
@@ -74,11 +98,13 @@ for (const input of form.elements.choice) {
   input.addEventListener("change", () => {
     store.set(versionKey(chosenPractice().id), chosenVersion());
     showChoice();
+    setRounds(chosenVersionData().rounds);
     drawPreviews();
   });
 }
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
 showChoice();
+setRounds(chosenVersionData().rounds);
 drawPreviews();
 if (document.fonts) document.fonts.ready.then(drawPreviews); // the labels in the site's font
 
@@ -137,8 +163,8 @@ function showSound() {
 
 const seconds = () => performance.now() / 1000;
 
-function begin(practice, versionName) {
-  const version = practice.versions[versionName];
+function begin(practice, versionName, rounds) {
+  const version = { ...practice.versions[versionName], rounds };
   const timeline = buildTimeline(version);
   // The picture's clock is the page's own: a sound that the browser holds back must never stop the picture.
   const clock = createClock(seconds);
@@ -254,7 +280,7 @@ function backToStart() {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  begin(chosenPractice(), chosenVersion());
+  begin(chosenPractice(), chosenVersion(), chosenRounds());
 });
 $("breathe-surface").addEventListener("click", () => {
   if (session && performance.now() - session.began < QUIET_AFTER_BEGIN) return;

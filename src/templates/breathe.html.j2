@@ -24,7 +24,13 @@
 {% for v in ("gentle", "full") %}          <label><input type="radio" name="choice" value="{{ p.id }}/{{ v }}"{% if p == b.practices[0] and v == "gentle" %} checked{% endif %}> <span class="breathe-version-text"><span class="breathe-version-name">{{ t[v] }}</span> <span class="breathe-version-label">{% for part in p.versions[v].label.split(" · ") %}<span class="breathe-version-part">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</span></span></label>
 {% endfor %}        </div>
       </fieldset>
-{% endfor %}      <p class="breathe-safety-line" id="breathe-safety-line">{{ b.practices[0].safety_line }}</p>
+{% endfor %}      {% set first = b.practices[0].versions.gentle %}<div class="breathe-rounds">
+        <label for="breathe-rounds">{{ t.rounds_label }}</label>
+        <button type="button" class="breathe-rounds-step" id="breathe-fewer" aria-label="{{ t.fewer_rounds }}">−</button>
+        <input type="number" id="breathe-rounds" inputmode="numeric" min="1" max="{{ first.max_rounds }}" value="{{ first.rounds }}">
+        <button type="button" class="breathe-rounds-step" id="breathe-more" aria-label="{{ t.more_rounds }}">+</button>
+      </div>
+      <p class="breathe-safety-line" id="breathe-safety-line">{{ b.practices[0].safety_line }}</p>
       <p class="breathe-safety-note" id="breathe-safety-note">{{ t.safety_note }}</p>
       <button class="btn breathe-begin" type="submit" id="breathe-begin">{{ t.begin }}</button>
     </form>

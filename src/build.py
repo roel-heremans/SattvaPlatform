@@ -89,6 +89,9 @@ def check_breathe(breathe: dict, page_ids: set) -> None:
             _require_text(where, version, "label")
             if not isinstance(version.get("rounds"), int) or version["rounds"] < 1:
                 raise ContentError(f"{where}: rounds must be a whole number of at least 1")
+            most = version.get("max_rounds")
+            if isinstance(most, bool) or not isinstance(most, int) or most < version["rounds"]:
+                raise ContentError(f"{where}: max_rounds must be a whole number, at least its rounds")
             if not version.get("phases"):
                 raise ContentError(f"{where}: no phases")
             for phase in version["phases"]:

@@ -70,3 +70,19 @@ export function createClock(now) {
     elapsed() { return before + (startedAt === null ? 0 : now() - startedAt); },
   };
 }
+
+/** How long a session of `rounds` rounds of this version takes, in seconds. */
+export function sessionSeconds(version, rounds) {
+  return version.phases.reduce((sum, phase) => sum + phase.seconds, 0) * rounds;
+}
+
+/** "2 min 15 s", "2 min", "45 s": whole seconds, leaving out what is 0. `words` has minutes and seconds. */
+export function sayDuration(seconds, words) {
+  const whole = Math.round(seconds);
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60;
+  const parts = [];
+  if (minutes) parts.push(`${minutes} ${words.minutes}`);
+  if (rest || !minutes) parts.push(`${rest} ${words.seconds}`);
+  return parts.join(" ");
+}

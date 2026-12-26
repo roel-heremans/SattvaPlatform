@@ -20,7 +20,7 @@ scenario("layout: the pages for everyone", async (tab) => {
 scenario("layout: Breathe while paused", async (tab) => {
   await tab.page.clock.install();
   await tab.go("breathe/");
-  await tab.press("Begin");
+  await tab.click("#breathe-begin");
   await tab.page.clock.runFor(1000); // a tap right after Begin is taken as part of it
   await tab.click("#breathe-surface");
   await tab.waitFor("#breathe-controls");

@@ -400,6 +400,13 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-version-name { font-weight: 500; }
 .breathe-version-label { color: var(--muted); }
 .breathe-version-part { white-space: nowrap; } /* "Out 8" stays together */
+.breathe-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 16px; }
+.breathe-rounds label { font-weight: 500; margin-right: 8px; }
+.breathe-rounds input { width: 4.5em; min-height: 48px; padding: 8px; font: inherit; text-align: center;
+    border: 2px solid var(--stone); border-radius: 6px; }
+.breathe-rounds-step { min-width: 48px; min-height: 48px; font: inherit; font-size: 22px; cursor: pointer;
+    border: 2px solid var(--stone); border-radius: 6px; background: var(--white); color: var(--text); }
+.breathe-rounds-step:hover { border-color: var(--forest); }
 .breathe-safety-line { color: var(--muted); margin-top: 4px; }
 .breathe-safety-note { font-weight: 500; margin-bottom: 24px; }
 .breathe-session {

@@ -172,3 +172,25 @@ def test_roels_13_handpan_notes_are_in_the_site_and_small(built):
         assert f.is_file(), name
         total += f.stat().st_size
     assert total < 1_300_000, f"{total} bytes: the notes load on a phone too"
+
+
+def test_each_version_has_a_safe_most_rounds():
+    most = {(p["id"], v): p["versions"][v]["max_rounds"] for p in CONTENT["breathe"]["practices"] for v in ("gentle", "full")}
+    assert most == {("4-7-8", "gentle"): 12, ("4-7-8", "full"): 8, ("viloma", "gentle"): 10, ("viloma", "full"): 10}
+
+
+def test_most_rounds_below_the_standard_rounds_stops_the_build():
+    b = copy.deepcopy(CONTENT["breathe"])
+    b["practices"][0]["versions"]["full"]["max_rounds"] = 2  # its standard is 4
+    with pytest.raises(ContentError, match="max_rounds"):
+        check_breathe(b, {"blissbody", "sign-in", "breathe"})
+
+
+def test_the_start_screen_has_a_rounds_field_for_the_chosen_practice(built):
+    html = (built / "breathe" / "index.html").read_text()
+    field = re.search(r'<input[^>]*id="breathe-rounds"[^>]*>', html)
+    assert field, "no rounds field"
+    first = CONTENT["breathe"]["practices"][0]["versions"]["gentle"]
+    assert f'value="{first["rounds"]}"' in field.group(0)
+    assert 'min="1"' in field.group(0) and f'max="{first["max_rounds"]}"' in field.group(0)
+    assert re.search(r'<label[^>]*for="breathe-rounds"', html)

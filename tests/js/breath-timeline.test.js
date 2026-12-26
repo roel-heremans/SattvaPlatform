@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildTimeline, createClock, stateAt } from "../../assets/js/breath/timeline.js";
+import { buildTimeline, createClock, sayDuration, sessionSeconds, stateAt } from "../../assets/js/breath/timeline.js";
 
 const FULL_478 = { label: "4-7-8", rounds: 4, phases: [
   { kind: "in", seconds: 4, word: "Breathe in" },
@@ -68,3 +68,17 @@ test("the clock counts only the time it ran, not the pauses", () => {
 function pick({ done, round, rounds, kind, word, count, progress }) {
   return { done, round, rounds, kind, word, count, progress };
 }
+
+const WORDS = { minutes: "min", seconds: "s" };
+
+test("a session's length: its rounds times one round", () => {
+  assert.equal(sessionSeconds(FULL_478, 10), 190);
+  assert.equal(sessionSeconds(FULL_478, 1), 19);
+});
+
+test("the length said briefly: minutes and seconds, leaving out what is 0", () => {
+  assert.equal(sayDuration(135, WORDS), "2 min 15 s");
+  assert.equal(sayDuration(120, WORDS), "2 min");
+  assert.equal(sayDuration(45, WORDS), "45 s");
+  assert.equal(sayDuration(59.6, WORDS), "1 min"); // whole seconds
+});
