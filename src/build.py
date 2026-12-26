@@ -66,7 +66,7 @@ PRICES = json.loads((ROOT / "payments" / "prices.json").read_text(encoding="utf-
 
 
 BREATH_KINDS = {"in", "hold-in", "out", "hold-out", "pump"}
-BREATH_SHAPES = {"triangle", "stair"}
+BREATH_SHAPES = {"triangle", "stair", "square", "sides", "wave", "beats"}
 
 
 def check_breathe(breathe: dict, page_ids: set) -> None:

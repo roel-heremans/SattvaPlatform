@@ -48,8 +48,9 @@ BREATHE = {
         ],
         "unlock": "More practices are coming. Make a free account to be the first to try them.",
         "unlock_link": {"label": "Make a free account", "page": "sign-in"},
-        # Beside the triangle's sides, after the seconds: "4 In", "7 Hold", "8 Out".
-        "side_labels": {"in": "In", "hold-in": "Hold", "out": "Out"},
+        # Beside the triangle's and the square's sides, after the seconds: "4 In", "7 Hold", "8 Out"; and under
+        # the two feet of Nadi Shodhana's picture, "Left" and "Right".
+        "side_labels": {"in": "In", "hold-in": "Hold", "out": "Out", "hold-out": "Hold", "left": "Left", "right": "Right"},
         "needs_js": "Breathe needs JavaScript. Please switch it on in your browser and reload this page.",
     },
     "practices": [

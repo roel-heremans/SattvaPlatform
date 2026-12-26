@@ -27,6 +27,7 @@ export function layout(shape, width, height, { words = true, phases } = {}) {
     const bottom = { x: cx, y: top + side * 0.866 };
     return { width, height, markSize, points: [bottom, topLeft, topRight] };
   }
+  if (ROUTED.has(shape)) return routedLayout(shape, width, height, { words, phases, top, room, margin, markSize });
   // The stair: seven steps whose edges lean a little to the right, a plateau at the top (the hold, if the
   // version has one), and the slope down to the bottom right.
   const span = Math.min(room.width, room.height * 1.8);
@@ -51,9 +52,101 @@ export function layout(shape, width, height, { words = true, phases } = {}) {
 
 const between = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
+// The members' pictures: each phase of the round has a route (a line of points) the ball travels along.
+const ROUTED = new Set(["square", "sides", "wave", "beats"]);
+const DEFAULT_PHASES = {
+  square: [{ kind: "in", seconds: 4 }, { kind: "hold-in", seconds: 4 }, { kind: "out", seconds: 4 }, { kind: "hold-out", seconds: 4 }],
+  sides: [{ kind: "in", seconds: 4, side: "left" }, { kind: "out", seconds: 6, side: "right" },
+    { kind: "in", seconds: 4, side: "right" }, { kind: "out", seconds: 6, side: "left" }],
+  wave: [{ kind: "in", seconds: 4 }, { kind: "out", seconds: 6 }],
+  beats: [{ kind: "pump", seconds: 30, steps: 15 }, { kind: "in", seconds: 4 }, { kind: "out", seconds: 6 }],
+};
+
+/** A soft curve from a to b, easing into b (rising) or out of a (falling): points along a quarter sine. */
+function curve(a, b, rising) {
+  const points = [];
+  for (let k = 0; k <= 24; k += 1) {
+    const u = k / 24;
+    const lift = rising ? Math.sin((u * Math.PI) / 2) : 1 - Math.cos((u * Math.PI) / 2);
+    points.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * lift });
+  }
+  return points;
+}
+
+function routedLayout(shape, width, height, { words, phases, top, room, margin, markSize }) {
+  const list = phases && phases.length ? phases : DEFAULT_PHASES[shape];
+  const centred = (h) => (words ? top : Math.max(top, (height - h) / 2));
+  if (shape === "square") {
+    const padX = markSize * 3.6; // room for the side marks
+    const padY = markSize * 2.6;
+    const side = Math.max(10, Math.min(room.width - 2 * padX, room.height - 2 * padY));
+    const y0 = centred(side + 2 * padY) + padY;
+    const x0 = (width - side) / 2;
+    const corners = [{ x: x0, y: y0 + side }, { x: x0, y: y0 }, { x: x0 + side, y: y0 }, { x: x0 + side, y: y0 + side }];
+    const sideOf = { in: [0, 1], "hold-in": [1, 2], out: [2, 3], "hold-out": [3, 0] };
+    const routes = list.map((p) => sideOf[p.kind].map((i) => corners[i]));
+    return { width, height, markSize, points: corners, routes, marked: true, outline: [...corners, corners[0]] };
+  }
+  const span = Math.min(room.width, room.height * (shape === "sides" ? 1.4 : 1.8));
+  const left = (width - span) / 2;
+  const rise = Math.min(room.height - (words ? 0 : markSize * 2), span * (shape === "sides" ? 0.7 : 0.5));
+  const bottom = centred(rise + (shape === "sides" && words ? markSize * 2 : 0)) + rise;
+  if (shape === "sides") {
+    const feet = { left: { x: left, y: bottom }, right: { x: left + span, y: bottom } };
+    const peak = { x: width / 2, y: bottom - rise };
+    const routes = list.map((p) => (p.kind === "in" ? [feet[p.side || "left"], peak]
+      : p.kind === "out" ? [peak, feet[p.side || "right"]] : [peak, peak]));
+    return { width, height, markSize, points: [feet.left, peak, feet.right], routes, feet,
+             outline: [feet.left, peak, feet.right] };
+  }
+  const start = { x: left, y: bottom };
+  const end = { x: left + span, y: bottom };
+  if (shape === "wave") {
+    const inside = list.filter((p) => p.kind === "in").reduce((sum, p) => sum + p.seconds, 0);
+    const outside = list.filter((p) => p.kind === "out").reduce((sum, p) => sum + p.seconds, 0);
+    const peak = { x: left + span * (inside / (inside + outside || 1)), y: bottom - rise };
+    const up = curve(start, peak, true);
+    const down = curve(peak, end, false);
+    const routes = list.map((p) => (p.kind === "in" ? up : p.kind === "out" ? down : [peak, peak]));
+    return { width, height, markSize, points: [start, peak, end], routes, outline: [...up, ...down.slice(1)] };
+  }
+  // beats: the pumps along the line, then up for the in-breath and down for the out-breath
+  const pump = list.find((p) => p.kind === "pump");
+  const count = pump ? pump.steps : 15;
+  const pulses = Array.from({ length: count }, (_, k) => ({ x: left + span * 0.5 * (count > 1 ? k / (count - 1) : 0), y: bottom }));
+  const last = pulses[pulses.length - 1];
+  const peak = { x: left + span * 0.72, y: bottom - rise * 0.8 };
+  const up = curve(last, peak, true);
+  const down = curve(peak, end, false);
+  const routes = list.map((p) => (p.kind === "pump" ? pulses : p.kind === "in" ? up : p.kind === "out" ? down : [peak, peak]));
+  return { width, height, markSize, points: [last, peak, end], routes, pulses, outline: [...pulses, ...up.slice(1), ...down.slice(1)] };
+}
+
+/** Where on `route` the ball is `t` (0..1) of the way along it. */
+function along(route, t) {
+  const lengths = [0];
+  for (let i = 1; i < route.length; i += 1) {
+    lengths.push(lengths[i - 1] + Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y));
+  }
+  const total = lengths[lengths.length - 1];
+  if (!total) return { ...route[0] };
+  const distance = Math.min(1, Math.max(0, t)) * total;
+  for (let i = 1; i < route.length; i += 1) {
+    if (distance <= lengths[i]) return between(route[i - 1], route[i], (distance - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1));
+  }
+  return { ...route[route.length - 1] };
+}
+
+function routedBall(box, state, reduceMotion) {
+  const route = box.routes[Math.min(state.phase ?? 0, box.routes.length - 1)];
+  if (state.kind === "pump") return { ...route[Math.min(state.step ?? 0, route.length - 1)] };
+  return along(route, reduceMotion ? 0 : state.progress);
+}
+
 /** The ball's place. With reduceMotion it stays at the start of its phase (or of its sip). */
 export function ballAt(shape, box, state, { reduceMotion = false } = {}) {
   const progress = reduceMotion ? 0 : state.progress;
+  if (box.routes) return state.done ? { ...box.routes[box.routes.length - 1].slice(-1)[0] } : routedBall(box, state, reduceMotion);
   if (shape === "triangle") {
     const [bottom, topLeft, topRight] = box.points;
     if (state.kind === "in") return between(bottom, topLeft, progress);
@@ -108,13 +201,15 @@ export function litCandles(state) {
  * between each second, across the side. labels maps a phase kind to its word; none, or a stair: no marks.
  */
 export function triangleMarks(box, phases, labels) {
-  if (!labels || box.steps) return [];
-  const [bottom, topLeft, topRight] = box.points;
-  const sides = { in: [bottom, topLeft], "hold-in": [topLeft, topRight], out: [topRight, bottom] };
-  const centre = { x: (bottom.x + topLeft.x + topRight.x) / 3, y: (bottom.y + topLeft.y + topRight.y) / 3 };
+  if (!labels || box.steps || (box.routes && !box.marked)) return [];
+  const corners = box.points;
+  const centre = { x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length, y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length };
   const size = markSize(box);
-  return phases.filter((p) => sides[p.kind] && labels[p.kind]).map((phase) => {
-    const [a, b] = sides[phase.kind];
+  const [bottom, topLeft, topRight] = corners;
+  const triangleSides = { in: [bottom, topLeft], "hold-in": [topLeft, topRight], out: [topRight, bottom] };
+  const sideOf = (phase, i) => (box.routes ? box.routes[i] : triangleSides[phase.kind]);
+  return phases.map((phase, i) => [phase, sideOf(phase, i)]).filter(([p, side]) => side && labels[p.kind]).map(([phase, side]) => {
+    const [a, b] = side;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     let normal = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
     const middle = between(a, b, 0.5);
@@ -157,7 +252,7 @@ export function draw(ctx, { width, height, shape, state, reduceMotion = false, b
   ctx.strokeStyle = "rgba(255,255,255,0.28)";
   const outline = outlineOf(shape, box);
   stroke(ctx, outline);
-  const marks = shape === "triangle" ? triangleMarks(box, phases, labels) : [];
+  const marks = shape === "triangle" || box.marked ? triangleMarks(box, phases, labels) : [];
   ctx.lineWidth = Math.max(1.5, line * 0.75);
   ctx.strokeStyle = "rgba(255,255,255,0.55)";
   for (const mark of marks) for (const tick of mark.ticks) stroke(ctx, [tick.from, tick.to]);
@@ -174,6 +269,12 @@ export function draw(ctx, { width, height, shape, state, reduceMotion = false, b
     stroke(ctx, travelled(shape, box, state, ball));
   }
   if (shape === "stair") drawCandles(ctx, box, litCandles(state), line);
+  if (box.pulses) drawPulses(ctx, box, state, line);
+  if (box.feet && labels && labels.left && box.markSize >= 14) {
+    ctx.fillStyle = "rgba(255,244,218,0.85)";
+    ctx.fillText(labels.left, box.feet.left.x, box.feet.left.y + box.markSize * 1.6);
+    ctx.fillText(labels.right, box.feet.right.x, box.feet.right.y + box.markSize * 1.6);
+  }
   const radius = Math.max(8, Math.min(width, height) / 40);
   const glow = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, radius * 3);
   glow.addColorStop(0, "rgba(255,236,190,0.95)");
@@ -190,6 +291,7 @@ export function draw(ctx, { width, height, shape, state, reduceMotion = false, b
 }
 
 function outlineOf(shape, box) {
+  if (box.outline) return box.outline;
   if (shape === "triangle") {
     const [bottom, topLeft, topRight] = box.points;
     return [bottom, topLeft, topRight, bottom];
@@ -203,6 +305,15 @@ function outlineOf(shape, box) {
 /** The part of the outline the ball has already travelled in this round. */
 function travelled(shape, box, state, ball) {
   const outline = outlineOf(shape, box);
+  if (box.routes) {
+    const phase = Math.min(state.phase ?? 0, box.routes.length - 1);
+    const before = box.routes.slice(0, phase).flat();
+    const route = box.routes[phase];
+    if (state.kind === "pump") return [...before, ...route.slice(0, (state.step ?? 0) + 1)];
+    const done = route.filter((p, i) => i === 0 || Math.hypot(p.x - route[0].x, p.y - route[0].y)
+      <= Math.hypot(ball.x - route[0].x, ball.y - route[0].y) + 1e-9);
+    return [...before, ...done, ball];
+  }
   if (shape === "triangle") {
     const upTo = { in: 1, "hold-in": 2, out: 3 }[state.kind];
     return upTo ? [...outline.slice(0, upTo), ball] : outline;
@@ -241,5 +352,16 @@ function drawCandles(ctx, box, lit, line) {
       ctx.arc(cx, step.y - h - w, w * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
+  });
+}
+
+/** The pumps' beats: a small dot each, the one that is due larger and bright. */
+function drawPulses(ctx, box, state, line) {
+  const due = state.kind === "pump" ? state.step : null;
+  box.pulses.forEach((p, k) => {
+    ctx.fillStyle = k === due ? "#FFF4DA" : k < (due ?? (state.kind ? box.pulses.length : 0)) ? GOLD : "rgba(255,255,255,0.35)";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, k === due ? line * 3 : line * 1.4, 0, Math.PI * 2);
+    ctx.fill();
   });
 }

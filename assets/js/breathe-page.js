@@ -2,7 +2,7 @@
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
 import { NOTE_FILES, createSound, loadNotes, startAudio } from "./breath/handpan.js";
 import { draw, layout } from "./breath/shapes.js";
-import { buildTimeline, createClock, sayDuration, sessionSeconds, stateAt } from "./breath/timeline.js";
+import { buildTimeline, createClock, phasesOfRound, sayDuration, sessionSeconds, stateAt } from "./breath/timeline.js";
 
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("breathe-data").textContent);
@@ -81,12 +81,16 @@ function drawPreviews() {
   }
 }
 
-/** A moment that shows the practice well: on the triangle well into the hold, on the stair at the fifth sip. */
+/**
+ * A moment that shows the practice well: on the triangle and the square well into the hold, on the stair at the
+ * fifth sip, on the beats at the fifth pump, otherwise well up the first in-breath.
+ */
 function previewMoment(practice, version) {
-  const kind = practice.shape === "triangle" ? "hold-in" : "in";
+  const kind = { triangle: "hold-in", square: "hold-in", beats: "pump" }[practice.shape] || "in";
+  const share = { "hold-in": 0.6, pump: 4.5 / ((version.phases.find((p) => p.kind === "pump") || {}).steps || 15) }[kind] || 0.65;
   let start = 0;
   for (const phase of version.phases) {
-    if (phase.kind === kind) return start + phase.seconds * (kind === "in" ? 0.65 : 0.6);
+    if (phase.kind === kind) return start + phase.seconds * share;
     start += phase.seconds;
   }
   return version.phases[0].seconds * 0.6; // a triangle without a hold: up the first side
@@ -171,7 +175,7 @@ function begin(practice, versionName, rounds) {
   const clock = createClock(seconds);
   const audio = startAudio(); // inside the tap, or browsers keep it silent
   const sound = audio ? createSound({ audio, timeline, shape: practice.shape, elapsed: () => clock.elapsed(), muted, notes: notesFor(audio) }) : null;
-  session = { practice, phases: version.phases, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
+  session = { practice, version, round: 1, phases: version.phases, timeline, audio, sound, clock, frame: 0, said: "", box: null, done: false, began: performance.now() };
   showSound();
   store.set(SAFETY_SEEN, "1");
   $("breathe-safety-note").hidden = true;
@@ -204,6 +208,15 @@ function step() {
   if (!session || session.done) return;
   const elapsed = session.clock.elapsed();
   const state = stateAt(session.timeline, elapsed);
+  if (!state.done && state.round !== session.round) {
+    // a round whose phases are longer (the lengthening breath) has its own picture
+    session.round = state.round;
+    const phases = phasesOfRound(session.version, state.round);
+    if (phases.some((p, i) => p.seconds !== session.phases[i].seconds)) {
+      session.phases = phases;
+      fitCanvas();
+    }
+  }
   if (session.sound && session.clock.running) session.sound.tick(elapsed);
   draw(context2d, {
     ...session.size, shape: session.practice.shape, state, reduceMotion, box: session.box,

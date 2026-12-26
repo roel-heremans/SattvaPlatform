@@ -159,7 +159,8 @@ def test_the_triangle_sides_have_short_words_in_the_page(built):
     html = (built / "breathe" / "index.html").read_text(encoding="utf-8")
     data = json.loads(htmllib.unescape(re.search(
         r'<script type="application/json" id="breathe-data">(.*?)</script>', html, re.S).group(1)))
-    assert data["text"]["side_labels"] == {"in": "In", "hold-in": "Hold", "out": "Out"}
+    assert data["text"]["side_labels"] == {"in": "In", "hold-in": "Hold", "out": "Out", "hold-out": "Hold",
+                                           "left": "Left", "right": "Right"}
 
 
 def test_a_practice_description_names_no_counts_the_versions_differ_in():

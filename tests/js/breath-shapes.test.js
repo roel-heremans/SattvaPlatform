@@ -146,3 +146,73 @@ test("stair without a hold (Gentle): the breath out crosses the plateau first, s
   assert.ok(Math.abs(early.y - last.y) < 1e-6 && early.x > last.x2, "along the plateau first");
   assert.ok(near(ballAt("stair", box, state("out", 1)), box.end));
 });
+
+// --- The members' pictures ---
+const at = (kind, progress, phase, step = null) => ({ done: false, kind, progress, phase, step, segment: {} });
+const BOX = [{ kind: "in", seconds: 4 }, { kind: "hold-in", seconds: 4 }, { kind: "out", seconds: 4 }, { kind: "hold-out", seconds: 4 }];
+const NADI = [{ kind: "in", seconds: 4, side: "left" }, { kind: "hold-in", seconds: 4 }, { kind: "out", seconds: 6, side: "right" },
+  { kind: "in", seconds: 4, side: "right" }, { kind: "hold-in", seconds: 4 }, { kind: "out", seconds: 6, side: "left" }];
+const HUM = (out) => [{ kind: "in", seconds: 4 }, { kind: "out", seconds: out }];
+const FIRE = [{ kind: "pump", seconds: 30, steps: 15 }, { kind: "in", seconds: 4 }, { kind: "out", seconds: 6 }];
+
+test("square: up the left side in, along the top on the hold, down the right side out, back along the bottom", () => {
+  const box = layout("square", 390, 700, { phases: BOX });
+  const [bottomLeft, topLeft, topRight, bottomRight] = box.points;
+  assert.ok(Math.abs((topRight.x - topLeft.x) - (bottomLeft.y - topLeft.y)) < 1e-6, "a square");
+  const corners = [[bottomLeft, topLeft], [topLeft, topRight], [topRight, bottomRight], [bottomRight, bottomLeft]];
+  BOX.forEach((phase, i) => {
+    assert.ok(near(ballAt("square", box, at(phase.kind, 0, i)), corners[i][0]), `${phase.kind} starts`);
+    assert.ok(near(ballAt("square", box, at(phase.kind, 1, i)), corners[i][1]), `${phase.kind} ends`);
+  });
+  assert.equal(triangleMarks(box, BOX, { in: "In", "hold-in": "Hold", out: "Out", "hold-out": "Hold" }).length, 4);
+});
+
+test("two sides: in up from the foot of its side, a hold at the top, out down to the foot of its side", () => {
+  const box = layout("sides", 390, 700, { phases: NADI });
+  const [leftFoot, top, rightFoot] = box.points;
+  assert.ok(leftFoot.x < top.x && top.x < rightFoot.x && top.y < leftFoot.y);
+  assert.ok(near(ballAt("sides", box, at("in", 0, 0)), leftFoot));
+  assert.ok(near(ballAt("sides", box, at("in", 1, 0)), top));
+  assert.ok(near(ballAt("sides", box, at("hold-in", 0.5, 1)), top));
+  assert.ok(near(ballAt("sides", box, at("out", 1, 2)), rightFoot));
+  assert.ok(near(ballAt("sides", box, at("in", 0, 3)), rightFoot));
+  assert.ok(near(ballAt("sides", box, at("out", 1, 5)), leftFoot));
+});
+
+test("wave: the peak splits the width as the in-breath and the out-breath split the time", () => {
+  for (const [out, share] of [[8, 1 / 3], [4, 1 / 2]]) {
+    const box = layout("wave", 390, 700, { phases: HUM(out) });
+    const [start, peak, end] = box.points;
+    assert.ok(Math.abs((peak.x - start.x) / (end.x - start.x) - share) < 1e-6, `out ${out}`);
+    assert.ok(peak.y < start.y && Math.abs(start.y - end.y) < 1e-6);
+    assert.ok(near(ballAt("wave", box, at("in", 0, 0)), start));
+    assert.ok(near(ballAt("wave", box, at("in", 1, 0)), peak));
+    assert.ok(near(ballAt("wave", box, at("out", 1, 1)), end));
+  }
+});
+
+test("beats: one pulse per pump along the line, the ball on the pump that is due, then up and down", () => {
+  const box = layout("beats", 390, 700, { phases: FIRE });
+  assert.equal(box.pulses.length, 15);
+  assert.ok(box.pulses.every((p, k) => k === 0 || p.x > box.pulses[k - 1].x));
+  assert.ok(near(ballAt("beats", box, at("pump", 0.3, 0, 4)), box.pulses[4]));
+  assert.ok(near(ballAt("beats", box, at("in", 1, 1)), box.points[1]));
+  assert.ok(near(ballAt("beats", box, at("out", 1, 2)), box.points[2]));
+});
+
+test("the new pictures fit in the small boxes of the start screen", () => {
+  const all = { square: BOX, sides: NADI, wave: HUM(6), beats: FIRE };
+  for (const [shape, phases] of Object.entries(all)) {
+    for (const [width, height] of [[150, 200], [96, 128], [390, 700]]) {
+      const box = layout(shape, width, height, { words: false, phases });
+      for (const p of [...box.points, ...(box.pulses || [])]) {
+        assert.ok(p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height, `${shape} ${width}×${height}`);
+      }
+    }
+  }
+});
+
+test("with reduce motion, the ball on the new pictures stays at the start of its phase", () => {
+  const box = layout("square", 390, 700, { phases: BOX });
+  assert.ok(near(ballAt("square", box, at("out", 0.8, 2), { reduceMotion: true }), box.points[2]));
+});
