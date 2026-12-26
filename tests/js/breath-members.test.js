@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isMember, returnChoice, unlockAddress } from "../../assets/js/breath/members.js";
+import { inAppBrowser, isMember, returnChoice, unlockAddress } from "../../assets/js/breath/members.js";
 
 const PRACTICES = [
   { id: "4-7-8", free: true }, { id: "viloma", free: true },
@@ -27,4 +27,19 @@ test("coming back from sign-up: the members' practice named in the address, neve
 test("the way to sign up from a box: create an account, then back to Breathe at that box", () => {
   assert.equal(unlockAddress("/SattvaPlatform/", "box"), "/SattvaPlatform/sign-in/?return=%2FSattvaPlatform%2Fbreathe%2F%23box#create");
   assert.equal(unlockAddress("/SattvaPlatform/", ""), "/SattvaPlatform/sign-in/?return=%2FSattvaPlatform%2Fbreathe%2F#create");
+});
+
+const UA = {
+  instagram: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 339.0.3.12.91 (iPhone14,5; iOS 17_5; en_US)",
+  facebook: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/470.0.0.40.97;FBBV/123]",
+  facebookAndroid: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/470.0.0.40.97;]",
+  safari: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+  chrome: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36",
+  firefox: "Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0",
+};
+
+test("Instagram's and Facebook's own browsers are recognised; the phone's browsers are not", () => {
+  for (const name of ["instagram", "facebook", "facebookAndroid"]) assert.equal(inAppBrowser(UA[name]), true, name);
+  for (const name of ["safari", "chrome", "firefox"]) assert.equal(inAppBrowser(UA[name]), false, name);
+  assert.equal(inAppBrowser(undefined), false);
 });

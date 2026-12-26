@@ -123,6 +123,12 @@ BREATHE = {
         "members_heading": "More practices, free with an account",
         "members_heading_open": "More practices",
         "locked": "Free with an account",
+        # In Instagram's or Facebook's own browser, signing up is better done in the phone's own browser.
+        "in_app": "Open Breathe in your browser to sign up.",
+        "copy_address": "Copy the address",
+        "copied": "Copied. Paste it in your browser.",
+        "copy_by_hand": "Copy the address from the field and paste it in your browser.",
+        "address_label": "The address of Breathe",
         "version_label": "Version",
         "gentle": "Gentle",
         "full": "Full",

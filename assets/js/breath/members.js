@@ -28,3 +28,11 @@ export function returnChoice(hash, practices) {
 export function unlockAddress(root, id) {
   return `${signInPath(root, `${root}breathe/${id ? `#${id}` : ""}`)}#create`;
 }
+
+/**
+ * True in Instagram's or Facebook's own browser. Google sign-in often fails there, and a sign-up finished in
+ * the phone's own browser (where the confirmation email opens) doesn't reach it: better to open Breathe there.
+ */
+export function inAppBrowser(userAgent) {
+  return /\bInstagram\b|\bFBAN\/|\bFBAV\/|\bFB_IAB\//.test(String(userAgent || ""));
+}

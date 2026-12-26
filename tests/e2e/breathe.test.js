@@ -7,8 +7,8 @@ import { scenario } from "./helpers/scenario.js";
 
 const GOOGLE = /google|gstatic|9099|8080/;
 
-async function open(tab, setUp) {
-  if (setUp) await tab.page.addInitScript(setUp);
+async function open(tab, setUp, argument) {
+  if (setUp) await tab.page.addInitScript(setUp, argument);
   await tab.page.clock.install();
   await tab.go("breathe/");
   await tab.heading("Breathe");
@@ -401,4 +401,26 @@ scenario("breathe: Breath of Fire says who it is not for, and Begin waits for th
   // only the version chosen is kept, as for every practice; never the tick
   const kept = await tab.run(() => Object.keys(localStorage).filter((key) => /confirm|tick|fire/i.test(key) && !key.startsWith("sattva.breathe.version.")));
   assert.deepEqual(kept, [], "the tick is never remembered");
+});
+
+const INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 339.0.3.12.91";
+
+scenario("breathe: in Instagram's browser, the locks suggest opening Breathe in the browser to sign up", async (tab) => {
+  await open(tab, (agent) => {
+    Object.defineProperty(navigator, "userAgent", { get: () => agent });
+    window.copiedText = null;
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copiedText = text; } } });
+  }, INSTAGRAM);
+  assert.ok(await tab.visible("#breathe-in-app"));
+  assert.match(await tab.text("#breathe-in-app"), /Open Breathe in your browser to sign up\./);
+  assert.equal(await tab.visible('[data-practice="box"] a.breathe-unlock'), false, "no sign-up links that would fail here");
+  await tab.click("#breathe-in-app .breathe-copy");
+  await until(async () => /Copied\. Paste it in your browser\./.test(await tab.text("#breathe-in-app .breathe-copied")), "copied");
+  assert.match(await tab.run(() => window.copiedText), /\/breathe\/$/);
+});
+
+scenario("breathe: in the phone's own browser, the locked boxes link to sign-up as usual", async (tab) => {
+  await open(tab);
+  assert.equal(await tab.visible("#breathe-in-app"), false);
+  assert.ok(await tab.visible('[data-practice="box"] a.breathe-unlock'));
 });

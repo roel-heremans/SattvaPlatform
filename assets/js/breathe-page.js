@@ -2,7 +2,7 @@
 // The pieces are in assets/js/breath/. Browser tests: tests/e2e/breathe.test.js
 import { siteRootPath } from "./account-logic.js";
 import { NOTE_FILES, createSound, loadNotes, startAudio } from "./breath/handpan.js";
-import { isMember, returnChoice, unlockAddress } from "./breath/members.js";
+import { inAppBrowser, isMember, returnChoice, unlockAddress } from "./breath/members.js";
 import { draw, layout } from "./breath/shapes.js";
 import { buildTimeline, createClock, phasesOfRound, sayDuration, sessionSeconds, stateAt } from "./breath/timeline.js";
 
@@ -159,6 +159,27 @@ for (const link of form.querySelectorAll("[data-members] a.breathe-unlock")) {
   link.href = unlockAddress(root, link.closest("[data-practice]").dataset.practice);
 }
 $("breathe-unlock-link").href = unlockAddress(root, "");
+// In Instagram's or Facebook's own browser: no sign-up links that would fail there, but a way to open Breathe in
+// the phone's browser.
+const inApp = inAppBrowser(navigator.userAgent);
+if (inApp) form.classList.add("breathe-in-app-browser");
+const address = location.origin + location.pathname;
+for (const button of document.querySelectorAll(".breathe-copy")) {
+  button.addEventListener("click", async () => {
+    const place = button.parentElement;
+    const said = place.querySelector(".breathe-copied");
+    try {
+      await navigator.clipboard.writeText(address);
+      said.textContent = words.copied;
+    } catch {
+      const field = place.querySelector(".breathe-address");
+      field.value = address;
+      field.hidden = false;
+      field.select();
+      said.textContent = words.copy_by_hand;
+    }
+  });
+}
 let membersOpen = false;
 let waiting = null; // the answer that came during a session
 let returnApplied = false;
@@ -170,7 +191,9 @@ function showMembers(open) {
   }
   const heading = form.querySelector(".breathe-members-heading");
   if (heading) heading.textContent = open ? heading.dataset.open : heading.dataset.locked;
-  $("breathe-unlock-line").hidden = open;
+  $("breathe-unlock-line").hidden = open || inApp;
+  $("breathe-in-app").hidden = open || !inApp;
+  $("breathe-in-app-end").hidden = open || !inApp;
   if (open && !returnApplied) {
     returnApplied = true;
     const back = returnChoice(location.hash, data.practices);
@@ -218,6 +241,9 @@ async function checkMembers() {
     // offline, or blocked: they stay as they are
   }
 }
+$("breathe-unlock-line").hidden = inApp;
+$("breathe-in-app").hidden = !inApp;
+$("breathe-in-app-end").hidden = !inApp;
 requestAnimationFrame(() => setTimeout(checkMembers, 0));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMembers(); });
 window.addEventListener("storage", (event) => { if (event.key === "signedIn" || event.key === null) checkMembers(); });

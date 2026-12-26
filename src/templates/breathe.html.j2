@@ -8,6 +8,12 @@
 {% block content %}
 {# The start screen, the session over a full-screen picture, and the end. assets/js/breathe-page.js #}
 {% set b = content.breathe %}{% set t = b.text %}
+{% macro in_app(id) %}<div class="breathe-in-app" id="{{ id }}" hidden>
+        <p>{{ t.in_app }}</p>
+        <button type="button" class="btn btn-secondary breathe-copy">{{ t.copy_address }}</button>
+        <input class="breathe-address" type="text" readonly hidden aria-label="{{ t.address_label }}">
+        <p class="breathe-copied" aria-live="polite"></p>
+      </div>{% endmacro %}
 <section class="section breathe-start" id="breathe-start">
   <div class="container narrow">
     <h1 tabindex="-1">{{ t.title }}</h1>
@@ -17,6 +23,7 @@
       <p class="breathe-choose">{{ t.choose }}</p>
       {# One radio group for all boxes: one practice, in one version, is chosen at a time. #}
 {% for p in b.practices %}{% if not p.free and loop.previtem and loop.previtem.free %}      <h2 class="breathe-members-heading" data-locked="{{ t.members_heading }}" data-open="{{ t.members_heading_open }}">{{ t.members_heading }}</h2>
+      {{ in_app("breathe-in-app") }}
 {% endif %}      <fieldset class="breathe-practice{% if not p.free %} breathe-locked{% endif %}" data-practice="{{ p.id }}"{% if not p.free %} data-members{% endif %}>
         <legend class="breathe-practice-title">{{ p.title }}</legend>
 {% if not p.reviewed %}        <p class="draft-notice">{{ b.draft_notice }}</p>
@@ -65,6 +72,7 @@
 {% for link in t.invitations %}      <li><a class="btn" href="{{ url(link.page) if link.get('page') else link.href }}"{% if link.get('href') %} rel="noopener"{% endif %}>{{ link.label }}</a></li>
 {% endfor %}    </ul>
     <p id="breathe-unlock-line">{{ t.unlock }} <a id="breathe-unlock-link" href="{{ url(t.unlock_link.page) }}">{{ t.unlock_link.label }}</a></p>
+    {{ in_app("breathe-in-app-end") }}
     <button class="btn btn-secondary" type="button" id="breathe-again">{{ t.again }}</button>
   </div>
 </div>

@@ -418,6 +418,10 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-confirm { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 500; cursor: pointer; }
 .breathe-confirm input { width: 24px; height: 24px; }
 .breathe-begin:disabled { opacity: .5; cursor: not-allowed; }
+.breathe-in-app { margin: 0 0 16px; }
+.breathe-in-app p { margin: 0 0 8px; }
+.breathe-address { width: 100%; min-height: 48px; padding: 8px; font: inherit; margin-top: 8px; }
+.breathe-in-app-browser .breathe-unlock { display: none; }
 .breathe-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 16px; }
 .breathe-rounds label { font-weight: 500; margin-right: 8px; }
 .breathe-rounds input { width: 4.5em; min-height: 48px; padding: 8px; font: inherit; text-align: center;
