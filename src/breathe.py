@@ -3,7 +3,7 @@
 Design: docs/superpowers/specs/2026-12-25-breathing-tool-design.md
 
 A practice has a shape ("triangle" or "stair") and two versions. Everyone starts with the gentle one; the full
-one is a tap away, below the practice's safety line. A version has a number of rounds and its phases:
+one is a tap away. (The practices' safety lines are not shown above Begin: Roel, 26 Dec 2026.) A version has a number of rounds and its phases:
   {"kind": "in" | "hold-in" | "out" | "hold-out", "seconds": number, "word": what the screen says}
 and on a stair, the "in" phase has "steps": the number of small sips.
 

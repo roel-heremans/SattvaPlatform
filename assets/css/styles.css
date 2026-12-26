@@ -420,7 +420,6 @@ button.seek:hover { text-decoration-thickness: 2px; }
 .breathe-rounds-step { min-width: 48px; min-height: 48px; font: inherit; font-size: 22px; cursor: pointer;
     border: 2px solid var(--stone); border-radius: 6px; background: var(--white); color: var(--text); }
 .breathe-rounds-step:hover { border-color: var(--forest); }
-.breathe-safety-line { color: var(--muted); margin-top: 4px; }
 .breathe-safety-note { font-weight: 500; margin-bottom: 24px; }
 .breathe-session {
     position: fixed; inset: 0; z-index: 50; background: #0E1F2A; color: #FFF8EA;

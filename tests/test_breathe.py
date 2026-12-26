@@ -302,3 +302,12 @@ def test_the_five_are_shown_locked_with_free_with_an_account(built):
         assert len(radios) == 2 and all("disabled" in r for r in radios), pid
         assert re.search(r'<a class="breathe-unlock" href="[^"]*sign-in/">' + CONTENT["breathe"]["text"]["locked"] + "</a>", box), pid
     assert CONTENT["breathe"]["text"]["members_heading"] in html
+def test_no_not_with_epilepsy_line_above_begin(built):
+    """Roel, 26 Dec 2026: the practices' "Not with epilepsy…" line is not shown above Begin."""
+    html = htmllib.unescape((built / "breathe" / "index.html").read_text())
+    start = html[:html.index('id="breathe-begin"')]
+    start = re.sub(r'<script type="application/json".*?</script>', "", start, flags=re.S)
+    assert "breathe-safety-line" not in start
+    start = start.replace(CONTENT["breathe"]["text"]["safety_note"], "")  # "Sit down. …" stays
+    for p in CONTENT["breathe"]["practices"]:
+        assert p["safety_line"] not in start, p["id"]
