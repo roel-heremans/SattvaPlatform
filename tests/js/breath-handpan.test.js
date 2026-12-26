@@ -228,9 +228,9 @@ test("a recording's first sound: past the silence an encoder leaves at the start
 });
 
 // --- The Viloma plateau is quiet ---
-const VILOMA = (hold) => ({ label: "viloma", rounds: 2, phases: [
+const VILOMA = (hold, quiet = true) => ({ label: "viloma", rounds: 2, phases: [
   { kind: "in", seconds: 7, steps: 7, word: "sip" },
-  ...(hold ? [{ kind: "hold-in", seconds: 3, word: "hold" }] : []),
+  ...(hold ? [{ kind: "hold-in", seconds: 3, word: "hold", quiet }] : []),
   { kind: "out", seconds: 8, word: "out" },
 ] });
 
@@ -278,6 +278,23 @@ function wiredContext() {
     createBufferSource() { const s = node({ buffer: null, start() {}, stop() {} }); made.sources.push(s); return s; },
   };
 }
+
+test("a quiet phase hushes where it begins, whatever the shape: the box's second hold", () => {
+  const BOX = { rounds: 2, phases: [
+    { kind: "in", seconds: 4, word: "in" }, { kind: "hold-in", seconds: 4, word: "hold" },
+    { kind: "out", seconds: 4, word: "out" }, { kind: "hold-out", seconds: 4, word: "hold", quiet: true }] };
+  const voice = hushingVoice();
+  const scheduler = createScheduler({ voice, timeline: buildTimeline(BOX), shape: "square", startAt: 100, random: fixed });
+  for (let t = 0; t <= 32; t += 0.1) scheduler.tick(t);
+  assert.deepEqual(voice.hushed, [112, 128]);
+});
+
+test("a hold that is not quiet hushes nothing, also on the stair", () => {
+  const voice = hushingVoice();
+  const scheduler = createScheduler({ voice, timeline: buildTimeline(VILOMA(true, false)), shape: "stair", startAt: 100, random: fixed });
+  for (let t = 0; t <= 36; t += 0.1) scheduler.tick(t);
+  assert.deepEqual(voice.hushed, []);
+});
 
 test("hush: the notes already ringing fade to silence from that moment; a note after it sounds as usual", () => {
   const context = wiredContext();

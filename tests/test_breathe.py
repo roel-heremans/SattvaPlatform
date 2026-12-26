@@ -236,3 +236,8 @@ def test_a_version_may_have_its_own_safety_line():
     b["practices"][0]["versions"]["gentle"]["safety_line"] = "  "
     with pytest.raises(ContentError, match="safety_line"):
         check_breathe(b, {"blissbody", "sign-in", "breathe"})
+
+
+def test_viloma_full_hold_is_quiet():
+    hold = next(p for p in practice("viloma")["versions"]["full"]["phases"] if p["kind"] == "hold-in")
+    assert hold.get("quiet") is True

@@ -1,7 +1,8 @@
 // Breathe: the melody that follows the breath, on Roel's D Kurd 13 handpan. Pure. Tests: npm test
 //
 // In-breath: notes rise. Hold: the last note rings on, nothing new. Out-breath: notes fall back to the ding.
-// On the 7 Candle stair, each sip is one note higher. Small variations keep it from sounding mechanical.
+// On the 7 Candle stair, each sip is one note higher. A hum (Bhramari) has one low D ringing under it; pumps
+// (Breath of Fire) a soft low D each. Small variations keep it from sounding mechanical.
 
 /** The handpan's notes in Hz (equal temperament, A4 = 440): ding D3; bottom notes F3, G3 and D5. */
 export const SCALE = Object.fromEntries(
@@ -24,7 +25,17 @@ export function notesFor(segment, shape, random = Math.random) {
   const { kind, seconds } = segment;
   let names;
   let times;
-  if (shape === "stair" && kind === "in" && segment.steps) {
+  if (kind === "pump") {
+    return Array.from({ length: segment.steps }, (_, k) => ({
+      at: Math.max(0, (k * seconds) / segment.steps + (random() - 0.5) * 2 * JITTER),
+      note: "D3",
+      velocity: 0.3 + random() * 0.1,
+    }));
+  }
+  if (segment.sound === "hum") {
+    names = ["D3"];
+    times = [0];
+  } else if (shape === "stair" && kind === "in" && segment.steps) {
     names = SIPS.slice(0, segment.steps);
     times = names.map((_, k) => (k * seconds) / segment.steps);
   } else if (kind === "in" || kind === "out") {

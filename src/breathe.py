@@ -90,7 +90,7 @@ BREATHE = {
                 ]},
                 "full": {"label": "In 7 sips · Hold 3 · Out 8", "rounds": 5, "max_rounds": 10, "phases": [
                     {"kind": "in", "seconds": 7, "steps": 7, "word": "Sip in"},
-                    {"kind": "hold-in", "seconds": 3, "word": "Hold"},
+                    {"kind": "hold-in", "seconds": 3, "word": "Hold", "quiet": True},  # silent on the plateau
                     {"kind": "out", "seconds": 8, "word": "Breathe out"},
                 ]},
             },

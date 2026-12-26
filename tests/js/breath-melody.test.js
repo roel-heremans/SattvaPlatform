@@ -59,3 +59,16 @@ test("small variations, never before the phase starts, always on the handpan", (
     }
   }
 });
+
+test("Bhramari's hum: one low D at its start, ringing under the hum, and nothing else", () => {
+  const notes = notesFor({ ...segment("out", 6), sound: "hum" }, "wave", seeded());
+  assert.deepEqual(names(notes), ["D3"]);
+  assert.ok(notes[0].at < 0.1);
+});
+
+test("pumps: one soft low D per pump, on the beat", () => {
+  const notes = notesFor(segment("pump", 30, 15), "beats", seeded());
+  assert.deepEqual(names(notes), Array(15).fill("D3"));
+  notes.forEach((n, k) => assert.ok(Math.abs(n.at - k * 2) <= 0.06 + 1e-9, `pump ${k}`));
+  assert.ok(notes.every((n) => n.velocity >= 0.3 && n.velocity <= 0.4));
+});

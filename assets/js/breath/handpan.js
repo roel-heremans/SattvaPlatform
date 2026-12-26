@@ -124,8 +124,8 @@ export function createVoice(context, { notes } = {}) {
 export function createScheduler({ voice, timeline, shape, startAt, random = Math.random }) {
   const notes = [];
   for (const segment of timeline.segments) {
-    // Viloma's hold on the plateau is silent: the sips fade as it begins (the ladder down comes with the out-breath).
-    if (shape === "stair" && segment.kind === "hold-in") notes.push({ hush: true, time: segment.start });
+    // A quiet phase (Viloma's hold on the plateau, the box's second hold) is silent: what rings fades as it begins.
+    if (segment.quiet) notes.push({ hush: true, time: segment.start });
     for (const note of notesFor(segment, shape, random)) notes.push({ ...note, time: segment.start + note.at });
   }
   notes.sort((a, b) => a.time - b.time);

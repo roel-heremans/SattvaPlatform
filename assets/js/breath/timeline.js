@@ -21,7 +21,7 @@ export function buildTimeline(version) {
     phasesOfRound(version, round).forEach((phase, index) => {
       segments.push({
         round, phase: index, kind: phase.kind, word: phase.word, seconds: phase.seconds,
-        start, end: start + phase.seconds, steps: phase.steps || 0, quiet: Boolean(phase.quiet),
+        start, end: start + phase.seconds, steps: phase.steps || 0, quiet: Boolean(phase.quiet), sound: phase.sound || null,
       });
       start += phase.seconds;
     });
