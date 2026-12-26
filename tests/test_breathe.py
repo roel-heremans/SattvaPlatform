@@ -194,3 +194,13 @@ def test_the_start_screen_has_a_rounds_field_for_the_chosen_practice(built):
     assert f'value="{first["rounds"]}"' in field.group(0)
     assert 'min="1"' in field.group(0) and f'max="{first["max_rounds"]}"' in field.group(0)
     assert re.search(r'<label[^>]*for="breathe-rounds"', html)
+
+
+def test_no_not_with_epilepsy_line_above_begin(built):
+    """Roel, 26 Dec 2026: the practices' "Not with epilepsy…" line is not shown above Begin."""
+    html = htmllib.unescape((built / "breathe" / "index.html").read_text())
+    start = html[:html.index('id="breathe-begin"')]
+    start = re.sub(r'<script type="application/json".*?</script>', "", start, flags=re.S)
+    assert "breathe-safety-line" not in start
+    for p in CONTENT["breathe"]["practices"]:
+        assert p["safety_line"] not in start, p["id"]

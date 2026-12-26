@@ -25,11 +25,6 @@ const choice = () => form.elements.choice.value.split("/");
 const chosenPractice = () => practiceById(choice()[0]);
 const chosenVersion = () => choice()[1];
 
-/** Shows the chosen practice's safety line. */
-function showChoice() {
-  $("breathe-safety-line").textContent = chosenPractice().safety_line;
-}
-
 // The rounds: they start at the chosen version's own, stay between 1 and its safe most, and Begin says how long
 // the session will take. Not remembered: each visit starts with the standard rounds.
 const roundsField = $("breathe-rounds");
@@ -97,13 +92,11 @@ if (store.get(versionKey(first.id)) === "full") form.elements.choice.value = `${
 for (const input of form.elements.choice) {
   input.addEventListener("change", () => {
     store.set(versionKey(chosenPractice().id), chosenVersion());
-    showChoice();
     setRounds(chosenVersionData().rounds);
     drawPreviews();
   });
 }
 if (store.get(SAFETY_SEEN) === "1") $("breathe-safety-note").hidden = true;
-showChoice();
 setRounds(chosenVersionData().rounds);
 drawPreviews();
 if (document.fonts) document.fonts.ready.then(drawPreviews); // the labels in the site's font
@@ -273,7 +266,6 @@ function backToStart() {
   $("breathe-session").hidden = true;
   document.body.classList.remove("breathe-open");
   $("breathe-start").hidden = false;
-  showChoice();
   drawPreviews();
   $("breathe-start").querySelector("h1").focus();
 }
