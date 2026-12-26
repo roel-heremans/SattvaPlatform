@@ -226,3 +226,69 @@ test("a recording's first sound: past the silence an encoder leaves at the start
   assert.ok(start > 0.045 && start < 0.05, String(start));
   assert.equal(soundStart({ sampleRate: 48000, getChannelData: () => new Float32Array(10) }), 0);
 });
+
+// --- The Viloma plateau is quiet ---
+const VILOMA = (hold) => ({ label: "viloma", rounds: 2, phases: [
+  { kind: "in", seconds: 7, steps: 7, word: "sip" },
+  ...(hold ? [{ kind: "hold-in", seconds: 3, word: "hold" }] : []),
+  { kind: "out", seconds: 8, word: "out" },
+] });
+
+function hushingVoice() {
+  const voice = recordingVoice();
+  voice.hushed = [];
+  voice.hush = (when) => voice.hushed.push(when);
+  return voice;
+}
+
+test("Viloma's hold on the plateau is silent: the sips fade as it begins, and the ladder down starts with the out-breath", () => {
+  const voice = hushingVoice();
+  const scheduler = createScheduler({ voice, timeline: buildTimeline(VILOMA(true)), shape: "stair", startAt: 100, random: fixed });
+  for (let t = 0; t <= 36; t += 0.1) scheduler.tick(t);
+  assert.deepEqual(voice.hushed, [107, 125], "once a round, as the hold begins");
+  for (const start of [107, 125]) {
+    assert.ok(voice.played.every((n) => n.when < start || n.when >= start + 3), "no note during the hold");
+    assert.ok(voice.played.some((n) => Math.abs(n.when - (start + 3)) < 0.1), "the first note down comes with the out-breath");
+  }
+});
+
+test("where there is no plateau hold (4-7-8, or Viloma Gentle), nothing is hushed", () => {
+  for (const [timeline, shape] of [[buildTimeline(FULL_478), "triangle"], [buildTimeline(VILOMA(false)), "stair"]]) {
+    const voice = hushingVoice();
+    const scheduler = createScheduler({ voice, timeline, shape, startAt: 100, random: fixed });
+    for (let t = 0; t <= 36; t += 0.1) scheduler.tick(t);
+    assert.deepEqual(voice.hushed, [], shape);
+  }
+});
+
+function wiredContext() {
+  const made = { sources: [], gains: [] };
+  const param = () => {
+    const p = { value: 1, events: [] };
+    for (const name of ["setValueAtTime", "linearRampToValueAtTime", "exponentialRampToValueAtTime", "setTargetAtTime"]) {
+      p[name] = (value, time) => p.events.push({ name, value, time });
+    }
+    return p;
+  };
+  const node = (extra) => ({ connect(to) { this.to = to; }, ...extra });
+  return {
+    currentTime: 0, destination: {}, made,
+    createGain() { const g = node({ gain: param() }); made.gains.push(g); return g; },
+    createOscillator() { return node({ frequency: { value: 0 }, start() {}, stop() {} }); },
+    createBufferSource() { const s = node({ buffer: null, start() {}, stop() {} }); made.sources.push(s); return s; },
+  };
+}
+
+test("hush: the notes already ringing fade to silence from that moment; a note after it sounds as usual", () => {
+  const context = wiredContext();
+  const voice = createVoice(context, { notes: new Map([["D3", { buffer: { duration: 7 }, start: 0 }]]) });
+  voice.play("D3", 1, 0.7);
+  voice.hush(4);
+  voice.play("D3", 7, 0.7);
+  const [before, after] = context.made.sources.map((s) => s.to.to); // the note's level, then what it goes through
+  assert.notEqual(before, after);
+  const fade = before.gain.events.find((e) => e.value === 0 || (e.name === "setTargetAtTime" && e.value < 0.001));
+  assert.ok(fade && fade.time >= 4 && fade.time <= 4.8, "fades soon after 4");
+  assert.ok(before.gain.events.every((e) => e.time >= 4), "untouched before 4");
+  assert.deepEqual(after.gain.events, [], "the next note is not faded");
+});

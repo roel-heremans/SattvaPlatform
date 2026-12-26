@@ -5,6 +5,7 @@ import { SCALE, notesFor } from "./melody.js";
 
 const LOOKAHEAD = 0.3; // seconds of notes handed to the audio clock ahead of time
 const RING = 6.5; // seconds a made-up note rings
+const HUSH = 0.6; // seconds the ringing notes take to fade when the plateau begins
 const VOLUME = 0.25;
 const PARTIALS = [[1, 1], [2, 0.35], [3, 0.12]]; // [multiple of the note, loudness]
 
@@ -67,7 +68,21 @@ export function createVoice(context, { notes } = {}) {
   const out = context.createGain();
   out.gain.value = VOLUME;
   out.connect(context.destination);
+  // Notes go through a group; hush(when) fades the group's notes and starts a new group for the notes after it.
+  const newGroup = () => {
+    const group = context.createGain();
+    group.gain.value = 1;
+    group.connect(out);
+    return group;
+  };
+  let group = newGroup();
   return {
+    /** From `when`, the notes that are ringing fade to silence; notes played after it sound as usual. */
+    hush(when) {
+      group.gain.setValueAtTime(1, when);
+      group.gain.linearRampToValueAtTime(0, when + HUSH);
+      group = newGroup();
+    },
     /** Through the voice's own volume, so that notes that are already ringing go quiet too. */
     setMuted(muted) { out.gain.setTargetAtTime(muted ? 0 : VOLUME, context.currentTime, 0.05); },
     play(note, when, velocity) {
@@ -78,7 +93,7 @@ export function createVoice(context, { notes } = {}) {
         strike.buffer = recorded.buffer;
         level.gain.value = velocity * SAMPLE_LEVEL;
         strike.connect(level);
-        level.connect(out);
+        level.connect(group);
         strike.start(when, recorded.start);
         return;
       }
@@ -93,7 +108,7 @@ export function createVoice(context, { notes } = {}) {
         level.gain.linearRampToValueAtTime(peak, when + 0.008);
         level.gain.exponentialRampToValueAtTime(0.0001, when + RING / multiple);
         tone.connect(level);
-        level.connect(out);
+        level.connect(group);
         tone.start(when);
         tone.stop(when + RING / multiple + 0.05);
       }
@@ -109,6 +124,8 @@ export function createVoice(context, { notes } = {}) {
 export function createScheduler({ voice, timeline, shape, startAt, random = Math.random }) {
   const notes = [];
   for (const segment of timeline.segments) {
+    // Viloma's hold on the plateau is silent: the sips fade as it begins (the ladder down comes with the out-breath).
+    if (shape === "stair" && segment.kind === "hold-in") notes.push({ hush: true, time: segment.start });
     for (const note of notesFor(segment, shape, random)) notes.push({ ...note, time: segment.start + note.at });
   }
   notes.sort((a, b) => a.time - b.time);
@@ -119,7 +136,8 @@ export function createScheduler({ voice, timeline, shape, startAt, random = Math
       while (next < notes.length && notes[next].time < elapsed + LOOKAHEAD) {
         const note = notes[next];
         next += 1;
-        if (note.time >= elapsed - LOOKAHEAD) voice.play(note.note, origin + note.time, note.velocity);
+        if (note.time < elapsed - LOOKAHEAD) continue;
+        if (note.hush) { if (voice.hush) voice.hush(origin + note.time); } else voice.play(note.note, origin + note.time, note.velocity);
       }
     },
     skipTo(elapsed, audioNow) {
